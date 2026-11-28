@@ -2063,9 +2063,14 @@ function ScalarChips({ field, items }: { field: RunField; items: readonly unknow
     // caller knows which edge they should end on.
     <div data-chips className="flex flex-wrap gap-1.5">
       {items.map((item, index) => (
+        // A chip is never wider than its row: a long entry (a sentence in a
+        // list of notes) wraps inside its chip, where a one-line chip wider
+        // than the pane ran out of it - to the left, under the grid's
+        // `justify-end`. The compact value inside is a line that may not wrap
+        // by itself, so the chip lets its own child wrap.
         <span
           key={index}
-          className="rounded-md border border-border bg-card/40 px-2 py-0.5 text-[12.5px] text-foreground"
+          className="max-w-full min-w-0 rounded-md border border-border bg-card/40 px-2 py-0.5 text-[12.5px] text-foreground wrap-break-word *:whitespace-normal"
         >
           {/* Compact: a chip is one short line, so a bounded number in it is
               its text, never a meter. */}

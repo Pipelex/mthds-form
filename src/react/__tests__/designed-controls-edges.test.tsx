@@ -275,6 +275,25 @@ describe('the stepper', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
     expect(valueOf()).toBeLessThan(1);
   });
+
+  it('shows a placeholder the field accepts', () => {
+    const placeholderOf = (field: NumberRunField) => {
+      const { container, unmount } = render(<Controlled field={field} />);
+      const shown = container.querySelector('input[type="number"]')!.getAttribute('placeholder');
+      unmount();
+      return shown;
+    };
+    const count = { integer: true, min: 1, max: 20, hints: { intent: 'quantity' as const } };
+    // A count starting at one, with and without a default: never the refused 0.
+    expect(placeholderOf(number(count))).toBe('1');
+    expect(placeholderOf(number({ ...count, required: false, defaultValue: 3 }))).toBe('3');
+    // A default the bounds refuse is not shown either.
+    expect(placeholderOf(number({ ...count, defaultValue: 40 }))).toBe('1');
+    // Zero stays the placeholder where it is accepted.
+    expect(placeholderOf(number())).toBe('0');
+    // An open interval on a float has no value to suggest.
+    expect(placeholderOf(number({ exclusiveMin: 0, exclusiveMax: 1 }))).toBe('');
+  });
 });
 
 // ─── files ───────────────────────────────────────────────────────────────────

@@ -93,6 +93,16 @@ export const RecordAnatomy: Story = {
     await expect(canvasElement.querySelectorAll('[data-aggregate="sum"]')).toHaveLength(
       BOTH_THEMES,
     );
+    // The practical notes are sentences in chips: each wraps inside its row,
+    // where a one-line chip wider than the pane ran out of it to the left.
+    const chips = [...canvasElement.querySelectorAll<HTMLElement>('[data-chips] > *')];
+    await expect(chips.length).toBeGreaterThan(0);
+    for (const chip of chips) {
+      const row = chip.closest<HTMLElement>('[data-chips]')!.getBoundingClientRect();
+      const box = chip.getBoundingClientRect();
+      await expect(box.left).toBeGreaterThanOrEqual(row.left - 0.5);
+      await expect(box.right).toBeLessThanOrEqual(row.right + 0.5);
+    }
   },
 };
 

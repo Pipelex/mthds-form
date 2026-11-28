@@ -1,6 +1,7 @@
 'use client';
 
 import { shownAsOptional } from '../core/readiness';
+import { valueProblem } from '../core/value-checks';
 import { intentOf } from '../core/hints';
 import {
   currencyAffix,
@@ -110,7 +111,7 @@ export function NumberField({ field, value, onChange, id, error, disabled }: Num
         max={field.max}
         disabled={disabled}
         aria-invalid={!!error}
-        placeholder="0"
+        placeholder={numberPlaceholder(field)}
         onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
         style={
           affix
@@ -334,6 +335,21 @@ function slidingStep(min: number, max: number): number {
   const coarse = 10 ** Math.floor(Math.log10((max - min) / 100));
   const exact = 10 ** -Math.max(decimalsOf(min), decimalsOf(max));
   return Math.min(coarse, exact);
+}
+
+/**
+ * What an empty number input shows in grey: always a value the field accepts,
+ * since a placeholder reads as what the field would take. The method's
+ * default when it states one (what the run uses when the field is left empty),
+ * otherwise `0`, otherwise the inclusive minimum (`1` for a count that starts
+ * at one), and nothing when none of them is accepted (an open interval on a
+ * float). A `0` under a minimum of one showed a value the field refuses.
+ */
+export function numberPlaceholder(field: NumberRunField): string {
+  const accepted = (n: unknown): n is number =>
+    typeof n === 'number' && Number.isFinite(n) && valueProblem(field, n) === undefined;
+  const candidate = [field.defaultValue, 0, field.min].find(accepted);
+  return candidate === undefined ? '' : formatScaleStep(candidate);
 }
 
 /**

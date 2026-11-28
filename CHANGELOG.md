@@ -19,6 +19,11 @@
 - **Packaging: the `mthds` floor moves to `^0.38.0`**, the client of MTHDS `9.2.0`, whose descriptor types this release reads.
 - **The story fixtures are generated on pipelex `0.122.0`, MTHDS `9.2.0` facts included**: `make fixtures` refuses an engine older than `0.122.0`, boots the runtime on the sibling checkout's own deck unless `PIPELEX_HOME` says otherwise, and writes a carrier's slot in the expanded slot form when its slot spec states a `description`, `hints`, `choices` or contract facts, so a slot's unit, bounds, lengths, format, examples and role reach its descriptor; an unknown slot key is refused against the slot spec. The stories of the designed controls, the role layout and the designed results read a new generated case, `meaning`, in place of the hand-annotated copies they read before, and every committed fixture is refreshed against the released engine (the `native.Text` and `native.Html` content models now carry the fields of a stored text). The package itself is unchanged.
 
+### Fixed
+
+- **A number's placeholder is a value the field accepts**: an empty number input shows the method's default when it states one, otherwise `0`, otherwise its inclusive minimum, and nothing when none is accepted, where it always showed `0`, so a count with a minimum of one (copies, travellers) suggested a value it refuses.
+- **A long entry in a list of chips wraps inside its chip**: a chip is never wider than its row, where a one-line chip holding a sentence (a list of notes in a record) ran out of the result pane, to the left under the record's right-aligned value column.
+
 ## [v0.43.0] - 2026-11-28
 
 ### Added
