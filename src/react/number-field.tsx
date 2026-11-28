@@ -1,6 +1,6 @@
 'use client';
 
-import { shownAsOptional } from '../core/readiness';
+import { mustBeFilled, shownAsOptional } from '../core/readiness';
 import { valueProblem } from '../core/value-checks';
 import { intentOf } from '../core/hints';
 import {
@@ -28,6 +28,34 @@ interface NumberFieldProps {
   id: string;
   error?: string;
   disabled?: boolean;
+}
+
+/**
+ * The keys that move a range input's value, the ones a key-up may take the
+ * resting minimum on. Tab and Shift+Tab land on the slider without changing
+ * anything, and taking the minimum then answered the field for the person.
+ */
+const SLIDER_KEYS: ReadonlySet<string> = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
+
+/**
+ * An example as a number field takes it: a number, or a text that writes one
+ * whole (`"42"`, `"3.5"`), since a method may state its examples as text. Any
+ * other text is no value this field can hold, so it draws no chip.
+ */
+export function numericExample(example: unknown): number | undefined {
+  if (typeof example === 'number') return Number.isFinite(example) ? example : undefined;
+  if (typeof example !== 'string' || example.trim() === '') return undefined;
+  const parsed = Number(example);
+  return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 /** The widest span a rating is drawn as a row of steps for: one to ten, as a scale reads. */
@@ -170,8 +198,9 @@ export function NumberField({ field, value, onChange, id, error, disabled }: Num
             // A range input always holds a value, so an unset number rests at
             // its minimum: drawn faded and announced as not set, so it does
             // not read as answered, and taken as soon as the person presses
-            // or keys on it - a press on the thumb where it rests fires no
-            // change, and without this the minimum could never be picked.
+            // it or moves it with a key - a press on the thumb where it rests
+            // fires no change, and without this the minimum could never be
+            // picked. Only a key that moves a slider counts: Tab lands on it.
             <input
               type="range"
               min={field.min}
@@ -188,7 +217,8 @@ export function NumberField({ field, value, onChange, id, error, disabled }: Num
                 if (value === undefined) onChange(Number(e.currentTarget.value));
               }}
               onKeyUp={(e) => {
-                if (value === undefined) onChange(Number(e.currentTarget.value));
+                if (value === undefined && SLIDER_KEYS.has(e.key))
+                  onChange(Number(e.currentTarget.value));
               }}
               className={cn(
                 'h-11 min-w-0 flex-[2] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
@@ -213,7 +243,12 @@ export function NumberField({ field, value, onChange, id, error, disabled }: Num
       )}
       {field.examples && (
         <ExampleChips
-          examples={field.examples}
+          // A chip fills the field, so only an example the field can hold is
+          // one: a number, or a text that writes one, read as that number.
+          examples={field.examples.flatMap((example) => {
+            const n = numericExample(example);
+            return n === undefined ? [] : [n];
+          })}
           disabled={disabled}
           label={(example) => (typeof example === 'number' ? write(example) : example)}
           onPick={(example) => {
@@ -229,7 +264,9 @@ export function NumberField({ field, value, onChange, id, error, disabled }: Num
  * A rating as a row of steps, one per whole value between its bounds: a
  * radio group (the vendored toggle group's single mode, with its roving focus
  * and arrow keys) named by the field's label, each step named "4 out of 5".
- * Pressing the chosen step again clears an optional rating.
+ * Pressing the chosen step again clears an optional rating; a rating the run
+ * needs (`mustBeFilled`) keeps its step, since clearing it only takes away a
+ * value the run cannot start without.
  */
 function RatingScale({
   field,
@@ -260,7 +297,13 @@ function RatingScale({
     <ToggleGroup
       type="single"
       value={value === undefined ? '' : String(value)}
-      onValueChange={(next) => onChange(next === '' ? undefined : Number(next))}
+      onValueChange={(next) => {
+        if (next === '') {
+          if (!mustBeFilled(field)) onChange(undefined);
+          return;
+        }
+        onChange(Number(next));
+      }}
       disabled={disabled}
       aria-label={label}
       data-rating-scale=""

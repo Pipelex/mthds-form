@@ -587,9 +587,19 @@ function FileField({
     [handleFile, label, s.pasteNoImage],
   );
   const pasteFromClipboard = useCallback(async () => {
-    let items: ClipboardItems;
+    let image: Blob | undefined;
     try {
-      items = await navigator.clipboard.read();
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const type = item.types.find((candidate) => candidate.startsWith('image/'));
+        if (type) {
+          // Inside the guard as the read is: a browser may list a type and
+          // then refuse its bytes, and that refusal must not escape the
+          // click as an unhandled rejection.
+          image = await item.getType(type);
+          break;
+        }
+      }
     } catch {
       // A browser that refuses clipboard reads, or a person who declined, is
       // not an empty clipboard, and is said as what it is: the keyboard paste
@@ -597,14 +607,7 @@ function FileField({
       setPasteNote(s.pasteUnavailable);
       return;
     }
-    for (const item of items) {
-      const type = item.types.find((candidate) => candidate.startsWith('image/'));
-      if (type) {
-        takePasted(await item.getType(type));
-        return;
-      }
-    }
-    takePasted(undefined);
+    takePasted(image);
   }, [takePasted, s.pasteUnavailable]);
   const onPaste = (event: React.ClipboardEvent) => {
     if (!pasteable || busy) return;

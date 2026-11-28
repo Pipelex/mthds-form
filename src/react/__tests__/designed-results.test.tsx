@@ -124,6 +124,20 @@ describe('a choice in its tone', () => {
     expect(badge?.textContent).toContain('Down');
   });
 
+  it('carries a long label whole in its tooltip, since the badge cuts it short', () => {
+    const long = 'Redirected through several hops before it answered';
+    const toned: EnumRunField = {
+      ...status,
+      hints: undefined,
+      optionDetails: [{ value: 'redirect', label: long, tone: 'caution' }],
+    };
+    const { container } = renderIn(
+      'app',
+      <ResultField field={record([toned])} value={{ status: 'redirect' }} />,
+    );
+    expect(container.querySelector('[data-tone="caution"]')?.getAttribute('title')).toBe(long);
+  });
+
   it('draws a choice with no tones as words, never as a colour', () => {
     const plain: EnumRunField = { ...status, hints: undefined, optionDetails: undefined };
     const { container } = renderIn(
@@ -276,6 +290,26 @@ describe('the edges a review found', () => {
     const summary = container.querySelector('[data-record-summary]')!;
     expect(summary.querySelector('strong')?.textContent).toBe('fast');
     expect(within(summary as HTMLElement).getByRole('button', { name: /copy/i })).toBeTruthy();
+  });
+
+  it('keeps a text entry’s line breaks inside its chip', () => {
+    const noted = record([
+      text('name'),
+      {
+        kind: 'list',
+        name: 'notes',
+        required: true,
+        item: { kind: 'text', name: 'note', required: true },
+      },
+    ]);
+    const { container } = renderIn(
+      'app',
+      <ResultField field={noted} value={{ name: 'a', notes: ['first line\nsecond line'] }} />,
+    );
+    const chip = container.querySelector<HTMLElement>('[data-chips] > *')!;
+    expect(chip.className).toContain('*:whitespace-pre-wrap');
+    expect(chip.className).not.toContain('*:whitespace-normal');
+    expect(chip.textContent).toContain('first line\nsecond line');
   });
 
   it('draws no meter in a chip', () => {

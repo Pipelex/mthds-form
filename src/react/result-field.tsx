@@ -2067,10 +2067,11 @@ function ScalarChips({ field, items }: { field: RunField; items: readonly unknow
         // list of notes) wraps inside its chip, where a one-line chip wider
         // than the pane ran out of it - to the left, under the grid's
         // `justify-end`. The compact value inside is a line that may not wrap
-        // by itself, so the chip lets its own child wrap.
+        // by itself, so the chip lets its own child wrap, and keeps the line
+        // breaks a text entry holds, which `whitespace-normal` folded away.
         <span
           key={index}
-          className="max-w-full min-w-0 rounded-md border border-border bg-card/40 px-2 py-0.5 text-[12.5px] text-foreground wrap-break-word *:whitespace-normal"
+          className="max-w-full min-w-0 rounded-md border border-border bg-card/40 px-2 py-0.5 text-[12.5px] text-foreground wrap-break-word *:whitespace-pre-wrap"
         >
           {/* Compact: a chip is one short line, so a bounded number in it is
               its text, never a meter. */}

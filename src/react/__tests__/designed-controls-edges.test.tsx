@@ -235,6 +235,18 @@ describe('the slider', () => {
     expect(slider.hasAttribute('data-unset')).toBe(false);
   });
 
+  it('is not answered by tabbing onto it, only by a key that moves it', () => {
+    const { container } = render(<Controlled field={number({ min: 0, max: 100 })} />);
+    const slider = container.querySelector<HTMLInputElement>('[data-number-slider]')!;
+    fireEvent.keyUp(slider, { key: 'Tab' });
+    fireEvent.keyUp(slider, { key: 'Tab', shiftKey: true });
+    fireEvent.keyUp(slider, { key: 'Shift' });
+    expect(valueOf()).toBeNull();
+    expect(slider.hasAttribute('data-unset')).toBe(true);
+    fireEvent.keyUp(slider, { key: 'Home' });
+    expect(valueOf()).toBe(0);
+  });
+
   it('steps by what its bounds allow, so both bounds can be reached', () => {
     expect(numberStep(number({ min: 0, max: 0.05 }))).toBeLessThanOrEqual(0.0005);
     const step = numberStep(number({ min: 0.05, max: 1 }));
@@ -252,6 +264,38 @@ describe('a rating holding a value between its steps', () => {
     );
     const chosen = screen.getByRole('radio', { checked: true });
     expect(chosen.textContent).toBe('3.5');
+  });
+});
+
+describe('a rating the run needs', () => {
+  it('keeps its step when the chosen one is pressed again', async () => {
+    render(
+      <Controlled field={number({ min: 1, max: 5, hints: { intent: 'rating' } })} initial={4} />,
+    );
+    await userEvent.click(screen.getByRole('radio', { checked: true }));
+    expect(valueOf()).toBe(4);
+  });
+
+  it('clears when it is optional', async () => {
+    render(
+      <Controlled
+        field={number({ min: 1, max: 5, required: false, hints: { intent: 'rating' } })}
+        initial={4}
+      />,
+    );
+    await userEvent.click(screen.getByRole('radio', { checked: true }));
+    expect(valueOf()).toBeNull();
+  });
+});
+
+describe('examples on a number', () => {
+  it('reads an example written as text as its number, and drops one that is none', async () => {
+    render(<Controlled field={number({ examples: ['42', 'many', 7] })} />);
+    expect(screen.queryByRole('button', { name: /many/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /42/ }));
+    expect(valueOf()).toBe(42);
+    await userEvent.click(screen.getByRole('button', { name: /7/ }));
+    expect(valueOf()).toBe(7);
   });
 });
 
@@ -347,6 +391,15 @@ describe('a pasted screenshot', () => {
       expect(await screen.findByText(/did not let this page read the clipboard/i)).toBeTruthy();
     });
 
+    it('says the browser refused when it lists a picture and then withholds it', async () => {
+      const getType = vi.fn().mockRejectedValue(new Error('denied'));
+      read.mockResolvedValue([{ types: ['image/png'], getType }]);
+      render(<Controlled field={screenshot} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Paste a screenshot' }));
+      expect(await screen.findByText(/did not let this page read the clipboard/i)).toBeTruthy();
+      expect(getType).toHaveBeenCalledWith('image/png');
+    });
+
     it('goes once a file is dropped', async () => {
       read.mockResolvedValue([]);
       const { container } = render(<Controlled field={screenshot} />);
@@ -397,6 +450,25 @@ describe('the date-time control around time zones', () => {
     expect(valueOf()).toBeNull();
   });
 
+  it('lets the skipped-time problem go when a value arrives from elsewhere', async () => {
+    process.env.TZ = 'Europe/Paris';
+    const { container } = render(
+      <Controlled field={text({ format: 'date-time', examples: ['2026-03-29T03:30:00+02:00'] })} />,
+    );
+    const input = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+    fireEvent.change(input, { target: { value: '2026-03-29T02:30' } });
+    expect(screen.getByText(/does not exist/i)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: /2026-03-29T03:30/ }));
+    expect(valueOf()).toBe('2026-03-29T03:30:00+02:00');
+    expect(screen.queryByText(/does not exist/i)).toBeNull();
+  });
+
+  it('shows a stored offset written without its colon', () => {
+    process.env.TZ = 'UTC';
+    expect(dateTimeInputValue('2026-11-28T14:30:00+0100')).toBe('2026-11-28T13:30:00');
+    expect(dateTimeInputValue('2026-11-28 14:30:00-0230')).toBe('2026-11-28T17:00:00');
+  });
+
   it('reads only a whole date-time', () => {
     expect(dateTimeValue('2026-11-28T14:30garbage')).toBeUndefined();
     expect(dateTimeInputValue('2026-11-28T14:30:00+01:00 trailing')).toBe('');
@@ -409,6 +481,44 @@ describe('a restored time with a zone', () => {
     expect(screen.getByDisplayValue('14:30:00Z')).toBeTruthy();
     render(<Controlled field={text({ name: 'other', format: 'time' })} initial="14:30:00+01:00" />);
     expect(screen.getByDisplayValue('14:30:00+01:00')).toBeTruthy();
+  });
+});
+
+describe('a time edited out of its zone', () => {
+  it('keeps the same input, and the focus, while the zone or the whole value goes', async () => {
+    render(<Controlled field={text({ format: 'time' })} initial="14:30:00Z" />);
+    const input = screen.getByDisplayValue('14:30:00Z');
+    await userEvent.click(input);
+    await userEvent.type(input, '{Backspace}');
+    expect(valueOf()).toBe('14:30:00');
+    expect(document.activeElement).toBe(input);
+    await userEvent.clear(input);
+    expect(valueOf()).toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('type')).toBe('text');
+  });
+
+  it('moves to the text input when a zoned value arrives in the picker', () => {
+    function Host() {
+      const [value, setValue] = useState<unknown>('09:00:00');
+      return (
+        <>
+          <FieldRenderer
+            field={text({ format: 'time' })}
+            id="when"
+            value={value}
+            onChange={setValue}
+          />
+          <button type="button" onClick={() => setValue('14:30:00Z')}>
+            Restore
+          </button>
+        </>
+      );
+    }
+    const { container } = render(<Host />);
+    expect(container.querySelector('input[type="time"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    expect(screen.getByDisplayValue('14:30:00Z')).toBeTruthy();
   });
 });
 

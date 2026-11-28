@@ -95,10 +95,12 @@ const LOCAL_DATE_TIME = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?$/;
 
 /**
  * A stored value as RFC 3339 writes it, or a bare date: the date, then an
- * optional time with optional seconds and fraction, then an optional offset.
+ * optional time with optional seconds and fraction, then an optional offset,
+ * with or without the colon in it (`+01:00`, `+0100`), as the gate's
+ * `date-time` format takes it.
  */
 const STORED_DATE_TIME =
-  /^(\d{4})-(\d\d)-(\d\d)(?:[Tt ](\d\d):(\d\d)(?::(\d\d)(?:\.\d+)?)?([Zz]|[+-]\d\d:\d\d)?)?$/;
+  /^(\d{4})-(\d\d)-(\d\d)(?:[Tt ](\d\d):(\d\d)(?::(\d\d)(?:\.\d+)?)?([Zz]|[+-]\d\d:?\d\d)?)?$/;
 
 /** The local `Date` a `datetime-local` value names, with the parts it was read from. */
 function localDate(input: string) {
@@ -170,7 +172,11 @@ export function dateTimeInputValue(value: string | undefined): string {
   if (!match) return '';
   const [, year, month, day, hours = '00', minutes = '00', seconds = '00', zone] = match;
   if (zone === undefined) return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
-  const date = new Date(value.replace(/^(\d{4}-\d\d-\d\d) /, '$1T'));
+  // Written as `Date` is sure to read it: a `T` between the date and the time,
+  // and a colon in the offset, which RFC 3339 requires and the gate does not.
+  const date = new Date(
+    value.replace(/^(\d{4}-\d\d-\d\d)[t ]/, '$1T').replace(/([+-]\d\d)(\d\d)$/, '$1:$2'),
+  );
   if (Number.isNaN(date.getTime())) return '';
   return `${padYear(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
@@ -195,7 +201,8 @@ function DateTimeInput({
   onChange: (value: string | undefined) => void;
   disabled?: boolean;
   invalid: boolean;
-  onProblem: (problem: boolean) => void;
+  /** Whether the time typed is one the clocks skip, and the value written for it. */
+  onProblem: (problem: boolean, written: string | undefined) => void;
 }) {
   const [typed, setTyped] = useState<{ raw: string; stands: string | undefined } | null>(null);
   const shown = typed && typed.stands === value ? typed.raw : dateTimeInputValue(value);
@@ -210,13 +217,18 @@ function DateTimeInput({
       onChange={(e) => {
         const raw = e.target.value;
         const next = dateTimeValue(raw);
-        onProblem(isNonexistentLocalTime(raw));
+        onProblem(isNonexistentLocalTime(raw), next);
         setTyped({ raw, stands: next });
         onChange(next);
       }}
       className={cn(fieldControlClass, 'h-11 px-3 tabular-nums dark:scheme-dark')}
     />
   );
+}
+
+/** Whether a `time` field holds a time of day with a zone, which a time input cannot show. */
+function isZonedTime(field: TextRunField, value: string | undefined): boolean {
+  return field.format === 'time' && value !== undefined && !LOCAL_TIME.test(value);
 }
 
 /**
@@ -231,16 +243,24 @@ export function TextField({ field, value, onChange, id, error, disabled }: TextF
   const counterId = `${domId}-length`;
   const { props, mono } = textInputAttributes(field);
   const change = (next: string) => onChange(next === '' ? undefined : next);
-  const [skippedTime, setSkippedTime] = useState(false);
-  const shownError = error ?? (skippedTime ? s.problemNonexistentTime : undefined);
+  // A skipped local time, kept with the value written for it: the problem is
+  // the person's while the field still holds that value, and goes when
+  // anything else writes it (an example, the host, a reset).
+  const [skippedTime, setSkippedTime] = useState<{ written: string | undefined } | null>(null);
+  const shownError =
+    error ?? (skippedTime && skippedTime.written === value ? s.problemNonexistentTime : undefined);
 
   let control;
   // A time input shows only a local time of day: a restored value carrying a
   // zone (`14:30:00Z`, `14:30:00+01:00`) would be blank in it while still
   // submitted, so such a value keeps a plain text input, where it is seen and
-  // edited as it is.
-  const zonedTime = field.format === 'time' && value !== undefined && !LOCAL_TIME.test(value);
-  if (field.format === 'time' && !zonedTime) {
+  // edited as it is. The choice moves one way only, from the picker to the
+  // text input, when such a value arrives: deciding it afresh on every render
+  // swapped the input under the person the moment an edit took the zone off
+  // or cleared the field, and the focus went with it.
+  const [timeAsText, setTimeAsText] = useState(() => isZonedTime(field, value));
+  if (!timeAsText && isZonedTime(field, value)) setTimeAsText(true);
+  if (field.format === 'time' && !timeAsText) {
     control = (
       <input
         id={domId}
@@ -261,7 +281,7 @@ export function TextField({ field, value, onChange, id, error, disabled }: TextF
         onChange={onChange}
         disabled={disabled}
         invalid={!!shownError}
-        onProblem={setSkippedTime}
+        onProblem={(problem, written) => setSkippedTime(problem ? { written } : null)}
       />
     );
   } else {

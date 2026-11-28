@@ -278,7 +278,7 @@ export function VerdictCounts({
     <ul aria-label={s.verdictCountsAria} data-verdict-counts="" className="flex flex-wrap gap-1.5">
       {shown.map((entry) => (
         <li key={entry.key}>
-          <ToneBadge tone={entry.tone}>
+          <ToneBadge tone={entry.tone} title={`${entry.count} ${entry.label}`}>
             <span className="font-semibold tabular-nums">{entry.count}</span> {entry.label}
           </ToneBadge>
         </li>

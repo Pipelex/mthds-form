@@ -35,20 +35,29 @@ export function ToneDot({ tone, className }: { tone: OptionTone; className?: str
  * edge, behind a dot in the tone's colour, or its icon at the `large` size a
  * verdict is drawn at (see `./tone-tokens` for why the words never take the
  * tone's colour). `data-tone` names the tone on the DOM.
+ *
+ * A badge never grows past its row, so a long label is cut short with an
+ * ellipsis, and the badge's tooltip carries it whole: `title`, or the
+ * children themselves when they are a text.
  */
 export function ToneBadge({
   tone,
   children,
   size = 'small',
+  title,
 }: {
   tone: OptionTone;
   children: ReactNode;
   size?: 'small' | 'large';
+  /** The badge's words in full, for its tooltip, when its children are not a plain text. */
+  title?: string;
 }) {
   const large = size === 'large';
+  const full = title ?? (typeof children === 'string' ? children : undefined);
   return (
     <span
       data-tone={tone}
+      title={full}
       className={cn(
         'inline-flex max-w-full items-center rounded-full border text-foreground',
         toneFillClass[tone],
