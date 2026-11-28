@@ -646,6 +646,42 @@ function FormHarness(options: Partial<UseMethodFormOptions>) {
 
 const formState = () => JSON.parse(screen.getByTestId('form').textContent ?? '{}');
 
+/** The document as an optional reference, so the role layout folds it behind its group. */
+const asFoldedReference = (fields: RunField[]): RunField[] =>
+  fields.map((field) => ({
+    ...field,
+    required: false,
+    gating: false,
+    hints: { role: 'reference' },
+  }));
+
+describe('the folded group while one of its inputs is making a file', () => {
+  it('cannot be hidden until the file is handed over, since hiding it would drop the work', async () => {
+    const user = userEvent.setup();
+    let finish: (read: ReadPhoto) => void = () => {};
+    readPhotoMock.mockImplementationOnce(
+      () =>
+        new Promise<ReadPhoto>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const uploadFile = vi.fn(async () => 'pipelex-storage://org/po.pdf');
+    render(<FormHarness uploadFile={uploadFile} prepareFields={asFoldedReference} />);
+    await user.click(screen.getByRole('button', { name: /^Show 1 reference/ }));
+    await take(user, 'first');
+    expect(formState()).toMatchObject({ preparing: ['attachment'] });
+    const hide = screen.getByRole('button', { name: 'Hide references and settings' });
+    expect(hide).toBeDisabled();
+    await user.click(hide);
+    expect(cameraInput()).not.toBeNull();
+    expect(formState()).toMatchObject({ preparing: ['attachment'] });
+    await act(async () => finish(readOf(photo('first'))));
+    await vi.waitFor(() => expect(uploadFile).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(formState()).toMatchObject({ preparing: [], ready: true }));
+    expect(screen.getByRole('button', { name: 'Hide references and settings' })).toBeEnabled();
+  });
+});
+
 describe("MethodForm's controller while a file is being made", () => {
   it('is uploading and not ready from the photo until its file lands', async () => {
     const user = userEvent.setup();

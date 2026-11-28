@@ -1,0 +1,161 @@
+{
+  "description": "What a method's meaning draws (MTHDS 9.2.0), one carrier per control or result element: a slot's unit, bounds, lengths, format and examples, stated on the slot itself in the expanded slot form; options with words and tones, patterns and the part hints, stated on the structures; the intent hints on both; and the role hints on the slots of the two role-layout carriers. The output carriers carry a 'run' block, so `make fixtures-runs ONLY=meaning` buys their payloads; their run notes are the ones the results and tables cases run, so the records come back with the same figures.",
+  "pipes": [
+    {
+      "code": "amount_in_euros",
+      "slots": [
+        {
+          "name": "amount",
+          "concept": "Amount",
+          "minimum": 0,
+          "maximum": 50000,
+          "examples": [250, 1200, 4800]
+        }
+      ]
+    },
+    {
+      "code": "share_in_percent",
+      "slots": [
+        { "name": "share", "concept": "Number", "unit": "percent", "minimum": 0, "maximum": 100 }
+      ]
+    },
+    {
+      "code": "rating_scale",
+      "slots": [
+        {
+          "name": "rating",
+          "concept": "Number",
+          "minimum": 1,
+          "maximum": 5,
+          "hints": { "intent": "rating" }
+        }
+      ]
+    },
+    {
+      "code": "area_in_m2",
+      "slots": [
+        {
+          "name": "area",
+          "concept": "Number",
+          "unit": "m2",
+          "exclusive_minimum": 0,
+          "maximum": 500
+        }
+      ]
+    },
+    {
+      "code": "capped_and_question",
+      "slots": [
+        {
+          "name": "headline",
+          "concept": "Text",
+          "max_length": 60,
+          "examples": ["Quarterly results beat forecasts", "New office opens in Lyon"]
+        },
+        {
+          "name": "question",
+          "concept": "Text",
+          "min_length": 10,
+          "hints": { "intent": "question" }
+        }
+      ]
+    },
+    {
+      "code": "formats",
+      "slots": [
+        {
+          "name": "contact",
+          "concept": "Text",
+          "format": "email",
+          "examples": ["ada@example.org"]
+        },
+        { "name": "website", "concept": "Text", "presence": "force", "format": "uri" },
+        { "name": "meet_at", "concept": "Time", "presence": "optional" }
+      ]
+    },
+    {
+      "code": "identifiers",
+      "slots": [{ "name": "account", "concept": "BankDetails" }]
+    },
+    {
+      "code": "code_input",
+      "slots": [{ "name": "snippet", "concept": "Text", "hints": { "intent": "code" } }]
+    },
+    {
+      "code": "described_options",
+      "slots": [{ "name": "preferences", "concept": "Preferences" }]
+    },
+    {
+      "code": "photo_first",
+      "slots": [{ "name": "picture", "concept": "Image", "hints": { "intent": "photo" } }]
+    },
+    {
+      "code": "screenshot_paste",
+      "slots": [{ "name": "picture", "concept": "Image", "hints": { "intent": "screenshot" } }]
+    },
+    {
+      "code": "scan_flow",
+      "slots": [{ "name": "attachment", "concept": "Document", "hints": { "intent": "scan" } }]
+    },
+    {
+      "code": "roles",
+      "slots": [
+        { "name": "invoice", "concept": "Invoice", "hints": { "role": "context" } },
+        { "name": "source", "concept": "Document", "hints": { "role": "subject" } }
+      ]
+    },
+    {
+      "code": "roles_folded",
+      "slots": [
+        { "name": "request", "concept": "TripRequest", "hints": { "role": "subject" } },
+        {
+          "name": "inspiration",
+          "concept": "Image",
+          "presence": "optional",
+          "hints": { "role": "reference" }
+        }
+      ]
+    },
+    {
+      "code": "links_checked",
+      "output": "LinkCheck[]",
+      "slots": [{ "name": "note", "concept": "Text" }],
+      "run": {
+        "note": "Link check from this morning, 2026-09-20. Give me all five as records, copying each address exactly as written.\nhttps://en.wikipedia.org/wiki/Taumatawhakatangihangakoauauotamateaturipukakapikimaungahoronukupokaiwhenuakitanatahu answered in 412 ms, up.\nhttps://en.wikipedia.org/wiki/Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch answered in 388 ms, up.\nhttps://developer.mozilla.org/en-US/docs/Web/CSS/overflow-wrap answered in 97 ms, redirect.\nhttps://www.w3.org/TR/css-text-3/#overflow-wrap-property answered in 1204 ms, up.\nhttps://example.org/archive/2019/observatory-retrofit-plan-final-v2.pdf did not answer after 30000 ms, down."
+      }
+    },
+    {
+      "code": "sentiment",
+      "output": "Sentiment",
+      "slots": [{ "name": "note", "concept": "Text" }],
+      "run": {
+        "note": "Invoice INV-2026-0042 for Acme Logistics, issued 14 March 2026, still unpaid. Lines: design retainer, 1 unit at 1200.00 EUR; additional revisions, 4 units at 160.13 EUR. Total 1840.50 EUR. The client was delighted with the turnaround."
+      }
+    },
+    {
+      "code": "invoice",
+      "output": "Invoice",
+      "slots": [{ "name": "note", "concept": "Text" }],
+      "run": {
+        "note": "Invoice INV-2026-0042 for Acme Logistics, issued 14 March 2026, still unpaid. Lines: design retainer, 1 unit at 1200.00 EUR; additional revisions, 4 units at 160.13 EUR. Total 1840.50 EUR. The client was delighted with the turnaround."
+      }
+    },
+    {
+      "code": "itinerary",
+      "output": "Itinerary",
+      "slots": [{ "name": "request", "concept": "TripRequest" }],
+      "run": {
+        "request": {
+          "title": "A slow week in Lisbon",
+          "city": "Lisbon",
+          "arriving_on": "2026-05-04",
+          "leaving_on": "2026-05-09",
+          "travellers": 2,
+          "budget": 2800,
+          "pace": "slow",
+          "notes": "Can the plan keep the walking short? One of us has a sore knee."
+        }
+      }
+    }
+  ]
+}

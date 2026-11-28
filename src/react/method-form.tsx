@@ -1,27 +1,48 @@
 'use client';
 
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { PipeIOContract, PipeInputFormDescriptor, Readiness, RunField } from '../core';
+import type {
+  PatternBreach,
+  PipeIOContract,
+  PipeInputFormDescriptor,
+  Readiness,
+  RunField,
+} from '../core';
 import { buildRunFields } from '../core/derive';
 import { ownProp } from '../core/own-property';
 import {
   anyOptionalStructureOpen,
   computeReadiness,
-  gateRefusal,
   isFoldedOptional,
   isOptionalStructure,
   mustBeFilled,
   optionalStructureOpen,
+  patternBreaches as findPatternBreaches,
+  standingBreaches,
 } from '../core/readiness';
 import { closeOptionalStructures, openOptionalStructures, seedInputs } from '../core/seed';
+import { formGroupOf, formHasRoles, orderByRole } from '../core/field-roles';
+import { Minus, Plus } from 'lucide-react';
+import { focusOutlineClass } from './role-tokens';
+import { locatedProblemMessage } from './value-problem';
 import { apiInputsFromRunValues, sameRunValues, setValueAtPath } from '../core/values';
 import type { LoadText } from '../core/stored-value';
 import { FillWithExample, type ExamplePickerSource } from './example-fill';
 import { FieldRenderer, type FieldEnv } from './field-renderer';
 import type { FormResolveUrl, UploadedFile } from './file-field';
-import { FramedFormContext, RefusedStructureContext } from './object-field';
+import {
+  FramedFormContext,
+  PatternBreachesContext,
+  RefusedStructureContext,
+  attemptRefusal,
+} from './object-field';
 import type { FilePickerSource } from './file-picker';
-import { FieldPresentationProvider, type FieldPresentation } from './field-presentation';
+import {
+  FieldPresentationProvider,
+  fieldLabel,
+  useFieldPresentation,
+  type FieldPresentation,
+} from './field-presentation';
 import { FieldStringsProvider, useFieldStrings, type FieldStrings } from './field-strings';
 import { OptionalToggle } from './optional-toggle';
 import type { LoadBytes, OpenExternal, PdfWorkerConfig } from './result-env';
@@ -135,10 +156,22 @@ export interface MethodFormState {
    * do not yet hold the file the person gave.
    */
   uploading: boolean;
-  /** Whether a run may start: every gating input filled and no upload in flight or file being made. */
+  /**
+   * Whether a run may start: every gating input filled, no upload in flight
+   * or file being made, no control holding an entry it cannot write
+   * (`unwritableIds`), and no value standing that a method's `pattern`
+   * refused at the last attempt (`patternBreaches`).
+   */
   ready: boolean;
   /** Whether `attempt` has been called since the last reset: required marks show. */
   attempted: boolean;
+  /**
+   * The values a method's `pattern` refused at the last `attempt`, each while
+   * its leaf still holds the value judged: a pattern is judged at the attempt
+   * alone, never on a keystroke (docs/run-gate.md), and the verdict on a leaf
+   * goes the moment its value changes. `MethodForm` marks each one.
+   */
+  patternBreaches: readonly PatternBreach[];
   /**
    * Whether the form holds work of the person's own: a value that sends a
    * different run from the one it was given (its initial values as they stood
@@ -198,7 +231,11 @@ export interface MethodFormController extends MethodFormState {
   reset: (values?: MethodFormValues | null) => void;
   /**
    * The run button's press: marks the attempt, so every gating input still
-   * empty shows its required mark, and answers whether the run may start.
+   * empty shows its required mark, judges every value against its method's
+   * `pattern`, which nothing judges while the person types, and answers
+   * whether the run may start: `false` while an input is missing, a file is
+   * still arriving or a value breaks its pattern. A host starts the run only
+   * on `true`.
    */
   attempt: () => boolean;
   /**
@@ -233,6 +270,21 @@ export interface MethodFormController extends MethodFormState {
    */
   preparingFile: (id: string) => () => void;
   /**
+   * Ids (value paths) whose control holds an entry it cannot write as a
+   * value: a date-time typed at a local time the clocks skip that day, which
+   * the control shows with its own problem while the value stays empty.
+   * `ready` is false and `attempt` answers `false` while it is not empty, so
+   * an optional input the person sees filled is never left out of a run.
+   */
+  unwritableIds: ReadonlySet<string>;
+  /**
+   * The seam a control reports such an entry through: `MethodForm` hands it
+   * to its fields as `FieldEnv.onUnwritableInput`, and a host rendering its
+   * own fields passes it the same way. It adds `id` to `unwritableIds` and
+   * returns the release that ends this one report.
+   */
+  unwritableInput: (id: string) => () => void;
+  /**
    * Ids whose last upload failed, and whose file nothing has replaced since:
    * an upload marks its id only if its place still holds the file it was
    * dropped over, and an id leaves the set when a new file is dropped there,
@@ -260,6 +312,8 @@ export interface MethodFormController extends MethodFormState {
 }
 
 const EMPTY_IDS: ReadonlySet<string> = new Set<string>();
+const NO_UNWRITABLE: ReadonlyMap<number, string> = new Map();
+const NO_BREACHES: readonly PatternBreach[] = [];
 
 function withId(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
   if (ids.has(id)) return ids;
@@ -575,7 +629,10 @@ export function useMethodForm({
   const fields = useMemo(() => {
     const derived = buildRunFields(descriptor, contract.inputs);
     const prepared = prepareFields ? prepareFields(derived) : derived;
-    return orderFields(prepared, orderKey ? orderKey.split('\u0000') : undefined);
+    // The role layout first (subject, then context and guidance, then the
+    // references and settings, when the method states roles), then the host's
+    // own order over it, which a host states for a reason the method cannot.
+    return orderFields(orderByRole(prepared), orderKey ? orderKey.split('\u0000') : undefined);
   }, [descriptor, contract.inputs, prepareFields, orderKey]);
 
   const initial = useMemo<MethodFormValues>(() => {
@@ -614,6 +671,8 @@ export function useMethodForm({
   // move it, and an edit stays the person's own. `touched` compares with it.
   const [given, setGiven] = useState<MethodFormValues | null>(null);
   const [attempted, setAttempted] = useState(false);
+  // The pattern verdicts of the last attempt, with the values they judged.
+  const [breaches, setBreaches] = useState<readonly PatternBreach[]>(NO_BREACHES);
   const [resets, setResets] = useState(0);
   const uploadCounter = useRef(0);
   // Numbers the reports of a file being made, and is never reset either: a
@@ -668,6 +727,7 @@ export function useMethodForm({
       });
       setGiven(next ?? null);
       setAttempted(false);
+      setBreaches(NO_BREACHES);
       setResets((count) => count + 1);
     },
     [commit],
@@ -739,22 +799,66 @@ export function useMethodForm({
     [commit],
   );
 
+  // The controls holding an entry they cannot write, each report by its own
+  // token, since two controls may report and each releases only its own. Kept
+  // in a ref as well as in state, so `attempt` reads the reports as they are
+  // when it runs rather than as last rendered.
+  const unwritableStore = useRef<ReadonlyMap<number, string>>(NO_UNWRITABLE);
+  const [unwritable, setUnwritable] = useState<ReadonlyMap<number, string>>(NO_UNWRITABLE);
+  const unwritableCounter = useRef(0);
+  const unwritableInput = useCallback<MethodFormController['unwritableInput']>((id) => {
+    const token = ++unwritableCounter.current;
+    const next = new Map(unwritableStore.current);
+    next.set(token, id);
+    unwritableStore.current = next;
+    setUnwritable(next);
+    return () => {
+      if (!unwritableStore.current.has(token)) return;
+      const rest = new Map(unwritableStore.current);
+      rest.delete(token);
+      unwritableStore.current = rest;
+      setUnwritable(rest);
+    };
+  }, []);
+  const unwritableIds = useMemo<ReadonlySet<string>>(
+    () => (unwritable.size === 0 ? EMPTY_IDS : new Set(unwritable.values())),
+    [unwritable],
+  );
+
   const readiness = useMemo(() => computeReadiness(fields, values), [fields, values]);
   const inputs = useMemo(
     () => apiInputsFromRunValues(values, fields, contract.inputs),
     [values, fields, contract.inputs],
   );
   const uploading = uploadingIds.size > 0 || preparingIds.size > 0;
-  const ready = readiness.ready === readiness.total && !uploading;
+  const patternBreaches = useMemo(() => standingBreaches(breaches, values), [breaches, values]);
+  const complete = readiness.ready === readiness.total && !uploading;
+  const ready = complete && unwritableIds.size === 0 && patternBreaches.length === 0;
   const touched = useMemo(
     () => uploading || (edited !== null && given !== null && !sameRunValues(edited, given, fields)),
     [uploading, edited, given, fields],
   );
 
+  // The one place a method's patterns run: readiness leaves them out, so the
+  // press is what refuses a value its pattern breaks, before any run goes
+  // out. Everything is judged as it stands when the press runs, read from the
+  // stores rather than from the last render, so a handler that writes the
+  // values and then attempts is judged on what it wrote.
   const attempt = useCallback(() => {
+    const now = store.current;
+    const latest = now.edited ?? initial;
+    const found = findPatternBreaches(fields, latest);
     setAttempted(true);
-    return ready;
-  }, [ready]);
+    setBreaches(found.length === 0 ? NO_BREACHES : found);
+    const filled = computeReadiness(fields, latest);
+    const busy = now.uploads.size > 0 || now.preparing.size > 0;
+    return (
+      filled.ready === filled.total &&
+      !busy &&
+      unwritableStore.current.size === 0 &&
+      found.length === 0
+    );
+  }, [fields, initial]);
 
   return {
     fields,
@@ -764,6 +868,7 @@ export function useMethodForm({
     uploading,
     ready,
     attempted,
+    patternBreaches,
     touched,
     setValues,
     removeItem,
@@ -775,6 +880,8 @@ export function useMethodForm({
     uploadingIds,
     preparingIds,
     preparingFile,
+    unwritableIds,
+    unwritableInput,
     failedUploadIds,
     dropFile,
     fileSource,
@@ -899,19 +1006,28 @@ function MethodFormFields({
   className,
 }: MethodFormFieldsProps) {
   const s = useFieldStrings();
+  const presentation = useFieldPresentation();
   const [showOptional, setShowOptional] = useState(false);
+  // The folded group's disclosure: the person's own choice, which a refusal or
+  // a host's error on one of its inputs opens once (see below) and which only
+  // the person closes again.
+  const [showFoldedGroup, setShowFoldedGroup] = useState(false);
+  const [flaggedSeen, setFlaggedSeen] = useState('');
   const {
-    fields,
+    fields: allFields,
     values,
     setValues,
     removeItem,
     rowMoves,
     reset,
     attempted,
+    patternBreaches,
     touched,
     resets,
     uploadingIds,
+    preparingIds,
     preparingFile,
+    unwritableInput,
     failedUploadIds,
     dropFile,
     fileSource,
@@ -927,6 +1043,7 @@ function MethodFormFields({
       disabled,
       onDropFile: dropFile,
       onPreparingFile: preparingFile,
+      onUnwritableInput: unwritableInput,
       uploadingIds,
       uploadErrors,
       // A list's remove button goes through the form, which carries a failed
@@ -947,6 +1064,7 @@ function MethodFormFields({
       disabled,
       dropFile,
       preparingFile,
+      unwritableInput,
       uploadingIds,
       uploadErrors,
       removeItem,
@@ -960,6 +1078,15 @@ function MethodFormFields({
       fileSource,
     ],
   );
+
+  // The role layout (MTHDS 9.2.0 `role` hints, docs/method-form.md): the
+  // references and settings a method states fold behind a disclosure of their
+  // own, after every other input, unless the run waits for one that nothing
+  // fills. With no role stated, nothing is in that group and the form is as it
+  // was. The optional disclosure below covers the other inputs only.
+  const roles = formHasRoles(allFields);
+  const roleFolded = allFields.filter((field) => formGroupOf(field, roles) === 'folded');
+  const fields = allFields.filter((field) => !roleFolded.includes(field));
 
   // The same disclosure the object control draws inside a structure, at the
   // top level. With folding off, only a closed optional structure folds: it
@@ -988,54 +1115,137 @@ function MethodFormFields({
   };
 
   // Why the form's own gate refuses an input, once the person has tried to
-  // run: what a structure's members are marked by as well.
+  // run: what a structure's members are marked by as well. No pattern runs
+  // here, since this renders on every keystroke: what a pattern refused is
+  // the verdict `attempt` stored, which stands until its value changes.
   const refusalOf = (field: RunField) =>
-    attempted ? gateRefusal(field, ownProp(values, field.name), mustBeFilled(field)) : undefined;
-  const errorFor = (field: RunField, refusal: ReturnType<typeof refusalOf>): string | undefined => {
-    const hostError = errors ? ownProp(errors, field.name) : undefined;
+    attempted
+      ? attemptRefusal(
+          field,
+          field.name,
+          ownProp(values, field.name),
+          mustBeFilled(field),
+          patternBreaches,
+        )
+      : undefined;
+  const hostErrorOf = (field: RunField) => (errors ? ownProp(errors, field.name) : undefined);
+  const errorFor = (field: RunField, judged: ReturnType<typeof refusalOf>): string | undefined => {
+    const hostError = hostErrorOf(field);
     if (hostError) return hostError;
+    const refusal = judged?.refusal;
     if (refusal === 'required') return s.requiredField;
+    if (refusal === 'invalid') {
+      // The leaf's own problem, or a list's first refused item by position.
+      return judged?.located
+        ? locatedProblemMessage(judged.located, s, (leaf) =>
+            fieldLabel(leaf.title, leaf.name, presentation),
+          )
+        : undefined;
+    }
     return refusal === 'incomplete' ? s.incompleteField : undefined;
   };
 
-  return (
-    <div className={cn('space-y-6', framed && SECTION_RULES, className)}>
-      {exampleSource && (
-        <FillWithExample
-          source={exampleSource}
-          fields={fields}
-          touched={touched}
-          // Filling is a reset to the example's values: the attempt, the
-          // failed uploads and any upload in flight go with what was there.
-          onFill={(next) => reset(next)}
-          disabled={disabled}
+  // The folded group opens by itself when one of its inputs is newly refused
+  // after an attempt, or newly carries a host's error (a server's verdict), so
+  // a mark is never first drawn out of sight. Opened, it is the person's: it
+  // stays open once the value is put right, and its Hide button closes it
+  // even while a mark stands. Only a name the last render did not flag opens
+  // it: a mark going away, with others still standing, is no new mark to
+  // show, and reopened a group the person had closed. Adjusted during render,
+  // as React has state follow a change in what it is derived from, so no
+  // frame shows it closed.
+  const flaggedNames = roleFolded
+    .filter((field) => refusalOf(field)?.refusal !== undefined || hostErrorOf(field))
+    .map((field) => field.name);
+  const flagged = flaggedNames.join('\u0000');
+  const seenNames = flaggedSeen === '' ? [] : flaggedSeen.split('\u0000');
+  const newlyFlagged = flaggedNames.some((name) => !seenNames.includes(name));
+  if (flagged !== flaggedSeen) {
+    setFlaggedSeen(flagged);
+    if (newlyFlagged) setShowFoldedGroup(true);
+  }
+  // An input of the group still making a file (photos being read into pages
+  // or made into one PDF, docs/camera.md) holds that work in its own state,
+  // and unmounting it drops the work and ends its report, so `ready` turned
+  // true and a run went out without the file. The group therefore cannot be
+  // hidden while one of its inputs is making a file: its Hide button waits.
+  const foldedBusy = roleFolded.some((field) =>
+    [...preparingIds].some((id) => id === field.name || id.startsWith(`${field.name}.`)),
+  );
+  const foldedGroupOpen = showFoldedGroup || foldedBusy || newlyFlagged;
+
+  const renderField = (field: RunField) => {
+    const judged = refusalOf(field);
+    const refusal = judged?.refusal;
+    return (
+      // Remounted on each reset, so no control keeps what it held for the
+      // values the reset replaced (a file still arriving, a failed drop). A
+      // structure the gate refuses marks the members it refuses, whatever
+      // a host's message says of the structure.
+      <RefusedStructureContext key={`${field.name}:${resets}`} value={refusal ? field.name : null}>
+        <FieldRenderer
+          field={field}
+          id={field.name}
+          value={ownProp(values, field.name)}
+          error={errorFor(field, judged)}
+          env={env}
+          onChange={(next) => setValues((previous) => ({ ...previous, [field.name]: next }))}
         />
-      )}
-      {visible.map((field) => {
-        const refusal = refusalOf(field);
-        return (
-          // Remounted on each reset, so no control keeps what it held for the
-          // values the reset replaced (a file still arriving, a failed drop). A
-          // structure the gate refuses marks the members it refuses, whatever
-          // a host's message says of the structure.
-          <RefusedStructureContext
-            key={`${field.name}:${resets}`}
-            value={refusal ? field.name : null}
-          >
-            <FieldRenderer
-              field={field}
-              id={field.name}
-              value={ownProp(values, field.name)}
-              error={errorFor(field, refusal)}
-              env={env}
-              onChange={(next) => setValues((previous) => ({ ...previous, [field.name]: next }))}
-            />
-          </RefusedStructureContext>
-        );
-      })}
-      {(folded.length > 0 || structureOpen) && (
-        <OptionalToggle count={folded.length} expanded={expanded} onToggle={toggle} noun="input" />
-      )}
-    </div>
+      </RefusedStructureContext>
+    );
+  };
+
+  return (
+    <PatternBreachesContext value={patternBreaches}>
+      <div className={cn('space-y-6', framed && SECTION_RULES, className)}>
+        {exampleSource && (
+          <FillWithExample
+            source={exampleSource}
+            fields={allFields}
+            touched={touched}
+            // Filling is a reset to the example's values: the attempt, the
+            // failed uploads and any upload in flight go with what was there.
+            onFill={(next) => reset(next)}
+            disabled={disabled}
+          />
+        )}
+        {visible.map(renderField)}
+        {(folded.length > 0 || structureOpen) && (
+          <OptionalToggle
+            count={folded.length}
+            expanded={expanded}
+            onToggle={toggle}
+            noun="input"
+          />
+        )}
+        {/* The group's disclosure and inputs are children of the form itself,
+          not of a wrapper, so a framed form's section rules (`SECTION_RULES`,
+          which reach direct children) separate them as they do the rest. */}
+        {roleFolded.length > 0 && (
+          <>
+            <button
+              type="button"
+              data-folded-group=""
+              onClick={() => setShowFoldedGroup(!foldedGroupOpen)}
+              aria-expanded={foldedGroupOpen}
+              disabled={foldedBusy}
+              className={cn(
+                'flex w-fit items-center gap-1.5 rounded-sm text-[12px] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-muted-foreground max-sm:min-h-11',
+                focusOutlineClass,
+                'focus-visible:outline-offset-2',
+              )}
+            >
+              {foldedGroupOpen ? (
+                <Minus className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <Plus className="h-3 w-3" aria-hidden="true" />
+              )}
+              {foldedGroupOpen ? s.foldedGroupHide : s.foldedGroupShow(roleFolded.length)}
+            </button>
+            {foldedGroupOpen && roleFolded.map(renderField)}
+          </>
+        )}
+      </div>
+    </PatternBreachesContext>
   );
 }
