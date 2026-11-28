@@ -445,6 +445,42 @@ describe('a pasted screenshot', () => {
       expect(getType).toHaveBeenCalledWith('image/png');
     });
 
+    it('goes once a link is typed', async () => {
+      read.mockResolvedValue([]);
+      render(<Controlled field={screenshot} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Paste a screenshot' }));
+      expect(await screen.findByText('The clipboard holds no picture.')).toBeTruthy();
+      await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+      await userEvent.type(screen.getByRole('textbox'), 'https://example.org/a.png');
+      expect(screen.queryByText('The clipboard holds no picture.')).toBeNull();
+    });
+
+    it('goes once the host writes a file', async () => {
+      read.mockResolvedValue([]);
+      function Host() {
+        const [value, setValue] = useState<unknown>(undefined);
+        return (
+          <>
+            <FieldRenderer
+              field={screenshot}
+              id="shot"
+              value={value}
+              onChange={setValue}
+              env={{ onDropFile: () => {} }}
+            />
+            <button type="button" onClick={() => setValue({ url: 'https://example.org/b.png' })}>
+              Host writes
+            </button>
+          </>
+        );
+      }
+      render(<Host />);
+      await userEvent.click(screen.getByRole('button', { name: 'Paste a screenshot' }));
+      expect(await screen.findByText('The clipboard holds no picture.')).toBeTruthy();
+      await userEvent.click(screen.getByRole('button', { name: 'Host writes' }));
+      expect(screen.queryByText('The clipboard holds no picture.')).toBeNull();
+    });
+
     it('goes once a file is dropped', async () => {
       read.mockResolvedValue([]);
       const { container } = render(<Controlled field={screenshot} />);

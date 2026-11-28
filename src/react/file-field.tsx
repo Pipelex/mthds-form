@@ -530,8 +530,20 @@ function FileField({
   }, []);
   // What the paste button last found: no picture on the clipboard, or a
   // browser that would not let the page read it. Any later way in - a drop,
-  // a pick, a photo, a paste - answers the field anew, so each clears it.
-  const [pasteNote, setPasteNote] = useState<string | null>(null);
+  // a pick, a photo, a paste, a file chosen from the host's, a typed link -
+  // answers the field anew, so each clears it; and the note is kept with the
+  // file the field held when it was written, so a file the host writes there
+  // ends it too.
+  const [pasteNoteState, setPasteNoteState] = useState<{
+    text: string;
+    over: string | undefined;
+  } | null>(null);
+  const setPasteNote = useCallback(
+    (text: string | null) => setPasteNoteState(text === null ? null : { text, over: value?.url }),
+    [value?.url],
+  );
+  const pasteNote =
+    pasteNoteState && pasteNoteState.over === value?.url ? pasteNoteState.text : null;
   const takePhoto = (photo: File) => {
     const replaces = retakeOf.current;
     retakeOf.current = null;
@@ -549,7 +561,7 @@ function FileField({
       setPasteNote(null);
       storeFile(file);
     },
-    [forgetPhotoRefusal, storeFile],
+    [forgetPhotoRefusal, setPasteNote, storeFile],
   );
 
   // A file the list's drop area placed in this row: handed to the host by the
@@ -584,7 +596,7 @@ function FileField({
       }
       handleFile(new File([blob], pastedFileName(label, blob.type), { type: blob.type }));
     },
-    [handleFile, label, s.pasteNoImage],
+    [handleFile, label, s.pasteNoImage, setPasteNote],
   );
   const pasteFromClipboard = useCallback(async () => {
     let image: Blob | undefined;
@@ -608,7 +620,7 @@ function FileField({
       return;
     }
     takePasted(image);
-  }, [takePasted, s.pasteUnavailable]);
+  }, [takePasted, s.pasteUnavailable, setPasteNote]);
   const onPaste = (event: React.ClipboardEvent) => {
     if (!pasteable || busy) return;
     const file = [...event.clipboardData.files].find((candidate) =>
@@ -684,13 +696,14 @@ function FileField({
   const chooseFromSource = useCallback(
     (file: Parameters<typeof sourceFileValue>[0]) => {
       forgetPhotoRefusal();
+      setPasteNote(null);
       setLocal(null);
       setResolved(null);
       setRejected(null);
       dismissUploadError();
       onChange(sourceFileValue(file));
     },
-    [forgetPhotoRefusal, setLocal, onChange, dismissUploadError],
+    [forgetPhotoRefusal, setPasteNote, setLocal, onChange, dismissUploadError],
   );
 
   // Whether the local preview still describes the value on screen. Computed in
@@ -1261,6 +1274,7 @@ function FileField({
           placeholder={s.urlPlaceholder}
           onChange={(e) => {
             forgetPhotoRefusal();
+            setPasteNote(null);
             setLocal(null);
             // A link typed after a failed upload is the user moving past it.
             dismissUploadError();
