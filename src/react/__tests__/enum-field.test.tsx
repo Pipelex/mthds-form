@@ -202,3 +202,48 @@ describe('the segmented control is named by the label the field shows', () => {
     expect(screen.getByRole('radiogroup', { name: 'How risky' })).toBeTruthy();
   });
 });
+
+describe('an option whose code is the empty string', () => {
+  // `''` is a code a method may declare, and also what the single-choice group
+  // means by "nothing chosen": the control must tell the two apart.
+  const blank = (described: boolean): EnumRunField => ({
+    ...choice(['', 'standard', 'express']),
+    required: false,
+    optionDetails: [
+      {
+        value: '',
+        label: 'No preference',
+        ...(described ? { description: 'We pick for you.' } : {}),
+      },
+      { value: 'standard', label: 'Standard' },
+      { value: 'express', label: 'Express' },
+    ],
+  });
+
+  it.each([
+    ['described, as cards', true],
+    ['undescribed, as a segmented row', false],
+  ])('can be chosen, and shows as chosen, when %s', async (_, described) => {
+    const seen: (string | undefined)[] = [];
+    render(
+      <Harness field={blank(described)} presentation="app" seen={(next) => seen.push(next)} />,
+    );
+    await userEvent.click(screen.getByRole('radio', { name: /No preference/ }));
+    expect(seen).toEqual(['']);
+    expect(screen.getByRole('radio', { name: /No preference/ }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    await userEvent.click(screen.getByRole('radio', { name: /Express/ }));
+    expect(seen).toEqual(['', 'express']);
+    // Pressing the chosen option again clears the optional field.
+    await userEvent.click(screen.getByRole('radio', { name: /Express/ }));
+    expect(seen).toEqual(['', 'express', undefined]);
+  });
+
+  it('reads as chosen when the value holds it', () => {
+    render(<Harness field={blank(true)} presentation="app" initial="" />);
+    expect(screen.getByRole('radio', { name: /No preference/ }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+  });
+});

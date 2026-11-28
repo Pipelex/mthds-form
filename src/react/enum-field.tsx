@@ -32,6 +32,27 @@ interface EnumFieldProps {
 const CLEAR_VALUE = '__none__';
 
 /**
+ * What the vendored primitives are handed for an option: its position, never
+ * its code. A method may declare `''` as a code, and both the single-choice
+ * group and the select read `''` as "nothing chosen", so an option `''` could
+ * not be chosen. A position is never empty and never the clear sentinel.
+ */
+const optionKey = (index: number) => `option-${index}`;
+
+/** The key the primitives show as chosen for `value`: `''` when it is none of the options. */
+function keyOfValue(options: readonly string[], value: string | undefined): string {
+  if (value === undefined) return '';
+  const index = options.indexOf(value);
+  return index === -1 ? '' : optionKey(index);
+}
+
+/** The option a key names, or `undefined` for none (`''`, the clear sentinel). */
+function valueOfKey(options: readonly string[], key: string): string | undefined {
+  const match = /^option-(\d+)$/.exec(key);
+  return match ? options[Number(match[1])] : undefined;
+}
+
+/**
  * Pick-one. A short option set (≤4, each label brief) renders as a segmented
  * control - every choice visible at a glance - and falls back to a select once
  * the set grows past what fits on a row.
@@ -54,6 +75,8 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
     !described && field.options.length <= 4 && field.options.every((o) => labelOf(o).length <= 16);
   const domId = useFieldDomId(id);
   const groupLabel = fieldLabel(field.title, field.name, presentation);
+  const chosenKey = keyOfValue(field.options, value);
+  const choose = (key: string) => onChange(valueOfKey(field.options, key));
 
   return (
     <FieldShell
@@ -73,19 +96,19 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
         // as the segmented row, with its roving focus and arrow keys.
         <ToggleGroup
           type="single"
-          value={value ?? ''}
-          onValueChange={(next) => onChange(next === '' ? undefined : next)}
+          value={chosenKey}
+          onValueChange={choose}
           disabled={disabled}
           aria-label={groupLabel}
           data-option-cards=""
           className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2"
         >
-          {field.options.map((option) => {
+          {field.options.map((option, index) => {
             const detail = optionDetail(field, option);
             return (
               <ToggleGroupItem
-                key={option}
-                value={option}
+                key={optionKey(index)}
+                value={optionKey(index)}
                 variant="outline"
                 className={cn(
                   'h-auto min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-lg border-border bg-input px-3.5 py-3 text-left text-foreground hover:bg-muted',
@@ -118,8 +141,8 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
         // pressed again - which is the field's "clear" path.
         <ToggleGroup
           type="single"
-          value={value ?? ''}
-          onValueChange={(next) => onChange(next === '' ? undefined : next)}
+          value={chosenKey}
+          onValueChange={choose}
           disabled={disabled}
           // The group is named with the label the field SHOWS, so a screen
           // reader announces "Risk level" where the page reads it, not the
@@ -127,10 +150,10 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
           aria-label={groupLabel}
           className="flex flex-wrap justify-start gap-1.5"
         >
-          {field.options.map((option) => (
+          {field.options.map((option, index) => (
             <ToggleGroupItem
-              key={option}
-              value={option}
+              key={optionKey(index)}
+              value={optionKey(index)}
               variant="outline"
               // The pressed fill and its text are the toggle's own selected state,
               // and the pressed edge is the accent's, as a tag's is. Below `sm`
@@ -155,18 +178,14 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
           ))}
         </ToggleGroup>
       ) : (
-        <Select
-          value={value ?? ''}
-          disabled={disabled}
-          onValueChange={(next) => onChange(next === CLEAR_VALUE ? undefined : next)}
-        >
+        <Select value={chosenKey} disabled={disabled} onValueChange={choose}>
           <SelectTrigger id={domId} aria-invalid={!!error} className="h-11">
             <SelectValue placeholder={s.selectPlaceholder} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={CLEAR_VALUE}>{s.selectPlaceholder}</SelectItem>
-            {field.options.map((option) => (
-              <SelectItem key={option} value={option}>
+            {field.options.map((option, index) => (
+              <SelectItem key={optionKey(index)} value={optionKey(index)}>
                 <span className="flex items-center gap-2">
                   {toned && <ToneDot tone={optionTone(field, option)} />}
                   {labelOf(option)}
