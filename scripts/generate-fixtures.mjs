@@ -30,6 +30,11 @@
  * None of that is interesting to a story, and all of it is easy to get wrong.
  * So `synthesizeCarrier` owns it, and the author's file stays about structures.
  *
+ * What a method says about one slot (MTHDS `9.2.0`: its description, hints,
+ * options and contract facts) is a fact of the slot too, so the slot spec
+ * states it beside the slot's concept and the carrier declares that slot in
+ * the expanded slot form - see `SLOT_FACT_KEYS` and `slotDeclaration`.
+ *
  * ## The other kind of case: an AUTHORED method
  *
  * A structures case exists to vary the axes of a slot. An authored case is the
@@ -146,6 +151,35 @@ const OUT_DIR = path.join(REPO, 'src/__stories__/_generated');
 const PIPELEX_PYTHON =
   process.env.PIPELEX_PYTHON ?? path.resolve(REPO, '..', 'pipelex', '.venv', 'bin', 'python');
 
+/**
+ * The oldest engine the corpus projects on. The structures state MTHDS `9.2.0`
+ * facts (a slot's `unit` and `examples`, options with words, `role` and `part`
+ * hints), which an older engine refuses in a `.mthds` file or projects without,
+ * so a fixture generated on one would silently lose them. Raise it when the
+ * corpus starts using what a newer engine adds; the refusal names both versions.
+ */
+const MIN_PIPELEX_VERSION = '0.122.0';
+
+/**
+ * The runtime's home for the passes that boot pipelex as a library. An authored
+ * method that pins a model handle loads only when an enabled backend of the
+ * deck serves it (`design_slides` pins an image model, the verdict carriers
+ * name the judgment deck), and the sibling checkout's own `.pipelex` directory
+ * is the deck that does. `PIPELEX_HOME` in the environment wins; without it,
+ * that directory is used when it exists, so a machine's personal deck does not
+ * decide whether the corpus loads.
+ */
+const PIPELEX_HOME =
+  process.env.PIPELEX_HOME ??
+  (existsSync(path.resolve(REPO, '..', 'pipelex', '.pipelex'))
+    ? path.resolve(REPO, '..', 'pipelex', '.pipelex')
+    : undefined);
+
+/** The environment every library-booting pass runs the interpreter in. */
+function pythonEnv(extra = {}) {
+  return { ...process.env, ...(PIPELEX_HOME ? { PIPELEX_HOME } : {}), ...extra };
+}
+
 /** The carrier types whose declaration carries a `prompt`. See `synthesizeCarrier`. */
 const PROMPTED_PIPE_TYPES = new Set(['PipeLLM', 'PipeImgGen', 'PipeJudge', 'PipeSearch']);
 
@@ -153,21 +187,98 @@ const MULTIPLICITIES = new Set(['single', 'variable', 'fixed']);
 const PRESENCES = new Set(['plain', 'optional', 'force']);
 const PRESENCE_SUFFIX = { plain: '', optional: '?', force: '!' };
 
+/**
+ * What a slot may state about itself beyond its concept, written into the
+ * carrier's expanded slot form (`name = { concept = "Number", unit = "EUR" }`)
+ * exactly as given: the slot's own `description`, its `hints` (`intent`,
+ * `role`), the options of a text-valued slot, and the contract facts of its
+ * value. The list is the language's, and it is closed here so a misspelt key
+ * fails against the slot spec the author wrote rather than as a TOML error in
+ * a bundle they never saw. Whether a fact APPLIES to the slot - a `unit` on a
+ * text, a fact on a structured concept - is the engine's to judge, and it
+ * refuses one that does not as `contract_fact_invalid`. `aggregate` is not
+ * here: it describes a column of records, which a slot never is.
+ */
+const SLOT_FACT_KEYS = [
+  'description',
+  'hints',
+  'choices',
+  'minimum',
+  'maximum',
+  'exclusive_minimum',
+  'exclusive_maximum',
+  'min_length',
+  'max_length',
+  'pattern',
+  'format',
+  'unit',
+  'examples',
+];
+const SLOT_KEYS = new Set([
+  'name',
+  'concept',
+  'multiplicity',
+  'presence',
+  'itemCount',
+  ...SLOT_FACT_KEYS,
+]);
+
 function die(message) {
   process.stderr.write(`generate-fixtures: ${message}\n`);
   process.exit(1);
 }
 
+/** `0.122.0` against `0.121.1`: -1, 0 or 1, by the release numbers alone. */
+function compareVersions(a, b) {
+  const parts = (version) =>
+    version
+      .split(/[.+-]/)
+      .slice(0, 3)
+      .map((n) => Number.parseInt(n, 10) || 0);
+  const [left, right] = [parts(a), parts(b)];
+  for (let i = 0; i < 3; i += 1) {
+    if (left[i] !== right[i]) return left[i] < right[i] ? -1 : 1;
+  }
+  return 0;
+}
+
+let pythonChecked = false;
+
 function requirePython() {
-  if (existsSync(PIPELEX_PYTHON)) return;
-  die(
-    `cannot find the pipelex venv interpreter at ${PIPELEX_PYTHON}.\n` +
-      `  These fixtures are projections of real bundles, so generating them needs pipelex\n` +
-      `  as a LIBRARY - a 'pipelex' on PATH is not enough. Either check out the pipelex\n` +
-      `  repo beside this one and create its venv, or set PIPELEX_PYTHON to an interpreter\n` +
-      `  that has pipelex installed. Regenerating is dev-only: the committed .ts fixtures\n` +
-      `  are what the stories read, so this is never needed just to run Storybook.`,
-  );
+  if (pythonChecked) return;
+  if (!existsSync(PIPELEX_PYTHON)) {
+    die(
+      `cannot find the pipelex venv interpreter at ${PIPELEX_PYTHON}.\n` +
+        `  These fixtures are projections of real bundles, so generating them needs pipelex\n` +
+        `  as a LIBRARY - a 'pipelex' on PATH is not enough. Either check out the pipelex\n` +
+        `  repo beside this one and create its venv, or set PIPELEX_PYTHON to an interpreter\n` +
+        `  that has pipelex installed. Regenerating is dev-only: the committed .ts fixtures\n` +
+        `  are what the stories read, so this is never needed just to run Storybook.`,
+    );
+  }
+  let version;
+  try {
+    version = execFileSync(
+      PIPELEX_PYTHON,
+      ['-c', "import importlib.metadata as m; print(m.version('pipelex'))"],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    ).trim();
+  } catch (error) {
+    die(
+      `the interpreter at ${PIPELEX_PYTHON} has no pipelex installed.` +
+        (error.stderr ? `\n${error.stderr}` : ''),
+    );
+  }
+  if (compareVersions(version, MIN_PIPELEX_VERSION) < 0) {
+    die(
+      `the interpreter at ${PIPELEX_PYTHON} runs pipelex ${version}; the corpus needs ` +
+        `${MIN_PIPELEX_VERSION} or later.\n` +
+        `  The structures state facts an older engine refuses or projects without, so a\n` +
+        `  fixture generated on it would lose them. Update the sibling checkout and its venv\n` +
+        `  (or point PIPELEX_PYTHON at a newer one).`,
+    );
+  }
+  pythonChecked = true;
 }
 
 /**
@@ -366,6 +477,14 @@ function validateSlot(caseName, pipeCode, slot, seen) {
   } else if (slot.itemCount !== undefined) {
     die(`${where}: 'itemCount' applies only to a fixed slot.`);
   }
+  for (const key of Object.keys(slot)) {
+    if (!SLOT_KEYS.has(key)) {
+      die(
+        `${where}: unknown key '${key}'. A slot states its name, concept, multiplicity, ` +
+          `presence and itemCount, and beside them ${SLOT_FACT_KEYS.join(', ')}.`,
+      );
+    }
+  }
   return { ...slot, multiplicity, presence };
 }
 
@@ -374,6 +493,19 @@ function slotTypeExpression(slot) {
   if (slot.multiplicity === 'variable') return `${slot.concept}[]`;
   if (slot.multiplicity === 'fixed') return `${slot.concept}[${slot.itemCount}]`;
   return `${slot.concept}${PRESENCE_SUFFIX[slot.presence]}`;
+}
+
+/**
+ * A slot as the carrier declares it: the plain form `"Invoice?"` when the slot
+ * states nothing beyond its concept, else the expanded form, a table carrying
+ * the same concept expression and the slot's facts in the order the author
+ * wrote them. The two forms are the same slot when the table holds nothing
+ * else, so a slot spec with no facts writes exactly what it always did.
+ */
+function slotDeclaration(slot) {
+  const facts = Object.entries(slot).filter(([key]) => SLOT_FACT_KEYS.includes(key));
+  if (facts.length === 0) return `"${slotTypeExpression(slot)}"`;
+  return tomlValue({ concept: slotTypeExpression(slot), ...Object.fromEntries(facts) });
 }
 
 /**
@@ -428,9 +560,7 @@ function synthesizeCarrier(pipe) {
   // `Text` can only ever produce one output descriptor, which describes nothing.
   const output = pipe.output ?? 'Text';
   const type = pipe.type ?? 'PipeLLM';
-  const inputs = pipe.slots
-    .map((slot) => `${slot.name} = "${slotTypeExpression(slot)}"`)
-    .join(', ');
+  const inputs = pipe.slots.map((slot) => `${slot.name} = ${slotDeclaration(slot)}`).join(', ');
   // An authored prompt is for a case that needs the pipe to DO something
   // specific when the payload pass runs it - an image generator has nothing to
   // reference, and a synthesized wall of `@slot` lines is not an instruction.
@@ -569,7 +699,12 @@ function dumpViews(entry) {
     const stdout = execFileSync(
       PIPELEX_PYTHON,
       [path.join(REPO, 'scripts/dump-validate-views.py'), bundlePath],
-      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] },
+      {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: pythonEnv(),
+      },
     );
     return JSON.parse(stdout);
   } catch (error) {
@@ -1305,7 +1440,7 @@ function renderBriefs(briefs) {
         encoding: 'utf8',
         maxBuffer: 64 * 1024 * 1024,
         stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...process.env, PIPELEX_NO_DECK_NOTICE: '1' },
+        env: pythonEnv({ PIPELEX_NO_DECK_NOTICE: '1' }),
       },
     );
     return JSON.parse(stdout);

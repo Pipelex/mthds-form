@@ -561,12 +561,73 @@ export const CONTRACTS: PipeIOContracts = {
             title: 'Css Class',
           },
           inner_html: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
             description: 'The inner HTML of the content',
             title: 'Inner Html',
-            type: 'string',
+          },
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored inner HTML: text/html',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored inner HTML, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored inner HTML, in bytes as stored',
+            title: 'Size',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored inner HTML: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
           },
         },
-        required: ['inner_html'],
         title: 'native.Html',
         type: 'object',
       },
@@ -684,12 +745,73 @@ export const CONTRACTS: PipeIOContracts = {
             title: 'Css Class',
           },
           inner_html: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
             description: 'The inner HTML of the content',
             title: 'Inner Html',
-            type: 'string',
+          },
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored inner HTML: text/html',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored inner HTML, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored inner HTML, in bytes as stored',
+            title: 'Size',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored inner HTML: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
           },
         },
-        required: ['inner_html'],
         title: 'native.Html',
         type: 'object',
       },
