@@ -37,13 +37,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -96,13 +157,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -281,13 +403,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -400,13 +583,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -461,13 +705,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -495,12 +800,73 @@ export const CONTRACTS: PipeIOContracts = {
             title: 'Css Class',
           },
           inner_html: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
             description: 'The inner HTML of the content',
             title: 'Inner Html',
-            type: 'string',
+          },
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored inner HTML: text/html',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored inner HTML, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored inner HTML, in bytes as stored',
+            title: 'Size',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored inner HTML: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
           },
         },
-        required: ['inner_html'],
         title: 'native.Html',
         type: 'object',
       },
@@ -644,13 +1010,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -718,13 +1145,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -833,12 +1321,73 @@ export const CONTRACTS: PipeIOContracts = {
                 title: 'Css Class',
               },
               inner_html: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
                 description: 'The inner HTML of the content',
                 title: 'Inner Html',
-                type: 'string',
+              },
+              mime_type: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'The MIME type of the stored inner HTML: text/html',
+                title: 'Mime Type',
+              },
+              preview: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description:
+                  'The first few hundred characters of the stored inner HTML, always its true start',
+                title: 'Preview',
+              },
+              size: {
+                anyOf: [
+                  {
+                    type: 'integer',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'The length of the stored inner HTML, in bytes as stored',
+                title: 'Size',
+              },
+              url: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description:
+                  'The URL of the stored inner HTML: a storage URI, an HTTP(S) URL, or a base64 data URL',
+                title: 'Url',
               },
             },
-            required: ['inner_html'],
             title: 'HtmlContent',
             type: 'object',
           },
@@ -1019,13 +1568,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -1118,13 +1728,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -1445,13 +2116,74 @@ export const CONTRACTS: PipeIOContracts = {
           TextContent: {
             description: 'A text',
             properties: {
+              mime_type: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'The MIME type of the stored text: text/plain or text/markdown',
+                title: 'Mime Type',
+              },
+              preview: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description:
+                  'The first few hundred characters of the stored text, always its true start',
+                title: 'Preview',
+              },
+              size: {
+                anyOf: [
+                  {
+                    type: 'integer',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'The length of the stored text, in bytes as stored',
+                title: 'Size',
+              },
               text: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
                 description: 'The text',
                 title: 'Text',
-                type: 'string',
+              },
+              url: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description:
+                  'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+                title: 'Url',
               },
             },
-            required: ['text'],
             title: 'TextContent',
             type: 'object',
           },
@@ -1481,13 +2213,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -1501,13 +2294,74 @@ export const CONTRACTS: PipeIOContracts = {
       json_schema: {
         description: 'A text',
         properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
           text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
             description: 'The text',
             title: 'Text',
-            type: 'string',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
           },
         },
-        required: ['text'],
         title: 'native.Text',
         type: 'object',
       },
@@ -1523,13 +2377,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -1591,13 +2506,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -1625,12 +2601,73 @@ export const CONTRACTS: PipeIOContracts = {
             title: 'Css Class',
           },
           inner_html: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
             description: 'The inner HTML of the content',
             title: 'Inner Html',
-            type: 'string',
+          },
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored inner HTML: text/html',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored inner HTML, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored inner HTML, in bytes as stored',
+            title: 'Size',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored inner HTML: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
           },
         },
-        required: ['inner_html'],
         title: 'results.QuotePage',
         type: 'object',
       },
@@ -1646,13 +2683,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -1777,13 +2875,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -1797,6 +2956,22 @@ export const CONTRACTS: PipeIOContracts = {
       json_schema: {
         description: 'The answer to a yes/no question',
         properties: {
+          probability: {
+            anyOf: [
+              {
+                maximum: 1,
+                minimum: 0,
+                type: 'number',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The probability that the answer is yes, from 0 to 1, when the producer reports one.',
+            title: 'Probability',
+          },
           yes_no: {
             description: 'Whether the answer is yes (true) or no (false).',
             title: 'Yes No',
@@ -2724,7 +3899,23 @@ export const OUTPUT_FORM: OutputForm = {
     field: {
       concept_ref: 'native.YesNo',
       description: 'The answer to a yes/no question',
-      kind: 'boolean',
+      fields: [
+        {
+          description: 'Whether the answer is yes (true) or no (false).',
+          kind: 'boolean',
+          name: 'yes_no',
+          required: true,
+        },
+        {
+          description:
+            'The probability that the answer is yes, from 0 to 1, when the producer reports one.',
+          integer: false,
+          kind: 'number',
+          name: 'probability',
+          required: false,
+        },
+      ],
+      kind: 'object',
       name: 'output',
       required: true,
     },
