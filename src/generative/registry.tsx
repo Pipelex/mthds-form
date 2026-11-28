@@ -290,7 +290,21 @@ function MthdsField({
     : undefined;
   if (!field) return <Unresolved path={props.path} side="input" />;
   return (
-    <div className="contents" onBlur={() => setLeft(true)}>
+    // A box of its own, not `contents`: a layout's rules reach its children
+    // and theirs (a composer keeps a field whole across its two columns and
+    // spaces its groups by a margin), and a `contents` box takes neither a
+    // margin nor a break rule, so the field it held lost both. React's blur
+    // bubbles, so focus moving between the field's own controls (a slider and
+    // its input, a list's rows) is not leaving it: only a move out of the box,
+    // or out of the page, is.
+    <div
+      data-mthds-field=""
+      className="min-w-0"
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (!(next instanceof Node) || !event.currentTarget.contains(next)) setLeft(true);
+      }}
+    >
       <FieldRenderer
         field={field}
         value={value}

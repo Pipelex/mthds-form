@@ -523,9 +523,11 @@ export interface FieldStrings {
   problemInItem: (position: number, problem: string) => string;
   /**
    * A composer's action row when an input holds a value its facts refuse: the
-   * field's label and what is wrong with it.
+   * field's label, what is wrong with it, and how many more inputs hold a
+   * refused value when nothing is left to fill (`0` otherwise: those are
+   * counted in `runWaitsFor`'s "N more").
    */
-  runWaitsToFix: (name: string, problem: string) => string;
+  runWaitsToFix: (name: string, problem: string, more: number) => string;
 }
 
 /** The English strings, which every control falls back to. Kept under this name for existing hosts. */

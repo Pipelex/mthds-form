@@ -349,5 +349,6 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   problemNonexistentTime:
     'Cette heure n’existe pas ce jour-là dans votre fuseau horaire\u00a0: on change d’heure. Choisissez-en une autre.',
   problemInItem: (position, problem) => `Élément ${position}\u00a0: ${problem}`,
-  runWaitsToFix: (name, problem) => `Corrigez ${name} pour lancer\u00a0: ${problem}`,
+  runWaitsToFix: (name, problem, more) =>
+    `Corrigez ${name} pour lancer\u00a0: ${problem}${more > 0 ? ` Encore ${more} ${plural(more, 'valeur', 'valeurs')} à corriger.` : ''}`,
 };

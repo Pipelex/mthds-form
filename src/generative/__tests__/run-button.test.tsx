@@ -906,13 +906,72 @@ describe('a composer input holding a value its facts refuse', () => {
     );
   });
 
+  it('counts every input holding a refused value, not only the one it names', () => {
+    const more = [
+      ...inputs,
+      { kind: 'number', name: 'nights', title: 'Nights', required: true, integer: true, max: 10 },
+    ] as RunField[];
+    const store = createStateStore({ inputs: { budget: 8000, nights: 20 } });
+    render(
+      <GenerativePage spec={spec} store={store} scope={{ inputs: more }} presentation="app" />,
+    );
+    const button = screen.getByRole('button', { name: /Plan my trip/ });
+    expect(button).toHaveAccessibleDescription(
+      'Fix Budget to run: Must be at most 5000. Fill in City and 1 more to run',
+    );
+    act(() => store.set('/inputs/city', 'Lisbon'));
+    expect(button).toHaveAccessibleDescription(
+      'Fix Budget to run: Must be at most 5000. 1 more value to fix.',
+    );
+  });
+
+  it('does not call a field left while focus moves between its own controls', async () => {
+    const sliding = [
+      {
+        kind: 'number',
+        name: 'budget',
+        title: 'Budget',
+        required: true,
+        integer: false,
+        min: 0,
+        max: 5000,
+      },
+      inputs[1]!,
+    ] as RunField[];
+    const store = createStateStore({ inputs: { budget: 8000 } });
+    const { container } = render(
+      <GenerativePage spec={spec} store={store} scope={{ inputs: sliding }} presentation="app" />,
+    );
+    const slider = container.querySelector<HTMLInputElement>('[data-number-slider]')!;
+    await userEvent.click(slider);
+    await userEvent.click(screen.getByRole('spinbutton'));
+    expect(screen.queryByText('Must be at most 5000.')).toBeNull();
+    await userEvent.tab();
+    expect(screen.getByText('Must be at most 5000.')).toBeTruthy();
+  });
+
+  it('draws the field in a box a layout’s spacing and break rules reach', () => {
+    const store = createStateStore({ inputs: {} });
+    const { container } = render(
+      <GenerativePage spec={spec} store={store} scope={{ inputs }} presentation="app" />,
+    );
+    const box = container.querySelector<HTMLElement>('[data-mthds-field]')!;
+    expect(box).not.toBeNull();
+    expect(box.className).not.toContain('contents');
+  });
+
   it('names the problem on the field once the person leaves it', async () => {
     const store = createStateStore({ inputs: { budget: 8000 } });
     render(<GenerativePage spec={spec} store={store} scope={{ inputs }} presentation="app" />);
     expect(screen.queryByText('Must be at most 5000.')).toBeNull();
     const input = screen.getByRole('spinbutton');
     await userEvent.click(input);
+    // The stepper's buttons are the field's own controls: moving onto one is
+    // not leaving the field.
     await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Decrease' }));
+    expect(screen.queryByText('Must be at most 5000.')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Plan my trip/ }));
     expect(screen.getByText('Must be at most 5000.')).toBeTruthy();
   });
 });

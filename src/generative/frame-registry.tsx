@@ -89,16 +89,28 @@ function useRunWaitsFor(): string | undefined {
   // still to fill. A method's pattern is judged at the run's own checks, not
   // here, since this line follows every keystroke.
   const fixing = waiting.find((entry) => entry.problem !== undefined);
-  const fix =
-    fixing?.problem &&
-    strings.runWaitsToFix(
-      fixing.on?.label ?? fieldLabel(fixing.field.title, fixing.field.name, presentation),
-      locatedProblemMessage(fixing.problem, strings, (leaf) =>
+  const fixLabel = fixing
+    ? (fixing.on?.label ?? fieldLabel(fixing.field.title, fixing.field.name, presentation))
+    : undefined;
+  const fixMessage = fixing?.problem
+    ? locatedProblemMessage(fixing.problem, strings, (leaf) =>
         fieldLabel(leaf.title, leaf.name, presentation),
-      ),
-    );
+      )
+    : undefined;
+  const fix =
+    fixLabel !== undefined && fixMessage !== undefined
+      ? strings.runWaitsToFix(fixLabel, fixMessage, 0)
+      : undefined;
   const toFill = waiting.filter((entry) => entry.problem === undefined);
-  if (toFill.length === 0) return fix || undefined;
+  // Every input holding a refused value blocks the run as an empty one does,
+  // so the ones past the first, which the line does not name, are counted in
+  // its "N more": with what is still to fill when there is any, else after
+  // the fix itself.
+  const unnamedFixes = waiting.filter((entry) => entry.problem !== undefined).length - 1;
+  if (toFill.length === 0)
+    return fixLabel !== undefined && fixMessage !== undefined
+      ? strings.runWaitsToFix(fixLabel, fixMessage, unnamedFixes)
+      : undefined;
   const labelAt = (path: readonly string[]): string | undefined => {
     const field = inputFieldAtPath(inputs ?? [], joinPath(INPUTS_ROOT, ...path));
     if (!field) return undefined;
@@ -119,7 +131,7 @@ function useRunWaitsFor(): string | undefined {
     const around = shared && parent.length > 0 ? labelAt(parent) : undefined;
     return around ? `${label} (${around})` : label;
   });
-  const fill = strings.runWaitsFor(names, toFill.length - names.length);
+  const fill = strings.runWaitsFor(names, toFill.length - names.length + Math.max(unnamedFixes, 0));
   return fix ? `${fix} ${fill}` : fill;
 }
 

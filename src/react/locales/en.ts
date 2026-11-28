@@ -293,5 +293,6 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   problemNonexistentTime:
     'This time does not exist on that day where you are: the clocks change. Pick another time.',
   problemInItem: (position, problem) => `Item ${position}: ${problem}`,
-  runWaitsToFix: (name, problem) => `Fix ${name} to run: ${problem}`,
+  runWaitsToFix: (name, problem, more) =>
+    `Fix ${name} to run: ${problem}${more > 0 ? ` ${more === 1 ? '1 more value' : `${more} more values`} to fix.` : ''}`,
 };
