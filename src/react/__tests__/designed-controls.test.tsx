@@ -4,7 +4,7 @@
  * text's format-aware input, its length counter and its examples, described
  * option cards, the file intents, and the form's role layout and invalid
  * marks. Unit inputs are hand-built `RunField`s chosen to hit one branch
- * each; the form-level cases use the annotated story fixtures.
+ * each; the form-level cases use the generated `meaning` fixtures.
  */
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
@@ -26,7 +26,7 @@ import { FieldPresentationProvider } from '../field-presentation';
 import { MethodForm, useMethodForm } from '../method-form';
 import { numberEntry } from '../number-field';
 import { dateTimeValue, timeValue } from '../text-field';
-import { SPEC_INPUT_CONTRACTS, SPEC_INPUT_FORM } from '../../__stories__/_spec-shaped';
+import { CONTRACTS, INPUT_FORM } from '../../__stories__/_generated/meaning';
 
 function Controlled({ field, initial }: { field: RunField; initial?: unknown }) {
   const [value, setValue] = useState<unknown>(initial);
@@ -202,9 +202,9 @@ describe('the file intents', () => {
   });
 });
 
-function FormHarness({ domain, code }: { domain: string; code: string }) {
-  const contract = getPipeIOContract(SPEC_INPUT_CONTRACTS, domain, code)!;
-  const descriptor = getPipeInputForm(SPEC_INPUT_FORM, domain, code)!;
+function FormHarness({ code }: { code: string }) {
+  const contract = getPipeIOContract(CONTRACTS, 'meaning', code)!;
+  const descriptor = getPipeInputForm(INPUT_FORM, 'meaning', code)!;
   const form = useMethodForm({ descriptor, contract, uploadFile: async () => 'blob:x' });
   return (
     <>
@@ -223,12 +223,12 @@ const state = () =>
 
 describe('the form’s role layout', () => {
   it('puts the subject first, whatever the declared order', () => {
-    render(<FormHarness domain="structured" code="roles" />);
+    render(<FormHarness code="roles" />);
     expect(state().names).toEqual(['source', 'invoice']);
   });
 
   it('folds an optional reference behind its own disclosure', async () => {
-    render(<FormHarness domain="trips" code="roles_folded" />);
+    render(<FormHarness code="roles_folded" />);
     const toggle = screen.getByRole('button', { name: 'Show 1 reference or setting' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText('Inspiration')).toBeNull();
@@ -240,7 +240,7 @@ describe('the form’s role layout', () => {
 
 describe('an invalid value', () => {
   it('holds the run and is named after an attempt', async () => {
-    const { container } = render(<FormHarness domain="scalars" code="formats" />);
+    const { container } = render(<FormHarness code="formats" />);
     await userEvent.type(container.querySelector('input[type="email"]')!, 'not-an-email');
     await userEvent.type(container.querySelector('input[type="url"]')!, 'https://example.org');
     expect(state().ready).toBe(false);

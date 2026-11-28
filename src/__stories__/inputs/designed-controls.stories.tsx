@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { CaseForm } from '../case-form';
-import { SPEC_INPUT_CONTRACTS, SPEC_INPUT_FORM } from '../_spec-shaped';
+import { CONTRACTS, INPUT_FORM } from '../_generated/meaning';
 
 /**
  * The controls a method's meaning draws (MTHDS `9.2.0`): a number's unit and
  * bounds, a text's format, length and pattern, its examples, described and
- * toned options, and the `intent` hints. Each story is a generated fixture
- * annotated with those facts (`src/__stories__/_spec-shaped/`), until the
- * engine that generates the fixtures projects them itself.
+ * toned options, and the `intent` hints. Each story is a carrier of the
+ * `meaning` case (`src/__stories__/_structures/meaning.mthds` and its slot
+ * spec), whose descriptor the engine projected with those facts stated.
  *
  * Every story renders twice - the `ThemePair` decorator shows both themes -
  * so each assertion counts two.
@@ -18,9 +18,9 @@ const meta = {
   title: 'Inputs/Designed Controls',
   component: CaseForm,
   args: {
-    contracts: SPEC_INPUT_CONTRACTS,
-    inputForm: SPEC_INPUT_FORM,
-    domain: 'scalars',
+    contracts: CONTRACTS,
+    inputForm: INPUT_FORM,
+    domain: 'meaning',
     pipeCode: 'amount_in_euros',
     presentation: 'app',
   },
@@ -77,7 +77,7 @@ export const CappedTextAndQuestion: Story = {
 
 /** An email, a web address and a time of day, each in the browser's own input. */
 export const FormatAwareText: Story = {
-  args: { pipeCode: 'formats', domain: 'scalars' },
+  args: { pipeCode: 'formats' },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('input[type="email"]')).toHaveLength(BOTH_THEMES);
     await expect(canvasElement.querySelectorAll('input[type="url"]')).toHaveLength(BOTH_THEMES);
@@ -87,12 +87,12 @@ export const FormatAwareText: Story = {
 
 /** An IBAN under a pattern, set in monospace as an identifier, with an example. */
 export const IdentifierWithPattern: Story = {
-  args: { domain: 'structured', pipeCode: 'identifiers' },
+  args: { pipeCode: 'identifiers' },
 };
 
 /** Code: monospace, no spelling help, lines kept whole. */
 export const CodeInput: Story = {
-  args: { domain: 'lists', pipeCode: 'code_input' },
+  args: { pipeCode: 'code_input' },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('textarea[data-intent="code"]')).toHaveLength(
       BOTH_THEMES,
@@ -102,7 +102,7 @@ export const CodeInput: Story = {
 
 /** Options the method describes, as cards, one carrying a caution tone; a bounded quantity; a capped footnote. */
 export const DescribedOptionCards: Story = {
-  args: { domain: 'states', pipeCode: 'described_options' },
+  args: { pipeCode: 'described_options' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvasElement.querySelectorAll('[data-option-cards]')).toHaveLength(BOTH_THEMES);
@@ -113,11 +113,11 @@ export const DescribedOptionCards: Story = {
 };
 
 /** A photo: the camera first, the file picker after it. */
-export const PhotoFirst: Story = { args: { domain: 'files', pipeCode: 'photo_first' } };
+export const PhotoFirst: Story = { args: { pipeCode: 'photo_first' } };
 
 /** A screenshot: a paste button beside the dropzone, and pasting into it works too. */
 export const ScreenshotPaste: Story = {
-  args: { domain: 'files', pipeCode: 'screenshot_paste' },
+  args: { pipeCode: 'screenshot_paste' },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('[data-paste-screenshot]')).toHaveLength(
       BOTH_THEMES,
@@ -126,4 +126,4 @@ export const ScreenshotPaste: Story = {
 };
 
 /** A scan: the camera first, named for scanning pages. */
-export const ScanFlow: Story = { args: { domain: 'files', pipeCode: 'scan_flow' } };
+export const ScanFlow: Story = { args: { pipeCode: 'scan_flow' } };

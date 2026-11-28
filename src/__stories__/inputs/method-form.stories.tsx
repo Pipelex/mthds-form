@@ -6,7 +6,10 @@ import { MethodForm, useMethodForm, type FieldPresentation } from '../../react';
 import { CONTRACTS, INPUT_FORM } from '../_generated/structured';
 import { CONTRACTS as FILE_CONTRACTS, INPUT_FORM as FILE_INPUT_FORM } from '../_generated/files';
 import { backgroundOf, paintedContrast } from '../painted-color';
-import { SPEC_INPUT_CONTRACTS, SPEC_INPUT_FORM } from '../_spec-shaped';
+import {
+  CONTRACTS as MEANING_CONTRACTS,
+  INPUT_FORM as MEANING_INPUT_FORM,
+} from '../_generated/meaning';
 
 /**
  * The whole input form of one method, `useMethodForm` + `MethodForm`, as a host
@@ -299,13 +302,18 @@ export const FramedAfterAnAttempt: Story = {
 };
 
 /**
- * The role layout (MTHDS `9.2.0` `role` hints, annotated in
- * `src/__stories__/_spec-shaped/`): the invoice's source document is the
+ * The role layout (MTHDS `9.2.0` `role` hints, stated on the slots of the
+ * `meaning` case's `roles` carrier): the invoice's source document is the
  * subject, so it comes first, before the invoice the method reads as context,
  * though the method declares them the other way round.
  */
 export const RoleLayout: Story = {
-  args: { contracts: SPEC_INPUT_CONTRACTS, inputForm: SPEC_INPUT_FORM, pipeCode: 'roles' },
+  args: {
+    contracts: MEANING_CONTRACTS,
+    inputForm: MEANING_INPUT_FORM,
+    domain: 'meaning',
+    pipeCode: 'roles',
+  },
   play: async ({ canvasElement }) => {
     // The two theme panes come one after the other, so the first of each
     // label is the first pane's.
@@ -325,9 +333,9 @@ export const RoleLayout: Story = {
  */
 export const ReferenceFolded: Story = {
   args: {
-    contracts: SPEC_INPUT_CONTRACTS,
-    inputForm: SPEC_INPUT_FORM,
-    domain: 'trips',
+    contracts: MEANING_CONTRACTS,
+    inputForm: MEANING_INPUT_FORM,
+    domain: 'meaning',
     pipeCode: 'roles_folded',
   },
   play: async ({ canvasElement }) => {
@@ -347,9 +355,9 @@ export const ReferenceFolded: Story = {
  */
 export const InvalidValueAfterAnAttempt: Story = {
   args: {
-    contracts: SPEC_INPUT_CONTRACTS,
-    inputForm: SPEC_INPUT_FORM,
-    domain: 'scalars',
+    contracts: MEANING_CONTRACTS,
+    inputForm: MEANING_INPUT_FORM,
+    domain: 'meaning',
     pipeCode: 'formats',
   },
   play: async ({ canvasElement }) => {

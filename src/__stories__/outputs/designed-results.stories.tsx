@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import { ResultView } from '../result-view';
-import { SPEC_OUTPUT_CONTRACTS, SPEC_OUTPUT_FORM, SPEC_PAYLOADS } from '../_spec-shaped';
+import { CONTRACTS, OUTPUT_FORM } from '../_generated/meaning';
+import { MEANING_PAYLOADS } from '../meaning-payloads';
 
 /**
  * What a method's meaning draws on a result page (MTHDS `9.2.0`): the verdict
@@ -10,21 +11,23 @@ import { SPEC_OUTPUT_CONTRACTS, SPEC_OUTPUT_FORM, SPEC_PAYLOADS } from '../_spec
  * percentages and measures from a `unit`; a meter between two bounds; the
  * totals and averages a field declares; and a list counted by its verdict.
  *
- * Each payload is a real run's, unchanged; the descriptor is the generated
- * one annotated with those facts (`src/__stories__/_spec-shaped/`), until the
- * engine that generates the fixtures projects them itself. Every story
- * renders twice - the `ThemePair` decorator shows both themes.
+ * Each descriptor is an output carrier of the `meaning` case
+ * (`src/__stories__/_structures/meaning.mthds`), projected by the engine with
+ * those facts stated. Each payload is a real run's: until that case's carriers
+ * are run, the run of the carrier that answers the same note into the same
+ * fields (`src/__stories__/meaning-payloads.ts`). Every story renders twice -
+ * the `ThemePair` decorator shows both themes.
  */
 
 const meta = {
   title: 'Outputs/Designed Results',
   component: ResultView,
   args: {
-    contracts: SPEC_OUTPUT_CONTRACTS,
-    outputForm: SPEC_OUTPUT_FORM,
-    domain: 'tables',
-    pipeCode: 'links_annotated',
-    value: SPEC_PAYLOADS['tables.links_annotated'],
+    contracts: CONTRACTS,
+    outputForm: OUTPUT_FORM,
+    domain: 'meaning',
+    pipeCode: 'links_checked',
+    value: MEANING_PAYLOADS['meaning.links_checked'],
     presentation: 'app',
     maxWidth: 720,
   },
@@ -39,7 +42,7 @@ interface Link {
   status: string;
   response_ms: number;
 }
-const links = SPEC_PAYLOADS['tables.links_annotated'] as Link[];
+const links = MEANING_PAYLOADS['meaning.links_checked'] as Link[];
 
 /**
  * A list of link checks, as cards: each its url as a title and its status as
@@ -79,9 +82,8 @@ export const TableInStudio: Story = {
  */
 export const RecordAnatomy: Story = {
   args: {
-    domain: 'trip_planner',
-    pipeCode: 'itinerary_annotated',
-    value: SPEC_PAYLOADS['trip_planner.itinerary_annotated'],
+    pipeCode: 'itinerary',
+    value: MEANING_PAYLOADS['meaning.itinerary'],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -97,9 +99,8 @@ export const RecordAnatomy: Story = {
 /** A sentiment: the verdict first and large, in its tone, the confidence as a meter between 0 and 1. */
 export const VerdictAndMeter: Story = {
   args: {
-    domain: 'results',
-    pipeCode: 'sentiment_annotated',
-    value: SPEC_PAYLOADS['results.sentiment_annotated'],
+    pipeCode: 'sentiment',
+    value: MEANING_PAYLOADS['meaning.sentiment'],
   },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('[data-verdict-line]')).toHaveLength(BOTH_THEMES);
@@ -110,9 +111,8 @@ export const VerdictAndMeter: Story = {
 /** An invoice in euros: its total as a tile, its lines' prices in euros and their quantities summed. */
 export const MoneyAndTotals: Story = {
   args: {
-    domain: 'results',
-    pipeCode: 'invoice_annotated',
-    value: SPEC_PAYLOADS['results.invoice_annotated'],
+    pipeCode: 'invoice',
+    value: MEANING_PAYLOADS['meaning.invoice'],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -126,9 +126,8 @@ export const MoneyAndTotals: Story = {
 /** The same invoice in French: the euro after the amount, a comma for the decimals. */
 export const MoneyInFrench: Story = {
   args: {
-    domain: 'results',
-    pipeCode: 'invoice_annotated',
-    value: SPEC_PAYLOADS['results.invoice_annotated'],
+    pipeCode: 'invoice',
+    value: MEANING_PAYLOADS['meaning.invoice'],
     locale: 'fr',
   },
 };
