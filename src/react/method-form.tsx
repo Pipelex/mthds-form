@@ -158,7 +158,8 @@ export interface MethodFormState {
   uploading: boolean;
   /**
    * Whether a run may start: every gating input filled, no upload in flight
-   * or file being made, and no value standing that a method's `pattern`
+   * or file being made, no control holding an entry it cannot write
+   * (`unwritableIds`), and no value standing that a method's `pattern`
    * refused at the last attempt (`patternBreaches`).
    */
   ready: boolean;
@@ -269,6 +270,21 @@ export interface MethodFormController extends MethodFormState {
    */
   preparingFile: (id: string) => () => void;
   /**
+   * Ids (value paths) whose control holds an entry it cannot write as a
+   * value: a date-time typed at a local time the clocks skip that day, which
+   * the control shows with its own problem while the value stays empty.
+   * `ready` is false and `attempt` answers `false` while it is not empty, so
+   * an optional input the person sees filled is never left out of a run.
+   */
+  unwritableIds: ReadonlySet<string>;
+  /**
+   * The seam a control reports such an entry through: `MethodForm` hands it
+   * to its fields as `FieldEnv.onUnwritableInput`, and a host rendering its
+   * own fields passes it the same way. It adds `id` to `unwritableIds` and
+   * returns the release that ends this one report.
+   */
+  unwritableInput: (id: string) => () => void;
+  /**
    * Ids whose last upload failed, and whose file nothing has replaced since:
    * an upload marks its id only if its place still holds the file it was
    * dropped over, and an id leaves the set when a new file is dropped there,
@@ -296,6 +312,7 @@ export interface MethodFormController extends MethodFormState {
 }
 
 const EMPTY_IDS: ReadonlySet<string> = new Set<string>();
+const NO_UNWRITABLE: ReadonlyMap<number, string> = new Map();
 const NO_BREACHES: readonly PatternBreach[] = [];
 
 function withId(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
@@ -782,6 +799,32 @@ export function useMethodForm({
     [commit],
   );
 
+  // The controls holding an entry they cannot write, each report by its own
+  // token, since two controls may report and each releases only its own. Kept
+  // in a ref as well as in state, so `attempt` reads the reports as they are
+  // when it runs rather than as last rendered.
+  const unwritableStore = useRef<ReadonlyMap<number, string>>(NO_UNWRITABLE);
+  const [unwritable, setUnwritable] = useState<ReadonlyMap<number, string>>(NO_UNWRITABLE);
+  const unwritableCounter = useRef(0);
+  const unwritableInput = useCallback<MethodFormController['unwritableInput']>((id) => {
+    const token = ++unwritableCounter.current;
+    const next = new Map(unwritableStore.current);
+    next.set(token, id);
+    unwritableStore.current = next;
+    setUnwritable(next);
+    return () => {
+      if (!unwritableStore.current.has(token)) return;
+      const rest = new Map(unwritableStore.current);
+      rest.delete(token);
+      unwritableStore.current = rest;
+      setUnwritable(rest);
+    };
+  }, []);
+  const unwritableIds = useMemo<ReadonlySet<string>>(
+    () => (unwritable.size === 0 ? EMPTY_IDS : new Set(unwritable.values())),
+    [unwritable],
+  );
+
   const readiness = useMemo(() => computeReadiness(fields, values), [fields, values]);
   const inputs = useMemo(
     () => apiInputsFromRunValues(values, fields, contract.inputs),
@@ -790,21 +833,32 @@ export function useMethodForm({
   const uploading = uploadingIds.size > 0 || preparingIds.size > 0;
   const patternBreaches = useMemo(() => standingBreaches(breaches, values), [breaches, values]);
   const complete = readiness.ready === readiness.total && !uploading;
-  const ready = complete && patternBreaches.length === 0;
+  const ready = complete && unwritableIds.size === 0 && patternBreaches.length === 0;
   const touched = useMemo(
     () => uploading || (edited !== null && given !== null && !sameRunValues(edited, given, fields)),
     [uploading, edited, given, fields],
   );
 
-  // The one place a method's patterns run, synchronously, over the values as
-  // last rendered: readiness leaves them out, so the press is what refuses a
-  // value its pattern breaks, before any run goes out.
+  // The one place a method's patterns run: readiness leaves them out, so the
+  // press is what refuses a value its pattern breaks, before any run goes
+  // out. Everything is judged as it stands when the press runs, read from the
+  // stores rather than from the last render, so a handler that writes the
+  // values and then attempts is judged on what it wrote.
   const attempt = useCallback(() => {
-    const found = findPatternBreaches(fields, values);
+    const now = store.current;
+    const latest = now.edited ?? initial;
+    const found = findPatternBreaches(fields, latest);
     setAttempted(true);
     setBreaches(found.length === 0 ? NO_BREACHES : found);
-    return complete && found.length === 0;
-  }, [complete, fields, values]);
+    const filled = computeReadiness(fields, latest);
+    const busy = now.uploads.size > 0 || now.preparing.size > 0;
+    return (
+      filled.ready === filled.total &&
+      !busy &&
+      unwritableStore.current.size === 0 &&
+      found.length === 0
+    );
+  }, [fields, initial]);
 
   return {
     fields,
@@ -826,6 +880,8 @@ export function useMethodForm({
     uploadingIds,
     preparingIds,
     preparingFile,
+    unwritableIds,
+    unwritableInput,
     failedUploadIds,
     dropFile,
     fileSource,
@@ -971,6 +1027,7 @@ function MethodFormFields({
     uploadingIds,
     preparingIds,
     preparingFile,
+    unwritableInput,
     failedUploadIds,
     dropFile,
     fileSource,
@@ -986,6 +1043,7 @@ function MethodFormFields({
       disabled,
       onDropFile: dropFile,
       onPreparingFile: preparingFile,
+      onUnwritableInput: unwritableInput,
       uploadingIds,
       uploadErrors,
       // A list's remove button goes through the form, which carries a failed
@@ -1006,6 +1064,7 @@ function MethodFormFields({
       disabled,
       dropFile,
       preparingFile,
+      unwritableInput,
       uploadingIds,
       uploadErrors,
       removeItem,

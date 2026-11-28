@@ -544,3 +544,148 @@ describe('two options sharing an authored label', () => {
     expect(names).toContain('Pro');
   });
 });
+
+// ─── a skipped local time in the form ────────────────────────────────────────
+
+describe('a skipped local time in the form', () => {
+  const zone = process.env.TZ;
+  beforeEach(() => {
+    process.env.TZ = 'Europe/Paris';
+  });
+  afterEach(() => {
+    if (zone === undefined) Reflect.deleteProperty(process.env, 'TZ');
+    else process.env.TZ = zone;
+  });
+
+  /** `scalars.presence_axis`, its optional input a date-time, required or not. */
+  const withDateTime =
+    (required: boolean) =>
+    (fields: RunField[]): RunField[] =>
+      fields.map((field) =>
+        field.name === 'may_be_absent'
+          ? {
+              kind: 'text',
+              name: 'may_be_absent',
+              title: 'Meeting',
+              required,
+              gating: required,
+              format: 'date-time',
+            }
+          : field,
+      );
+
+  function Gate({ required }: { required: boolean }) {
+    const contract = getPipeIOContract(SCALARS, 'scalars', 'presence_axis')!;
+    const descriptor = getPipeInputForm(SCALARS_FORM, 'scalars', 'presence_axis')!;
+    const form = useMethodForm({
+      descriptor,
+      contract,
+      prepareFields: withDateTime(required),
+      initialValues: { required_plain: 'a', required_forced: 'b' },
+    });
+    const [answer, setAnswer] = useState<boolean | null>(null);
+    return (
+      <>
+        <MethodForm form={form} presentation="app" foldOptional={false} />
+        <button type="button" onClick={() => setAnswer(form.attempt())}>
+          Run
+        </button>
+        <button
+          type="button"
+          onClick={() => form.setValues((v) => ({ ...v, may_be_absent: undefined }))}
+        >
+          Host clears
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            form.setValues((v) => ({ ...v, may_be_absent: '2026-03-29T04:00:00+02:00' }))
+          }
+        >
+          Host writes
+        </button>
+        <output data-testid="ready">{String(form.ready)}</output>
+        <output data-testid="answer">{String(answer)}</output>
+      </>
+    );
+  }
+
+  const skip = (container: HTMLElement) =>
+    fireEvent.change(container.querySelector('input[type="datetime-local"]')!, {
+      target: { value: '2026-03-29T02:30' },
+    });
+
+  it('holds an optional input back from the run, rather than leaving it out', () => {
+    const { container } = render(<Gate required={false} />);
+    expect(screen.getByTestId('ready').textContent).toBe('true');
+    skip(container);
+    expect(screen.getByTestId('ready').textContent).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    expect(screen.getByTestId('answer').textContent).toBe('false');
+    expect(screen.getByText(/does not exist/i)).toBeTruthy();
+  });
+
+  it('keeps its own message on a required input after the attempt', () => {
+    const { container } = render(<Gate required />);
+    skip(container);
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    expect(screen.getByTestId('answer').textContent).toBe('false');
+    expect(screen.getByText(/does not exist/i)).toBeTruthy();
+    expect(screen.queryByText('Required')).toBeNull();
+  });
+
+  it('lets go once a value arrives, and does not come back with a later clear', () => {
+    const { container } = render(<Gate required={false} />);
+    skip(container);
+    fireEvent.click(screen.getByRole('button', { name: 'Host writes' }));
+    expect(screen.queryByText(/does not exist/i)).toBeNull();
+    expect(screen.getByTestId('ready').textContent).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Host clears' }));
+    expect(screen.queryByText(/does not exist/i)).toBeNull();
+    expect(screen.getByTestId('ready').textContent).toBe('true');
+    const input = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+    expect(input.value).toBe('');
+  });
+});
+
+// ─── the attempt ─────────────────────────────────────────────────────────────
+
+describe('an attempt made in the handler that wrote the values', () => {
+  function WriteThenRun() {
+    const contract = getPipeIOContract(SCALARS, 'scalars', 'presence_axis')!;
+    const descriptor = getPipeInputForm(SCALARS_FORM, 'scalars', 'presence_axis')!;
+    const form = useMethodForm({ descriptor, contract });
+    const [answer, setAnswer] = useState<boolean | null>(null);
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            form.setValues((v) => ({ ...v, required_plain: 'a', required_forced: 'b' }));
+            setAnswer(form.attempt());
+          }}
+        >
+          Fill and run
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            form.setValues((v) => ({ ...v, required_plain: undefined }));
+            setAnswer(form.attempt());
+          }}
+        >
+          Empty and run
+        </button>
+        <output data-testid="answer">{String(answer)}</output>
+      </>
+    );
+  }
+
+  it('is judged on what the handler wrote', () => {
+    render(<WriteThenRun />);
+    fireEvent.click(screen.getByRole('button', { name: 'Fill and run' }));
+    expect(screen.getByTestId('answer').textContent).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Empty and run' }));
+    expect(screen.getByTestId('answer').textContent).toBe('false');
+  });
+});

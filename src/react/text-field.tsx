@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type InputHTMLAttributes } from 'react';
+import { useEffect, useState, type InputHTMLAttributes } from 'react';
 import { shownAsOptional } from '../core/readiness';
 import { intentOf } from '../core/hints';
 import { cn } from './utils';
@@ -19,6 +19,12 @@ interface TextFieldProps {
   id: string;
   error?: string;
   disabled?: boolean;
+  /**
+   * `FieldEnv.onUnwritableInput`: called with `id` while the control holds an
+   * entry it cannot write as a value (a local time the clocks skip), and the
+   * release it returns once it no longer does.
+   */
+  onUnwritableInput?: (id: string) => () => void;
 }
 
 /** The attributes that turn spelling help off, for a value a machine reads. */
@@ -181,6 +187,25 @@ export function dateTimeInputValue(value: string | undefined): string {
   return `${padYear(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
+/** What the person typed into a picker, with the value written for it. */
+interface TypedEntry {
+  raw: string;
+  stands: string | undefined;
+}
+
+/**
+ * What the person last typed into a picker, while the field still holds the
+ * value written for it. A value written from anywhere else (an example, the
+ * host, a reset) ends it, so a later write that happens to equal the value
+ * once written for it (the host clearing a field a skipped time left empty)
+ * does not bring the typed text back.
+ */
+function useTypedEntry(value: string | undefined) {
+  const [typed, setTyped] = useState<TypedEntry | null>(null);
+  if (typed && typed.stands !== value) setTyped(null);
+  return [typed && typed.stands === value ? typed : null, setTyped] as const;
+}
+
 /**
  * The browser's own date-and-time picker, around what the field stores. What
  * the person types is kept as typed while the value stands for it, so the
@@ -194,18 +219,19 @@ function DateTimeInput({
   onChange,
   disabled,
   invalid,
-  onProblem,
+  typed,
+  onType,
 }: {
   id: string;
   value: string | undefined;
   onChange: (value: string | undefined) => void;
   disabled?: boolean;
   invalid: boolean;
-  /** Whether the time typed is one the clocks skip, and the value written for it. */
-  onProblem: (problem: boolean, written: string | undefined) => void;
+  /** What the person typed, while the value still stands for it (`useTypedEntry`). */
+  typed: TypedEntry | null;
+  onType: (typed: TypedEntry) => void;
 }) {
-  const [typed, setTyped] = useState<{ raw: string; stands: string | undefined } | null>(null);
-  const shown = typed && typed.stands === value ? typed.raw : dateTimeInputValue(value);
+  const shown = typed ? typed.raw : dateTimeInputValue(value);
   return (
     <input
       id={id}
@@ -217,7 +243,47 @@ function DateTimeInput({
       onChange={(e) => {
         const raw = e.target.value;
         const next = dateTimeValue(raw);
-        onProblem(isNonexistentLocalTime(raw), next);
+        onType({ raw, stands: next });
+        onChange(next);
+      }}
+      className={cn(fieldControlClass, 'h-11 px-3 tabular-nums dark:scheme-dark')}
+    />
+  );
+}
+
+/**
+ * The browser's own time picker, around what the field stores. What the
+ * person types is kept as typed while the value stands for it: the stored
+ * value carries seconds (`timeValue`) where the input shows `14:30`, and
+ * writing `14:30:00` back into the input while a segment is being typed
+ * resets that segment, so typing `1430` stored `14:00:00`.
+ */
+function TimeInput({
+  id,
+  value,
+  onChange,
+  disabled,
+  invalid,
+}: {
+  id: string;
+  value: string | undefined;
+  onChange: (value: string | undefined) => void;
+  disabled?: boolean;
+  invalid: boolean;
+}) {
+  const [typed, setTyped] = useTypedEntry(value);
+  const shown = typed ? typed.raw : (value ?? '');
+  return (
+    <input
+      id={id}
+      type="time"
+      step={1}
+      value={shown}
+      disabled={disabled}
+      aria-invalid={invalid}
+      onChange={(e) => {
+        const raw = e.target.value;
+        const next = raw === '' ? undefined : timeValue(raw);
         setTyped({ raw, stands: next });
         onChange(next);
       }}
@@ -237,18 +303,36 @@ function isZonedTime(field: TextRunField, value: string | undefined): boolean {
  * monospace face for an identifier or a code-like format, a counter under it
  * when the method caps its length, and the method's examples as chips.
  */
-export function TextField({ field, value, onChange, id, error, disabled }: TextFieldProps) {
+export function TextField({
+  field,
+  value,
+  onChange,
+  id,
+  error,
+  disabled,
+  onUnwritableInput,
+}: TextFieldProps) {
   const s = useFieldStrings();
   const domId = useFieldDomId(id);
   const counterId = `${domId}-length`;
   const { props, mono } = textInputAttributes(field);
   const change = (next: string) => onChange(next === '' ? undefined : next);
-  // A skipped local time, kept with the value written for it: the problem is
-  // the person's while the field still holds that value, and goes when
-  // anything else writes it (an example, the host, a reset).
-  const [skippedTime, setSkippedTime] = useState<{ written: string | undefined } | null>(null);
-  const shownError =
-    error ?? (skippedTime && skippedTime.written === value ? s.problemNonexistentTime : undefined);
+  // A skipped local time: the date-time picker shows what the person typed
+  // while the field holds the nothing written for it, and anything else
+  // writing the field ends it. The field cannot write it as a value, so it
+  // holds the run back through the host (`onUnwritableInput`) rather than
+  // reading as an input left empty, and its own message stands over the
+  // form's "required": it says why the field is empty.
+  const [typedDateTime, setTypedDateTime] = useTypedEntry(value);
+  const skipped =
+    field.format === 'date-time' &&
+    typedDateTime !== null &&
+    isNonexistentLocalTime(typedDateTime.raw);
+  useEffect(() => {
+    if (!skipped || !onUnwritableInput) return undefined;
+    return onUnwritableInput(id);
+  }, [skipped, onUnwritableInput, id]);
+  const shownError = skipped ? s.problemNonexistentTime : error;
 
   let control;
   // A time input shows only a local time of day: a restored value carrying a
@@ -262,15 +346,12 @@ export function TextField({ field, value, onChange, id, error, disabled }: TextF
   if (!timeAsText && isZonedTime(field, value)) setTimeAsText(true);
   if (field.format === 'time' && !timeAsText) {
     control = (
-      <input
+      <TimeInput
         id={domId}
-        type="time"
-        step={1}
-        value={value ?? ''}
+        value={value}
+        onChange={onChange}
         disabled={disabled}
-        aria-invalid={!!error}
-        onChange={(e) => change(timeValue(e.target.value))}
-        className={cn(fieldControlClass, 'h-11 px-3 tabular-nums dark:scheme-dark')}
+        invalid={!!error}
       />
     );
   } else if (field.format === 'date-time') {
@@ -281,7 +362,8 @@ export function TextField({ field, value, onChange, id, error, disabled }: TextF
         onChange={onChange}
         disabled={disabled}
         invalid={!!shownError}
-        onProblem={(problem, written) => setSkippedTime(problem ? { written } : null)}
+        typed={typedDateTime}
+        onType={setTypedDateTime}
       />
     );
   } else {

@@ -127,3 +127,36 @@ export const ScreenshotPaste: Story = {
 
 /** A scan: the camera first, named for scanning pages. */
 export const ScanFlow: Story = { args: { pipeCode: 'scan_flow' } };
+
+/**
+ * The browser's own keyboard, when the stories run as tests: `vitest/browser`
+ * drives Playwright's, so the keys reach the time input's segments as a
+ * person's would. Absent in the Storybook UI, where the play function stops
+ * short of the typing.
+ */
+async function browserKeyboard() {
+  try {
+    return (await import('vitest/browser')).userEvent;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A time of day typed digit by digit, in the browser's own picker: every digit
+ * lands in its segment. The value written back used to carry seconds the input
+ * had not shown, which reset the segment being typed, so `1430` stored
+ * `14:00:00`.
+ */
+export const TimeTypedDigitByDigit: Story = {
+  args: { pipeCode: 'formats' },
+  play: async ({ canvasElement }) => {
+    const input = canvasElement.querySelector<HTMLInputElement>('input[type="time"]')!;
+    const keyboard = await browserKeyboard();
+    if (!keyboard) return;
+    await keyboard.click(input);
+    await keyboard.keyboard('1430');
+    await keyboard.keyboard('15');
+    await expect(input.value).toBe('14:30:15');
+  },
+};
