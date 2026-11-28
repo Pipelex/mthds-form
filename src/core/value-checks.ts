@@ -22,6 +22,7 @@
 
 import type { RunField } from './descriptor';
 import { ownProp } from './own-property';
+import { judgesPattern } from './pattern-safety';
 import { FORMATS } from './schema-formats';
 
 /** One thing wrong with a value, with the limit it broke. */
@@ -83,7 +84,15 @@ function compiled(source: string): RegExp | null {
   return pattern;
 }
 
+/**
+ * Whether `value` breaks the pattern, judged only when the pattern's shape
+ * bounds the work over this value (`judgesPattern`): a pattern the form
+ * cannot bound is never run here, and reads as no breach, for the run gate
+ * to judge on the server (docs/run-gate.md, "A pattern the form does not
+ * run").
+ */
 function breaksPattern(source: string, value: string): boolean {
+  if (!judgesPattern(source, value)) return false;
   const key = `${source}\u0000${value}`;
   const known = verdicts.get(key);
   if (known !== undefined) return known;
