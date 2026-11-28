@@ -466,6 +466,8 @@ export interface FieldStrings {
   problemNotBelow: (limit: string) => string;
   /** A fraction in a whole-number field. */
   problemNotInteger: string;
+  /** A number that is not finite (NaN, or an infinity such as a typed `1e999`), which JSON cannot carry. */
+  problemNotFinite: string;
   /** A text shorter than its minimum length, in characters. */
   problemTooShort: (limit: number) => string;
   /** A text longer than its maximum length, in characters. */

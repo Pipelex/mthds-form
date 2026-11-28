@@ -313,6 +313,7 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   problemNotAbove: (limit) => `Doit être supérieur à ${limit}.`,
   problemNotBelow: (limit) => `Doit être inférieur à ${limit}.`,
   problemNotInteger: 'Doit être un nombre entier.',
+  problemNotFinite: 'Doit être un nombre fini.',
   problemTooShort: (limit) =>
     `Doit compter au moins ${limit} ${PLURALS.select(limit) === 'one' ? 'caractère' : 'caractères'}.`,
   problemTooLong: (limit) =>

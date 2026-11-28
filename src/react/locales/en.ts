@@ -259,6 +259,7 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   problemNotAbove: (limit) => `Must be more than ${limit}.`,
   problemNotBelow: (limit) => `Must be less than ${limit}.`,
   problemNotInteger: 'Must be a whole number.',
+  problemNotFinite: 'Must be a finite number.',
   problemTooShort: (limit) =>
     limit === 1 ? 'Must be at least 1 character.' : `Must be at least ${limit} characters.`,
   problemTooLong: (limit) =>

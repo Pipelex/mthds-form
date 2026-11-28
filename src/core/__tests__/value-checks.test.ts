@@ -326,3 +326,28 @@ describe('what the run waits for', () => {
     expect(empty?.problem).toBeUndefined();
   });
 });
+
+describe('a number that is not finite', () => {
+  // NaN and the infinities are numbers to JavaScript and nothing to JSON,
+  // which writes each as `null`: a run would receive no value where the form
+  // showed one.
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    'is refused: %s',
+    (value) => {
+      expect(valueProblem(number(), value)).toEqual({ code: 'not_finite' });
+      expect(valueProblem(number({ min: 0, max: 10 }), value)).toEqual({ code: 'not_finite' });
+      expect(gateRefusal(number(), value, true)).toBe('invalid');
+      expect(gateRefusal(number(), value, false)).toBe('invalid');
+    },
+  );
+
+  it('holds the Run button back, required or optional', () => {
+    const required = number({ name: 'a' });
+    const optional = number({ name: 'b', required: false, gating: false });
+    const fields = [required, optional];
+    expect(computeReadiness(fields, { a: Number.POSITIVE_INFINITY }).missing).toEqual(['a']);
+    const touched = computeReadiness(fields, { a: 1, b: Number.NaN });
+    expect(touched.ready).toBeLessThan(touched.total);
+    expect(computeReadiness(fields, { a: 1, b: 2 }).missing).toEqual([]);
+  });
+});

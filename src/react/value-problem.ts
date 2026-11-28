@@ -23,6 +23,8 @@ export function problemMessage(field: RunField, problem: ValueProblem, s: FieldS
       return s.problemNotBelow(limit(problem.limit));
     case 'not_integer':
       return s.problemNotInteger;
+    case 'not_finite':
+      return s.problemNotFinite;
     case 'too_short':
       return s.problemTooShort(problem.limit);
     case 'too_long':

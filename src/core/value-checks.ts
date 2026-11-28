@@ -32,6 +32,7 @@ export type ValueProblem =
   | { code: 'not_above'; limit: number }
   | { code: 'not_below'; limit: number }
   | { code: 'not_integer' }
+  | { code: 'not_finite' }
   | { code: 'too_short'; limit: number }
   | { code: 'too_long'; limit: number }
   | { code: 'pattern' }
@@ -115,7 +116,11 @@ export function valueProblem(
 ): ValueProblem | undefined {
   switch (field.kind) {
     case 'number': {
-      if (typeof value !== 'number' || Number.isNaN(value)) return undefined;
+      if (typeof value !== 'number') return undefined;
+      // NaN and the infinities are numbers here and `null` in JSON, so a run
+      // would receive nothing where the form shows a value. A typed `1e999`
+      // reads as Infinity.
+      if (!Number.isFinite(value)) return { code: 'not_finite' };
       if (field.integer && !Number.isInteger(value)) return { code: 'not_integer' };
       if (field.min !== undefined && value < field.min)
         return { code: 'below_minimum', limit: field.min };

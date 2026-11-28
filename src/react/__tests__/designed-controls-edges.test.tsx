@@ -689,3 +689,54 @@ describe('an attempt made in the handler that wrote the values', () => {
     expect(screen.getByTestId('answer').textContent).toBe('false');
   });
 });
+
+describe('a number that is not finite', () => {
+  /** `scalars.presence_axis`, its optional input a number. */
+  const withNumber = (fields: RunField[]): RunField[] =>
+    fields.map((field) =>
+      field.name === 'may_be_absent'
+        ? {
+            kind: 'number',
+            name: 'may_be_absent',
+            title: 'Budget',
+            required: false,
+            gating: false,
+            integer: false,
+          }
+        : field,
+    );
+
+  function Gate({ budget }: { budget: number }) {
+    const contract = getPipeIOContract(SCALARS, 'scalars', 'presence_axis')!;
+    const descriptor = getPipeInputForm(SCALARS_FORM, 'scalars', 'presence_axis')!;
+    const form = useMethodForm({
+      descriptor,
+      contract,
+      prepareFields: withNumber,
+      initialValues: { required_plain: 'a', required_forced: 'b', may_be_absent: budget },
+    });
+    const [answer, setAnswer] = useState<boolean | null>(null);
+    return (
+      <>
+        <MethodForm form={form} presentation="app" foldOptional={false} />
+        <button type="button" onClick={() => setAnswer(form.attempt())}>
+          Run
+        </button>
+        <output data-testid="ready">{String(form.ready)}</output>
+        <output data-testid="answer">{String(answer)}</output>
+      </>
+    );
+  }
+
+  // A host's value or a restored run can hold one; JSON would send it as null.
+  it.each([Number.POSITIVE_INFINITY, Number.NaN])(
+    'holds the run back and says so: %s',
+    (budget) => {
+      render(<Gate budget={budget} />);
+      expect(screen.getByTestId('ready').textContent).toBe('false');
+      fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+      expect(screen.getByTestId('answer').textContent).toBe('false');
+      expect(screen.getByText('Must be a finite number.')).toBeTruthy();
+    },
+  );
+});
