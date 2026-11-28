@@ -1149,15 +1149,20 @@ function MethodFormFields({
   // after an attempt, or newly carries a host's error (a server's verdict), so
   // a mark is never first drawn out of sight. Opened, it is the person's: it
   // stays open once the value is put right, and its Hide button closes it
-  // even while a mark stands. Adjusted during render, as React has state
-  // follow a change in what it is derived from, so no frame shows it closed.
-  const flagged = roleFolded
+  // even while a mark stands. Only a name the last render did not flag opens
+  // it: a mark going away, with others still standing, is no new mark to
+  // show, and reopened a group the person had closed. Adjusted during render,
+  // as React has state follow a change in what it is derived from, so no
+  // frame shows it closed.
+  const flaggedNames = roleFolded
     .filter((field) => refusalOf(field)?.refusal !== undefined || hostErrorOf(field))
-    .map((field) => field.name)
-    .join('\u0000');
+    .map((field) => field.name);
+  const flagged = flaggedNames.join('\u0000');
+  const seenNames = flaggedSeen === '' ? [] : flaggedSeen.split('\u0000');
+  const newlyFlagged = flaggedNames.some((name) => !seenNames.includes(name));
   if (flagged !== flaggedSeen) {
     setFlaggedSeen(flagged);
-    if (flagged !== '') setShowFoldedGroup(true);
+    if (newlyFlagged) setShowFoldedGroup(true);
   }
   // An input of the group still making a file (photos being read into pages
   // or made into one PDF, docs/camera.md) holds that work in its own state,
@@ -1167,8 +1172,7 @@ function MethodFormFields({
   const foldedBusy = roleFolded.some((field) =>
     [...preparingIds].some((id) => id === field.name || id.startsWith(`${field.name}.`)),
   );
-  const foldedGroupOpen =
-    showFoldedGroup || foldedBusy || (flagged !== '' && flagged !== flaggedSeen);
+  const foldedGroupOpen = showFoldedGroup || foldedBusy || newlyFlagged;
 
   const renderField = (field: RunField) => {
     const judged = refusalOf(field);

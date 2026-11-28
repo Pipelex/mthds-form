@@ -162,6 +162,40 @@ describe('the folded group of references and settings', () => {
   });
 });
 
+describe('the folded group holding two marked inputs', () => {
+  /** Two settings in the group, the required one with a default so it folds. */
+  const twoSettings = (fields: RunField[]): RunField[] =>
+    fields.map((field) => {
+      if (field.name === 'required_plain')
+        return { ...field, title: 'Brief', hints: { role: 'subject' } };
+      if (field.name === 'required_forced')
+        return { ...field, title: 'Style', defaultValue: 'plain', hints: { role: 'setting' } };
+      if (field.name === 'may_be_absent')
+        return { ...field, title: 'Tone', hints: { role: 'setting' } };
+      return field;
+    });
+  const both = { required_forced: 'Style refused.', may_be_absent: 'Tone refused.' };
+  const props = {
+    domain: 'scalars' as const,
+    code: 'presence_axis',
+    prepare: twoSettings,
+    initialValues: { required_plain: 'a', required_forced: 'b' },
+  };
+
+  it('stays closed when a mark goes, and opens when a new one comes', async () => {
+    const { rerender } = render(<Form {...props} errors={both} />);
+    expect(hideGroup()).not.toBeNull();
+    await userEvent.click(hideGroup()!);
+    expect(screen.queryByText('Tone refused.')).toBeNull();
+    rerender(<Form {...props} errors={{ may_be_absent: 'Tone refused.' }} />);
+    expect(hideGroup()).toBeNull();
+    expect(screen.queryByText('Tone refused.')).toBeNull();
+    rerender(<Form {...props} errors={both} />);
+    expect(hideGroup()).not.toBeNull();
+    expect(screen.getByText('Style refused.')).toBeTruthy();
+  });
+});
+
 describe('the folded group in a framed form', () => {
   it('is drawn among the form’s own children, where its section rules reach', () => {
     render(<Form domain="scalars" code="presence_axis" prepare={withSetting} framed />);
