@@ -323,6 +323,111 @@ export function refusedValue(
 }
 
 /**
+ * A value a method's `pattern` refuses, as the attempt to run finds it
+ * (`patternBreaches`): the leaf, where it sits, and the value judged.
+ *
+ * A pattern is judged once, at the attempt, and never while the person types
+ * (`ValueCheckOptions`), so what a form marks afterwards is this verdict, kept
+ * beside the values: it stands while the leaf still holds exactly the value
+ * judged (`standingBreaches`), and goes the moment that value changes, to be
+ * judged again at the next attempt.
+ */
+export interface PatternBreach {
+  /** From the inputs to the leaf: the input's name, then members' names and list indexes. */
+  path: readonly (string | number)[];
+  /** The leaf whose pattern refuses the value. */
+  field: RunField;
+  /** The value judged. */
+  value: string;
+}
+
+/**
+ * Every value a method's `pattern` refuses among `values`, at any depth, in
+ * the order a form draws them: what an attempt to run judges, with patterns
+ * on, beside readiness, which leaves them out. A leaf holding a value another
+ * fact already refuses is not listed, since readiness names that problem on
+ * every keystroke; a stored value's reference holds no text to judge.
+ */
+export function patternBreaches(
+  fields: readonly RunField[],
+  values: Record<string, unknown> | undefined,
+): PatternBreach[] {
+  const found: PatternBreach[] = [];
+  const walk = (field: RunField, value: unknown, path: readonly (string | number)[]): void => {
+    if (readStoredReference(field, value)) return;
+    if (field.kind === 'object') {
+      if (!optionalStructureOpen(value)) return;
+      for (const member of field.fields) {
+        walk(member, ownProp(value as Record<string, unknown>, member.name), [
+          ...path,
+          member.name,
+        ]);
+      }
+      return;
+    }
+    if (field.kind === 'list') {
+      if (Array.isArray(value))
+        value.forEach((item, index) => walk(field.item, item, [...path, index]));
+      return;
+    }
+    if (
+      (field.kind === 'text' || field.kind === 'prose') &&
+      field.pattern !== undefined &&
+      typeof value === 'string' &&
+      valueProblem(field, value, { patterns: false }) === undefined &&
+      valueProblem(field, value)?.code === 'pattern'
+    ) {
+      found.push({ path, field, value });
+    }
+  };
+  for (const field of fields) walk(field, ownProp(values, field.name), [field.name]);
+  return found;
+}
+
+/**
+ * The breaches that still stand over `values`: each whose leaf holds exactly
+ * the value it was judged on. The same array when every one does.
+ */
+export function standingBreaches(
+  breaches: readonly PatternBreach[],
+  values: Record<string, unknown> | undefined,
+): readonly PatternBreach[] {
+  if (breaches.length === 0) return breaches;
+  const standing = breaches.filter((breach) => valueAtPath(values, breach.path) === breach.value);
+  return standing.length === breaches.length ? breaches : standing;
+}
+
+/**
+ * The first breach at `path` or below it: the leaf's own, a list item's, or a
+ * member's anywhere inside a structure. A path's segments compare as text, so
+ * a form's dotted id split on `.` names a list item as its index does.
+ */
+export function breachWithin(
+  breaches: readonly PatternBreach[],
+  path: readonly (string | number)[],
+): PatternBreach | undefined {
+  return breaches.find(
+    (breach) =>
+      path.length <= breach.path.length &&
+      path.every((segment, index) => String(segment) === String(breach.path[index])),
+  );
+}
+
+/** What `values` holds at `path`, read through own properties and array indexes alone. */
+function valueAtPath(
+  values: Record<string, unknown> | undefined,
+  path: readonly (string | number)[],
+): unknown {
+  let at: unknown = values;
+  for (const segment of path) {
+    if (typeof segment === 'number') at = Array.isArray(at) ? at[segment] : undefined;
+    else
+      at = optionalStructureOpen(at) ? ownProp(at as Record<string, unknown>, segment) : undefined;
+  }
+  return at;
+}
+
+/**
  * The fields a person fills to let the run go, at the depth a form draws
  * them: each missing input (`missingFields`), and in place of a structure the
  * members it refuses (`gateRefusal`), at every depth, which is where a form

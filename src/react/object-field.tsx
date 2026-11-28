@@ -3,10 +3,11 @@
 import { locatedProblemMessage } from './value-problem';
 import { createContext, use, useState } from 'react';
 import { cn } from './utils';
-import type { ObjectRunField, RunField } from '../core';
+import type { GateRefusal, LocatedProblem, ObjectRunField, PatternBreach, RunField } from '../core';
 import { ownProp } from '../core/own-property';
 import {
   anyOptionalStructureOpen,
+  breachWithin,
   gateRefusal,
   isFoldedOptional,
   isOptionalStructure,
@@ -60,6 +61,43 @@ export const FramedFormContext = createContext(false);
  * sets none: its message is about the structure.
  */
 export const RefusedStructureContext = createContext<string | null>(null);
+
+/**
+ * The values a method's `pattern` refused at the last attempt to run, while
+ * each leaf still holds the value judged (`MethodFormState.patternBreaches`).
+ * A pattern is judged at the attempt alone, never while the person types, so
+ * the marks drawn after it read this verdict rather than run the expression
+ * again. Empty outside `MethodForm`.
+ */
+export const PatternBreachesContext = createContext<readonly PatternBreach[]>([]);
+
+/**
+ * Why the form's run gate refuses a field once a run has been attempted, and
+ * what is wrong with its value when it holds one its facts refuse: the gate's
+ * own rule with patterns left out (`gateRefusal`), then the pattern verdict
+ * the attempt stored (`breaches`) for the field or anything inside it. A
+ * structure holding a refused member is refused, so it marks that member; it
+ * carries no problem of its own. `id` is the field's dotted value path.
+ */
+export function attemptRefusal(
+  field: RunField,
+  id: string,
+  value: unknown,
+  mustFill: boolean,
+  breaches: readonly PatternBreach[],
+): { refusal: GateRefusal | undefined; located: LocatedProblem | undefined } {
+  const path = id.split('.');
+  const breach = breachWithin(breaches, path);
+  const refusal =
+    gateRefusal(field, value, mustFill, { patterns: false }) ?? (breach ? 'invalid' : undefined);
+  if (refusal !== 'invalid' || field.kind === 'object') return { refusal, located: undefined };
+  const located =
+    refusedValue(field, value, { patterns: false }) ??
+    (breach
+      ? { field: breach.field, path: breach.path.slice(path.length), problem: { code: 'pattern' } }
+      : undefined);
+  return { refusal, located };
+}
 
 /**
  * How a structure groups its sub-fields, by where it stands.
@@ -163,21 +201,32 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
   // Whether the form's run gate refuses this structure, in which case each
   // member it refuses is marked as the form marks its own inputs.
   const refused = use(RefusedStructureContext) === id;
+  const breaches = use(PatternBreachesContext);
   const s = useFieldStrings();
-  const markOf = (child: RunField): string | undefined => {
-    if (!refused) return undefined;
-    const held = ownProp(data, child.name);
-    const refusal = gateRefusal(child, held, child.required);
-    if (refusal === 'required') return s.requiredField;
-    if (refusal === 'invalid') {
-      const located = refusedValue(child, held);
-      return located
+  // Patterns are not run here: this renders on every keystroke, and what a
+  // pattern refused is the verdict the attempt stored (`breaches`).
+  const markOf = (child: RunField): { refused: boolean; message?: string } => {
+    if (!refused) return { refused: false };
+    const { refusal, located } = attemptRefusal(
+      child,
+      `${id}.${child.name}`,
+      ownProp(data, child.name),
+      child.required,
+      breaches,
+    );
+    if (refusal === undefined) return { refused: false };
+    if (refusal === 'required') return { refused: true, message: s.requiredField };
+    if (refusal === 'incomplete') return { refused: true, message: s.incompleteField };
+    // A structure holding a refused member says nothing of its own: its
+    // member carries the mark.
+    return {
+      refused: true,
+      message: located
         ? locatedProblemMessage(located, s, (leaf) =>
             fieldLabel(leaf.title, leaf.name, presentation),
           )
-        : undefined;
-    }
-    return refusal === 'incomplete' ? s.incompleteField : undefined;
+        : undefined,
+    };
   };
 
   const setChild = (name: string, childValue: unknown) => onChange({ ...data, [name]: childValue });
@@ -266,13 +315,13 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
             const childId = `${id}.${child.name}`;
             const mark = markOf(child);
             return (
-              <RefusedStructureContext key={child.name} value={mark ? childId : null}>
+              <RefusedStructureContext key={child.name} value={mark.refused ? childId : null}>
                 <FieldRenderer
                   field={child}
                   value={ownProp(data, child.name)}
                   onChange={(v) => setChild(child.name, v)}
                   id={childId}
-                  error={mark}
+                  error={mark.message}
                   env={env}
                 />
               </RefusedStructureContext>

@@ -221,9 +221,12 @@ export {
 // Do not assemble a server gate out of them by hand: `gateRunInputs` exists
 // because the near-miss pair is easy to pick and impossible to test for without
 // a structured concept.
-export type { GateRefusal, Readiness } from './readiness';
+export type { GateRefusal, PatternBreach, Readiness } from './readiness';
 export {
+  breachWithin,
   computeReadiness,
+  patternBreaches,
+  standingBreaches,
   fieldFilled,
   gateRefusal,
   anyOptionalStructureOpen,
