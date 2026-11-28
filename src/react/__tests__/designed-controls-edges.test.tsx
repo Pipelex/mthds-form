@@ -28,7 +28,9 @@ import { MethodForm, useMethodForm, type MethodFormValues } from '../method-form
 import { pastedFileName } from '../file-field';
 import { optionLabeler } from '../enum-field';
 import { dateTimeInputValue, dateTimeValue, isNonexistentLocalTime } from '../text-field';
-import { numberStep } from '../number-field';
+import { numberStep, stepped } from '../number-field';
+import { problemMessage } from '../value-problem';
+import { EN_FIELD_STRINGS } from '../locales/en';
 import {
   CONTRACTS as SCALARS,
   INPUT_FORM as SCALARS_FORM,
@@ -318,6 +320,49 @@ describe('the stepper', () => {
     for (let i = 0; i < 12; i += 1)
       await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
     expect(valueOf()).toBeLessThan(1);
+  });
+
+  it('never steps past another bound while it moves off an excluded one', () => {
+    const field = number({ min: 10, exclusiveMax: 10.05 });
+    expect(stepped(field, 10, 0.1, 0.1)).toBe(10);
+    expect(stepped(field, 10, -0.1, 0.1)).toBe(10);
+    const open = number({ exclusiveMin: 0, max: 0.05 });
+    expect(stepped(open, 0.05, -0.1, 0.1)).toBe(0.05);
+    expect(stepped(number({ integer: true, min: 1, exclusiveMax: 2 }), 1, 1, 1)).toBe(1);
+  });
+
+  it('writes nothing into an empty field when no step fits', async () => {
+    render(<Controlled field={number({ min: 10, exclusiveMax: 10.05 })} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
+    expect(valueOf()).toBe(10);
+    render(<Controlled field={number({ name: 'other', exclusiveMin: 1, exclusiveMax: 1.05 })} />);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Increase' })[1]!);
+    expect(JSON.parse(screen.getAllByTestId('value')[1]!.textContent!)).toBeNull();
+  });
+
+  it('steps an amount by its currency’s own smallest unit', () => {
+    expect(numberStep(number({ unit: 'EUR' }))).toBe(0.01);
+    expect(numberStep(number({ unit: 'JPY' }))).toBe(1);
+    expect(numberStep(number({ unit: 'KWD' }))).toBe(0.001);
+  });
+
+  it('lets a decimal be typed at any precision, and steps by its own step', () => {
+    const stepOf = (field: NumberRunField) => {
+      const { container, unmount } = render(<Controlled field={field} />);
+      const shown = container.querySelector('input[type="number"]')!.getAttribute('step');
+      unmount();
+      return shown;
+    };
+    expect(stepOf(number({ min: 0, max: 100 }))).toBe('any');
+    expect(stepOf(number({ unit: 'EUR' }))).toBe('any');
+    expect(stepOf(number({ integer: true }))).toBe('1');
+  });
+
+  it('shows its limits exactly, never rounded to another amount', () => {
+    render(<Controlled field={number({ unit: 'EUR', min: 0, max: 10.005 })} />);
+    expect(screen.getByText(/€10\.005/)).toBeTruthy();
+    render(<Controlled field={number({ name: 'ratio', min: 0, max: 0.1234567 })} />);
+    expect(screen.getByText(/0\.1234567/)).toBeTruthy();
   });
 
   it('shows a placeholder the field accepts', () => {
@@ -739,4 +784,13 @@ describe('a number that is not finite', () => {
       expect(screen.getByText('Must be a finite number.')).toBeTruthy();
     },
   );
+});
+
+describe('a limit in a problem', () => {
+  it('names the limit exactly', () => {
+    const field = number({ unit: 'EUR', max: 10.005 });
+    expect(problemMessage(field, { code: 'above_maximum', limit: 10.005 }, EN_FIELD_STRINGS)).toBe(
+      'Must be at most €10.005.',
+    );
+  });
 });

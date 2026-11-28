@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { NumberRunField } from '..';
 import {
   canonicalNumberLocale,
@@ -95,5 +95,30 @@ describe('the bounded rounding', () => {
     expect(formatFieldNumber(field({ unit: 'percent' }), 0.004, 'en-GB')).toBe('0.004%');
     expect(formatFieldNumber(field({ unit: 'percent' }), 12.5, 'en-GB')).toBe('12.5%');
     expect(formatFieldNumber(field({ unit: 'percent' }), 1234.567, 'en-GB')).toBe('1,234.57%');
+  });
+});
+
+describe('a formatter the runtime refuses', () => {
+  it('never throws out of a render, even when the fallback locale refuses the options too', () => {
+    expect(() => currencyAffix('EURO', 'en')).not.toThrow();
+    expect(currencyAffix('EURO', 'en')).toEqual({ symbol: 'EURO', position: 'before' });
+  });
+
+  it('retries without the options the runtime does not read', () => {
+    const Real = Intl.NumberFormat;
+    const spy = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (
+      locale?: string | string[],
+      options?: Intl.NumberFormatOptions,
+    ) {
+      if (options && 'roundingPriority' in options) throw new RangeError('unsupported');
+      return new Real(locale, options);
+    } as unknown as typeof Intl.NumberFormat);
+    try {
+      expect(formatFieldNumber(field({ hints: { intent: 'quantity' } }), 0.123456, 'es-MX')).toBe(
+        '0.123456',
+      );
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

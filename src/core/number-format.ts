@@ -24,7 +24,7 @@
  *
  * A locale that `Intl` refuses (`en_US`, an empty string, a raw
  * `Accept-Language` header) falls back to `en-GB`, the generative layer's,
- * rather than throwing out of a render; the formatters are cached by locale
+ * and options it refuses are dropped, rather than throwing out of a render; the formatters are cached by locale
  * and options, in a cache that empties itself when it grows past a bound.
  *
  * Pure module: no React.
@@ -49,15 +49,39 @@ export function canonicalNumberLocale(locale: string | undefined): string {
   }
 }
 
+/** The options a runtime may not read (ES2023's `roundingPriority`, a currency's `narrowSymbol`) left out. */
+function withoutRecentOptions(options: Intl.NumberFormatOptions): Intl.NumberFormatOptions {
+  const rest: Intl.NumberFormatOptions & { roundingPriority?: unknown } = { ...options };
+  delete rest.roundingPriority;
+  delete rest.currencyDisplay;
+  return rest;
+}
+
+/**
+ * A formatter for `locale` and `options`, and never a throw: the reader's
+ * locale, then the fallback locale, then the fallback without the options a
+ * runtime may not read, then the fallback with no options at all, which
+ * always constructs. A currency code `Intl` refuses throws in every locale,
+ * and a render must not.
+ */
 function formatter(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
   const key = `${locale}|${JSON.stringify(options)}`;
   let format = formats.get(key);
   if (!format) {
-    try {
-      format = new Intl.NumberFormat(locale, options);
-    } catch {
-      format = new Intl.NumberFormat(FALLBACK_NUMBER_LOCALE, options);
+    const attempts: [string, Intl.NumberFormatOptions][] = [
+      [locale, options],
+      [FALLBACK_NUMBER_LOCALE, options],
+      [FALLBACK_NUMBER_LOCALE, withoutRecentOptions(options)],
+    ];
+    for (const [tryLocale, tryOptions] of attempts) {
+      try {
+        format = new Intl.NumberFormat(tryLocale, tryOptions);
+        break;
+      } catch {
+        // The next attempt asks for less.
+      }
     }
+    format ??= new Intl.NumberFormat(FALLBACK_NUMBER_LOCALE);
     if (formats.size >= CACHE_LIMIT) formats.clear();
     formats.set(key, format);
   }
@@ -181,6 +205,67 @@ export function formatFieldNumber(
   }
   const grouped = readsAsAmount(field) || !Number.isInteger(value);
   const number = formatter(lang, { ...boundedRounding(value), useGrouping: grouped }).format(value);
+  return unit === undefined ? number : `${number}\u00a0${unitSymbol(unit)}`;
+}
+
+/**
+ * How many decimals a currency's amounts are written with, as the currency
+ * formatter resolves them: 2 for the euro, 0 for the yen, 3 for the Kuwaiti
+ * dinar. What an amount control steps by. 2 when `Intl` cannot say.
+ */
+export function currencyFractionDigits(currency: string): number {
+  const resolved = formatter(FALLBACK_NUMBER_LOCALE, {
+    style: 'currency',
+    currency,
+  }).resolvedOptions();
+  return resolved.style === 'currency' ? (resolved.maximumFractionDigits ?? 2) : 2;
+}
+
+/** How many decimals a number is written with, as JavaScript writes it (`1e-7` has seven). */
+export function decimalsOf(n: number): number {
+  if (!Number.isFinite(n) || Number.isInteger(n)) return 0;
+  const written = String(n);
+  const exponent = /e-(\d+)$/.exec(written);
+  if (exponent) {
+    const mantissa = written.slice(0, written.indexOf('e'));
+    const fraction = mantissa.split('.')[1]?.length ?? 0;
+    return fraction + Number(exponent[1]);
+  }
+  return written.split('.')[1]?.length ?? 0;
+}
+
+/**
+ * A field's limit (a bound, in a hint or a problem) as the field writes a
+ * number, in its unit, but with every decimal it has: the rounding
+ * `formatFieldNumber` applies to a value would name another amount than the
+ * limit the person must respect (`€10.01` for a maximum of 10.005).
+ */
+export function formatFieldLimit(
+  field: Pick<NumberRunField, 'unit' | 'hints' | 'integer'>,
+  value: number,
+  locale: string | undefined,
+): string {
+  if (!Number.isFinite(value)) return String(value);
+  const lang = canonicalNumberLocale(locale);
+  const digits = Math.min(20, decimalsOf(value));
+  const unit = field.unit;
+  if (isCurrencyUnit(unit)) {
+    return formatter(lang, {
+      style: 'currency',
+      currency: unit,
+      currencyDisplay: 'narrowSymbol',
+      maximumFractionDigits: Math.max(digits, currencyFractionDigits(unit)),
+    }).format(value);
+  }
+  if (unit === 'percent') {
+    // The percentage's own decimals, which also round away the noise of the
+    // division (`0.07 / 100` is `0.0007000000000000001`).
+    return formatter(lang, { style: 'percent', maximumFractionDigits: digits }).format(value / 100);
+  }
+  const grouped = readsAsAmount(field) || !Number.isInteger(value);
+  const number = formatter(lang, { maximumFractionDigits: digits, useGrouping: grouped }).format(
+    value,
+  );
   return unit === undefined ? number : `${number}\u00a0${unitSymbol(unit)}`;
 }
 

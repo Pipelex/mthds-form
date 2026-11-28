@@ -5,6 +5,9 @@ import { valueProblem } from '../core/value-checks';
 import { intentOf } from '../core/hints';
 import {
   currencyAffix,
+  currencyFractionDigits,
+  decimalsOf,
+  formatFieldLimit,
   formatFieldNumber,
   isCurrencyUnit,
   unitSymbol,
@@ -108,15 +111,23 @@ export function NumberField({ field, value, onChange, id, error, disabled }: Num
   const currency = isCurrencyUnit(field.unit) ? field.unit : undefined;
   const step = numberStep(field);
   const write = (n: number) => formatFieldNumber(field, n, s.numberLocale);
+  const writeLimit = (n: number) => formatFieldLimit(field, n, s.numberLocale);
 
-  const nudge = (delta: number) => onChange(stepped(field, value ?? 0, delta, step));
+  // A step from an empty field starts at zero; when no step lands inside the
+  // bounds, the empty field stays empty rather than taking a zero it refuses.
+  const nudge = (delta: number) => {
+    const from = value ?? 0;
+    const next = stepped(field, from, delta, step);
+    if (value === undefined && next === from) return;
+    onChange(next);
+  };
   const label = fieldLabel(field.title, field.name, presentation);
 
   const rangeHint =
     entry === 'scale'
       ? undefined
       : field.min !== undefined || field.max !== undefined
-        ? `${field.min !== undefined ? write(field.min) : '−∞'} – ${field.max !== undefined ? write(field.max) : '∞'}`
+        ? `${field.min !== undefined ? writeLimit(field.min) : '−∞'} – ${field.max !== undefined ? writeLimit(field.max) : '∞'}`
         : undefined;
 
   const affix = currency
@@ -134,7 +145,10 @@ export function NumberField({ field, value, onChange, id, error, disabled }: Num
         type="number"
         inputMode={field.integer ? 'numeric' : 'decimal'}
         value={value ?? ''}
-        step={step}
+        // A decimal is typed at any precision: a host's own `<form>` checks
+        // the input's step on submit, and the computed step would refuse 2.5
+        // in a field stepping by 1. The steppers and the slider keep it.
+        step={field.integer ? 1 : 'any'}
         min={field.min}
         max={field.max}
         disabled={disabled}
@@ -360,19 +374,6 @@ function formatScaleStep(step: number): string {
   return String(Number(step.toPrecision(12)));
 }
 
-/** How many decimals a number is written with, as JavaScript writes it. */
-function decimalsOf(n: number): number {
-  if (!Number.isFinite(n) || Number.isInteger(n)) return 0;
-  const written = String(n);
-  const exponent = /e-(\d+)$/.exec(written);
-  if (exponent) {
-    const mantissa = written.slice(0, written.indexOf('e'));
-    const fraction = mantissa.split('.')[1]?.length ?? 0;
-    return fraction + Number(exponent[1]);
-  }
-  return written.split('.')[1]?.length ?? 0;
-}
-
 /** The step's own power of ten: no coarser than a hundredth of the span, and fine enough to land on both bounds. */
 function slidingStep(min: number, max: number): number {
   const coarse = 10 ** Math.floor(Math.log10((max - min) / 100));
@@ -397,14 +398,15 @@ export function numberPlaceholder(field: NumberRunField): string {
 
 /**
  * How far one step moves a number: `1` for a whole number, a currency's
- * hundredth, and for any other number with both bounds a power of ten
+ * smallest unit (a cent of a euro, a whole yen, a thousandth of a Kuwaiti
+ * dinar), and for any other number with both bounds a power of ten
  * derived from them - at most a hundredth of the span, and fine enough that
  * both bounds are steps from the minimum, so `0..0.05` slides and `0.05`
  * reaches `1`. An unbounded number steps by a tenth.
  */
 export function numberStep(field: NumberRunField): number {
   if (field.integer) return 1;
-  if (isCurrencyUnit(field.unit)) return 0.01;
+  if (isCurrencyUnit(field.unit)) return 10 ** -currencyFractionDigits(field.unit);
   const { min, max } = field;
   if (min !== undefined && max !== undefined && max > min) return slidingStep(min, max);
   return 0.1;
@@ -427,10 +429,15 @@ export function stepped(field: NumberRunField, from: number, delta: number, step
     next = round(field.exclusiveMin + step);
   if (field.exclusiveMax !== undefined && next >= field.exclusiveMax)
     next = round(field.exclusiveMax - step);
-  // An open interval narrower than one step leaves no step inside it.
-  const outside =
-    (field.exclusiveMin !== undefined && next <= field.exclusiveMin) ||
-    (field.exclusiveMax !== undefined && next >= field.exclusiveMax);
-  if (outside) return from;
-  return field.integer ? Math.round(next) : next;
+  if (field.integer) next = Math.round(next);
+  // Moving off one bound can cross another (`min: 10` and `exclusiveMax:
+  // 10.05` stepping by 0.1 left 9.95), and an open interval narrower than one
+  // step has no step inside it: every bound is asked again of the result, and
+  // the value stays where it was when one refuses it.
+  const inside =
+    (field.min === undefined || next >= field.min) &&
+    (field.max === undefined || next <= field.max) &&
+    (field.exclusiveMin === undefined || next > field.exclusiveMin) &&
+    (field.exclusiveMax === undefined || next < field.exclusiveMax);
+  return inside ? next : from;
 }
