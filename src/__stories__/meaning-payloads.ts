@@ -13,7 +13,7 @@
  * SAME note into a structure of the same fields: the meaning case's output
  * concepts are those concepts with the 9.2.0 facts stated, and none of the
  * facts changes a field's name or type. Nothing here is written by hand, and
- * `designed-results-payloads.test.ts` holds every stand-in to its carrier's
+ * `__tests__/meaning-payloads.test.ts` holds every stand-in to its carrier's
  * generated output schema, so a stand-in the meaning contract would refuse
  * fails the suite rather than rendering a shape that never occurs.
  */

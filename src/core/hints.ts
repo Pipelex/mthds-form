@@ -4,8 +4,8 @@
  *
  * A field's `hints` is the flat `string → string` map the standard defines,
  * carried verbatim by `buildRunFields`; unknown keys and words ride through it
- * untouched. These readers answer the three keys MTHDS `9.2.0` defines -
- * `intent`, `role` and `part` - with a word this build knows or `undefined`,
+ * untouched. These readers answer the keys MTHDS `9.2.0` defines - `intent`,
+ * `role` and `part` - with a word this build knows or `undefined`,
  * so a word from a later version, or an author's own, is ignored rather than
  * misread: a renderer that ignores a hint stays correct, which is the
  * standard's own rule.
@@ -58,7 +58,7 @@ export const PART_WORDS = [
   'detail',
 ] as const satisfies readonly PartWord[];
 
-/** The four tones of a choice option, a group of their own in the theme (docs/theming.md). */
+/** The tones of a choice option, a group of their own in the theme (docs/theming.md). */
 export const OPTION_TONES = [
   'positive',
   'caution',
@@ -94,9 +94,13 @@ export function roleOf(field: Pick<RunField, 'hints'>): RoleWord | undefined {
 /**
  * The structure field's `part`, when it states one this build knows and it
  * applies to the field: `title` and `summary` to a text-valued field,
- * `verdict` to a choice, a yes or no or a number, `metric` to a number, and
- * none of those four to a list, as the standard rules. A word attached where
- * it does not apply has no defined meaning, so it reads as absent.
+ * `verdict` to a choice, a yes or no, a number or a structure, `metric` to a
+ * number, and none of these to a list, as the standard rules. A verdict
+ * that is a structure is a judge's own record (`native.YesNo`,
+ * `native.Rating`, `native.Choice`, each an `object` node), which a record's
+ * head draws through the result view, where the verdict arm reads its answer
+ * (docs/result-view.md, "A verdict"). A word attached where it does not apply
+ * has no defined meaning, so it reads as absent.
  */
 export function partOf(field: RunField): PartWord | undefined {
   const part = wordOf(PART_WORDS, field, 'part');

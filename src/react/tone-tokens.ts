@@ -1,12 +1,12 @@
 /**
- * The classes a tone is painted with: the four status tokens, `--positive`,
+ * The classes a tone is painted with: the status tokens, `--positive`,
  * `--caution`, `--negative` and `--neutral`, a group of their own in the
  * theme (docs/theming.md, "Status colours").
  *
  * A tone is a choice option's `tone` (MTHDS `9.2.0`): how the option reads to
  * a person, never a colour, and never inferred from a value or a label. The
  * kernel maps each to its token here and nowhere else, so a host or a brand's
- * design system sets the four tokens and every badge, verdict, count and
+ * design system sets those tokens and every badge, verdict, count and
  * option card follows.
  *
  * **The words stay in `--foreground`.** A tone reaches the page as a mark in
