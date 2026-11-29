@@ -18,6 +18,10 @@
 - **The page's chrome and the brand leave the generative layer (Breaking)**: the catalog's `AppBar` and `Footer`, `GenerativePage`'s `brand` prop, and the exports `BrandProvider`, `useBrand`, `BrandBar`, `BrandBarProps`, `brandManifestSchema` and `BrandManifest` are removed, since the host's shell draws the bar, the footer and the brand around the page. A host that drew `BrandBar` draws its own chrome, and a layout naming an `AppBar` or a `Footer` is refused and designed again.
 - **`AppStyleId`, `APP_STYLE_IDS` and `DesignerStyle` (Breaking)** are no longer exported from `./generative/headless`: the brief carries no style.
 
+### Fixed
+
+- **A fitted table whose column holds chips fits its box again**: under `tableLayout="stack"`, a text, number or untoned choice chip in a table's cell wraps anywhere above a floor of its longest word, capped at its column's share of the box less the chip's own padding and border, as a text cell's value does, where since `v0.44.0` a chip's longest word was its column's floor however long it was, so a table of a name, a record and a list of plain text whose rows open, in a 309px box, was about ten pixels wider than the box and scrolled sideways. A word that fits its chip, at its column's share, still stays whole.
+
 ## [v0.44.0] - 2026-11-28
 
 ### Added
