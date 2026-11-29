@@ -481,9 +481,55 @@ export const TonedFindingsPhone: Story = {
       // three cells' padding leave of the box, and nothing for a chevron.
       const box = table.parentElement as HTMLElement;
       await expectWordsWholeBesideName(table, 3, (0.72 * box.clientWidth - 3 * 24) / 2);
+      await expectBadgesHugTheirWords(table);
     }
   },
 };
+
+/**
+ * The same findings in a desktop column, where each fits on one line: a
+ * badge is as wide as its words, its floor's copy adding nothing.
+ */
+export const TonedFindingsColumn: Story = {
+  name: 'Toned findings, 720px → badges as wide as their words',
+  args: {
+    pipeCode: 'line_checks',
+    value: TABLE_RUNS['tables.line_checks'],
+    width: COLUMN,
+  },
+  play: async ({ canvasElement }) => {
+    await expectNothingScrollsSideways(canvasElement);
+    for (const table of tablesIn(canvasElement)) {
+      await expectTable(table, 3);
+      await expect(table.querySelectorAll('[data-tone] > [data-fit]').length).toBe(
+        itemsOf(TABLE_RUNS['tables.line_checks']).length,
+      );
+      await expectBadgesHugTheirWords(table);
+    }
+  },
+};
+
+/**
+ * A badge whose words sit on one line is as wide as its words, no wider: the
+ * invisible copy that floors its label measures the label's own words in the
+ * label's own type, so it adds nothing to a badge that does not wrap. A copy
+ * set larger than the label would widen every short badge by the difference.
+ */
+async function expectBadgesHugTheirWords(table: HTMLTableElement) {
+  const wide: string[] = [];
+  for (const label of table.querySelectorAll<HTMLElement>('[data-tone] > [data-fit]')) {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const boxes = [...range.getClientRects()].filter((box) => box.width > 0);
+    if (new Set(boxes.map((box) => Math.round(box.top))).size !== 1) continue;
+    const words = boxes.reduce((sum, box) => sum + box.width, 0);
+    const width = label.getBoundingClientRect().width;
+    if (width > words + 0.5) {
+      wide.push(`${label.textContent} (${width.toFixed(1)}px for ${words.toFixed(1)}px of words)`);
+    }
+  }
+  await expect(wide).toEqual([]);
+}
 
 /**
  * **A contract's clauses on a 375px phone, in a host's panel.** Three columns

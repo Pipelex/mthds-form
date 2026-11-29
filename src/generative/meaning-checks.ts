@@ -4,7 +4,7 @@ import { effectiveRole, formHasRoles } from '../core/field-roles';
 import { hasTones, memberWithPart } from '../core/hints';
 import { humanizeEnumValue, humanizeFieldName } from '../core/humanize';
 import { mustBeFilled } from '../core/readiness';
-import { expressionForm, interpolatedPaths, isExpression } from './expressions';
+import { condBranches, expressionForm, interpolatedPaths, isExpression } from './expressions';
 import {
   INPUTS_ROOT,
   RESULT_ROOT,
@@ -507,50 +507,109 @@ function statedMembers(
   });
 }
 
-/** Every result path the layout reads anywhere, a `$cond`'s condition included: it reads the record to decide. */
-function everyRead(context: Context): string[] {
+/**
+ * Every result path one element reads: its literal path, what its props bind
+ * or read, a `$cond`'s condition included, and its own `visible` condition.
+ * A condition reads the record to decide, so a word it decides on, or a word
+ * on an element it shows or hides, is written from the value.
+ */
+function readsOf(context: Context, key: string): string[] {
+  const element = context.spec.elements[key];
+  if (!element) return [];
   const found: string[] = [];
-  for (const [key, element] of Object.entries(context.spec.elements)) {
-    if (LITERAL_READERS.has(element.type)) {
-      const path = literalPath(context, key);
-      if (path) found.push(path);
-    }
-    const walk = (value: unknown): void => {
-      if (Array.isArray(value)) {
-        value.forEach(walk);
-        return;
-      }
-      if (typeof value !== 'object' || value === null) return;
-      const record = value as Record<string, unknown>;
-      if (typeof record.$bindState === 'string') found.push(record.$bindState);
-      if (typeof record.$bindItem === 'string') {
-        const bound = itemPathOf(context, key)(record.$bindItem);
-        if (bound !== undefined) found.push(bound);
-      }
-      found.push(...readPaths(context, key, value));
-      for (const inner of Object.values(record)) walk(inner);
-    };
-    walk(element.props);
+  if (LITERAL_READERS.has(element.type)) {
+    const path = literalPath(context, key);
+    if (path) found.push(path);
   }
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      value.forEach(walk);
+      return;
+    }
+    if (typeof value !== 'object' || value === null) return;
+    const record = value as Record<string, unknown>;
+    if (typeof record.$bindState === 'string') found.push(record.$bindState);
+    if (typeof record.$bindItem === 'string') {
+      const bound = itemPathOf(context, key)(record.$bindItem);
+      if (bound !== undefined) found.push(bound);
+    }
+    found.push(...readPaths(context, key, value));
+    for (const inner of Object.values(record)) walk(inner);
+  };
+  walk(element.props);
+  walk(element.visible);
   return found;
 }
 
-/** The literal words one element writes out for a person, prop by prop, never inside an expression. */
+/** The words a field is labelled by: its name as a person reads it, and its title. */
+function labelWords(field: RunField): string[] {
+  return [humanizeFieldName(field.name), field.title ?? '']
+    .map(wordsOf)
+    .filter((word) => word.length > 0);
+}
+
+/**
+ * The words that label a value one element reads itself: the name and title
+ * of each field it reads, and of each member a `DataTable`'s columns name in
+ * its items. Such a word, a `Metric`'s "Total" or a column headed "Paid", is
+ * that value's own label, whatever member elsewhere shares it.
+ */
+function ownLabels(context: Context, key: string, own: readonly string[]): Set<string> {
+  const labels = new Set<string>();
+  for (const path of own) {
+    const field = fieldOf(context, path);
+    if (field) labelWords(field).forEach((word) => labels.add(word));
+  }
+  const element = context.spec.elements[key];
+  const at = element?.type === 'DataTable' ? literalPath(context, key) : undefined;
+  const table = at ? fieldOf(context, at) : undefined;
+  if (table?.kind === 'list' && table.item.kind === 'object') {
+    const columns = (element?.props as { columns?: unknown } | undefined)?.columns;
+    for (const column of Array.isArray(columns) ? columns : []) {
+      const member = (column as { path?: unknown } | null)?.path;
+      if (typeof member !== 'string') continue;
+      let found: RunField | undefined = table.item;
+      for (const segment of member.split('/').filter((part) => part.length > 0)) {
+        found = found?.kind === 'object' ? found.fields.find((f) => f.name === segment) : undefined;
+      }
+      if (found) labelWords(found).forEach((word) => labels.add(word));
+    }
+  }
+  return labels;
+}
+
+/** Whether one of `reads` reaches `path`: the path itself, a structure above it or a member under it. */
+function reaches(reads: readonly string[], path: string): boolean {
+  return reads.some((at) => at === path || path.startsWith(`${at}/`) || at.startsWith(`${path}/`));
+}
+
+/**
+ * The literal words one element writes out for a person, prop by prop. An
+ * expression writes nothing literal, except a `$cond`, whose branches are
+ * each a word it may write, under the prop that holds it. `value` is a word
+ * only as the element's own prop (a `Metric`'s): inside an item of a list,
+ * as a `Tabs` tab's, it is the item's identifier, which nobody reads.
+ */
 function wordedLiterals(props: unknown): string[] {
   const found: string[] = [];
-  const walk = (value: unknown, key: string | undefined): void => {
+  const walk = (value: unknown, key: string | undefined, own: boolean): void => {
     if (typeof value === 'string') {
-      if (key !== undefined && WORDED_PROPS.has(key)) found.push(value);
+      if (key !== undefined && WORDED_PROPS.has(key) && (key !== 'value' || own)) found.push(value);
       return;
     }
     if (Array.isArray(value)) {
-      for (const inner of value) walk(inner, key);
+      for (const inner of value) walk(inner, key, own);
+      return;
+    }
+    const branches = condBranches(value);
+    if (branches) {
+      for (const branch of branches) walk(branch, key, own);
       return;
     }
     if (typeof value !== 'object' || value === null || isExpression(value)) return;
-    for (const [inner, member] of Object.entries(value)) walk(member, inner);
+    for (const [inner, member] of Object.entries(value)) walk(member, inner, key === undefined);
   };
-  walk(props, undefined);
+  walk(props, undefined, false);
   return found;
 }
 
@@ -560,27 +619,37 @@ function wordedLiterals(props: unknown): string[] {
  * choice of the result (or one of its options) that the layout reads nowhere.
  * The page then says the same thing whatever the run returned, and over an
  * unpaid invoice it says the opposite of the record. Whole literals only: a
- * title such as "Billable lines" names no member, and a word a layout writes
- * beside the value it reads, as a `Fact`'s label, is the value's own label.
+ * title such as "Billable lines" names no member. A word on an element that
+ * reads a member it names, as a `$cond`'s branch or the text of an element
+ * its `visible` condition shows, is written from that value, and a word that
+ * labels a value its element reads (`ownLabels`), as a `Fact`'s label, is
+ * that value's label, whatever other member shares the word.
  */
 function literalProblems(context: Context): string[] {
   const result = context.result;
   if (!result || result.kind !== 'object') return [];
   const members = statedMembers(result.fields, RESULT_ROOT);
   if (members.length === 0) return [];
-  const reads = everyRead(context);
-  const read = (path: string) =>
-    reads.some((at) => at === path || path.startsWith(`${at}/`) || at.startsWith(`${path}/`));
-  const unread = members.filter((member) => !read(member.path));
+  const keys = Object.keys(context.spec.elements);
+  const reads = keys.flatMap((key) => readsOf(context, key));
+  const unread = members.filter((member) => !reaches(reads, member.path));
+  if (unread.length === 0) return [];
   const problems: string[] = [];
-  for (const [key, element] of Object.entries(context.spec.elements)) {
+  for (const key of keys) {
+    const element = context.spec.elements[key];
+    if (!element) continue;
+    const own = readsOf(context, key);
+    const labels = ownLabels(context, key, own);
     for (const literal of wordedLiterals(element.props)) {
       const words = wordsOf(literal);
-      const member = unread.find((candidate) => candidate.words.has(words));
+      if (labels.has(words)) continue;
+      const named = members.filter((candidate) => candidate.words.has(words));
+      if (named.some((candidate) => reaches(own, candidate.path))) continue;
+      const member = named.find((candidate) => unread.includes(candidate));
       if (!member) continue;
       const what = member.field.kind === 'boolean' ? 'a yes or no' : 'a choice';
       problems.push(
-        `${key}: ${element.type} writes "${literal}", which names ${member.path}, ${what} the layout never reads, so it states the same whatever the run returned; write it from the value with a $cond on it, or leave the word out`,
+        `${key}: ${element.type} writes "${literal}", which names ${member.path}, ${what} the layout never reads, so it states the same whatever the run returned; show the value itself (an MthdsResult at ${member.path}, or a ToneBadge for a choice), or write the word from it with a $cond on it`,
       );
     }
   }

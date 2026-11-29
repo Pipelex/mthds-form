@@ -2368,8 +2368,10 @@ const CHIP_FLOOR =
  * cell the label wraps anywhere instead, and carries its own invisible,
  * zero-height copy of its words (`data-fit`, which `ToneValue` hands the badge
  * under `tableLayout="stack"`) laid out where words do not break, which puts
- * its longest word back into the column's minimum, at the value's 13px rather
- * than the badge's 12.5px so the floor is never narrower than the word. The
+ * its longest word back into the column's minimum. The copy inherits the
+ * label's own type, so it measures exactly the label's words: set at the
+ * value's 13px over the badge's 12.5px, it made every badge that keeps one
+ * line wider than its words by the difference. The
  * copy is capped at the column's share (`--fit-share`) less what the badge
  * draws beside its words: its padding (`1rem`), its border (`2px`), its dot
  * (`0.5rem`) and the gap after it (`0.375rem`), and in a chip the chip's
@@ -2382,7 +2384,7 @@ const CHIP_FLOOR =
  * grid or a table that scrolls, keeps its one truncated line.
  */
 const TONE_FLOOR =
-  '[&_[data-tone]]:rounded-xl [&_[data-tone]>[data-fit]]:whitespace-normal [&_[data-tone]>[data-fit]]:wrap-anywhere [&_[data-tone]>[data-fit]]:after:block [&_[data-tone]>[data-fit]]:after:h-0 [&_[data-tone]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1.875rem_-_2px))] [&_[data-chips]_[data-tone]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_2.875rem_-_4px))] [&_[data-tone]>[data-fit]]:after:overflow-hidden [&_[data-tone]>[data-fit]]:after:invisible [&_[data-tone]>[data-fit]]:after:wrap-normal [&_[data-tone]>[data-fit]]:after:whitespace-normal [&_[data-tone]>[data-fit]]:after:text-[13px] [&_[data-tone]>[data-fit]]:after:content-[attr(data-fit)]';
+  '[&_[data-tone]]:rounded-xl [&_[data-tone]>[data-fit]]:whitespace-normal [&_[data-tone]>[data-fit]]:wrap-anywhere [&_[data-tone]>[data-fit]]:after:block [&_[data-tone]>[data-fit]]:after:h-0 [&_[data-tone]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1.875rem_-_2px))] [&_[data-chips]_[data-tone]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_2.875rem_-_4px))] [&_[data-tone]>[data-fit]]:after:overflow-hidden [&_[data-tone]>[data-fit]]:after:invisible [&_[data-tone]>[data-fit]]:after:wrap-normal [&_[data-tone]>[data-fit]]:after:whitespace-normal [&_[data-tone]>[data-fit]]:after:content-[attr(data-fit)]';
 
 /**
  * A cell under `tableLayout="stack"`, as a table or as a line of a block.
