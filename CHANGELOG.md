@@ -1,6 +1,6 @@
 # Changelog
 
-## [v0.44.1] - 2026-11-29
+## [Unreleased]
 
 ### Added
 
@@ -17,6 +17,8 @@
 
 - **The page's chrome and the brand leave the generative layer (Breaking)**: the catalog's `AppBar` and `Footer`, `GenerativePage`'s `brand` prop, and the exports `BrandProvider`, `useBrand`, `BrandBar`, `BrandBarProps`, `brandManifestSchema` and `BrandManifest` are removed, since the host's shell draws the bar, the footer and the brand around the page. A host that drew `BrandBar` draws its own chrome, and a layout naming an `AppBar` or a `Footer` is refused and designed again.
 - **`AppStyleId`, `APP_STYLE_IDS` and `DesignerStyle` (Breaking)** are no longer exported from `./generative/headless`: the brief carries no style.
+
+## [v0.44.1] - 2026-11-29
 
 ### Fixed
 
