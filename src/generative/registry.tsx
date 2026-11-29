@@ -431,13 +431,22 @@ export function valueAt(row: unknown, relativePath: string): unknown {
   return current;
 }
 
-/** A cell shows a number as it is: grouped, with the places it has, never padded. */
-function formatCell(value: unknown): string {
+/** The words a cell writes a yes or no in: the form's own, which the cell's renderer reads. */
+export interface YesNoWords {
+  yes: string;
+  no: string;
+}
+
+/**
+ * A cell shows a number as it is: grouped, with the places it has, never
+ * padded; and a yes or no in the form's words, each entry of a list included.
+ */
+function formatCell(value: unknown, words: YesNoWords): string {
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  if (typeof value === 'boolean') return value ? words.yes : words.no;
   if (typeof value === 'number') return formatNumber(value);
   if (typeof value === 'string') return value;
-  if (Array.isArray(value)) return value.map(formatCell).join(', ');
+  if (Array.isArray(value)) return value.map((entry) => formatCell(entry, words)).join(', ');
   return JSON.stringify(value);
 }
 
@@ -449,14 +458,18 @@ function formatCell(value: unknown): string {
  * number, and a text that writes one out too, as a payload's decimal may
  * arrive. With no format, a number is grouped and the rest written as it is.
  */
-export function formatColumnCell(value: unknown, format: string | null | undefined): string {
-  if (format === 'date') return formatDay(value, 'short') ?? formatCell(value);
+export function formatColumnCell(
+  value: unknown,
+  format: string | null | undefined,
+  words: YesNoWords,
+): string {
+  if (format === 'date') return formatDay(value, 'short') ?? formatCell(value, words);
   if (format === 'text' && typeof value === 'number') return formatNumber(value, 'plain');
   if (format === 'number') {
     const amount = shareAmount(value);
     if (Number.isFinite(amount)) return formatNumber(amount);
   }
-  return formatCell(value);
+  return formatCell(value, words);
 }
 
 /**

@@ -273,6 +273,12 @@ describe('the result blocks', () => {
         fields: [
           { kind: 'text', name: 'reference', required: true },
           { kind: 'boolean', name: 'paid', required: true },
+          {
+            kind: 'list',
+            name: 'reminders',
+            required: true,
+            item: { kind: 'boolean', name: 'reminder', required: true },
+          },
         ],
       },
     } as RunField;
@@ -287,6 +293,7 @@ describe('the result blocks', () => {
                 columns: [
                   { path: 'reference', label: 'Reference', format: null },
                   { path: 'paid', label: 'Paid', format: 'text' },
+                  { path: 'reminders', label: 'Reminders sent', format: null },
                 ],
                 caption: null,
               },
@@ -297,15 +304,15 @@ describe('the result blocks', () => {
         )}
         store={createStateStore({
           result: [
-            { reference: 'INV-1', paid: true },
-            { reference: 'INV-2', paid: false },
+            { reference: 'INV-1', paid: true, reminders: [] },
+            { reference: 'INV-2', paid: false, reminders: [true, false] },
           ],
         })}
         scope={{ result: settled }}
       />,
     );
     const cells = [...container.querySelectorAll('tbody td')].map((td) => td.textContent);
-    expect(cells).toEqual(['INV-1', 'Yes', 'INV-2', 'No']);
+    expect(cells).toEqual(['INV-1', 'Yes', '', 'INV-2', 'No', 'Yes, No']);
   });
 
   it("writes a column that names a nested member by that member's meaning", () => {
