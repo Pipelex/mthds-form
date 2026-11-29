@@ -2,8 +2,9 @@ import type { Spec } from '@json-render/core';
 import type { RunField } from '../core';
 import { effectiveRole, formHasRoles } from '../core/field-roles';
 import { hasTones, memberWithPart } from '../core/hints';
+import { humanizeEnumValue, humanizeFieldName } from '../core/humanize';
 import { mustBeFilled } from '../core/readiness';
-import { expressionForm, interpolatedPaths } from './expressions';
+import { expressionForm, interpolatedPaths, isExpression } from './expressions';
 import {
   INPUTS_ROOT,
   RESULT_ROOT,
@@ -36,6 +37,8 @@ import {
  * choice whose options carry tones is never written out as text by a
  * component that would write its code and guess its colour, and on a result
  * page a number the method gives a unit is never written out without it.
+ * And no literal word states a yes or no or a choice of the result that the
+ * layout never reads, as an eyebrow "Paid" over an unpaid invoice does.
  */
 
 /** The meaning blocks, by the kind of path each reads. */
@@ -452,6 +455,138 @@ function readProblems(context: Context): string[] {
   return problems;
 }
 
+/**
+ * The props a component writes out as words for a person to read. A literal
+ * anywhere else (a `path`, a `variant`, a `tone`) is configuration, whose
+ * words may coincide with a field's name without saying anything about it.
+ */
+const WORDED_PROPS = new Set([
+  'title',
+  'eyebrow',
+  'subtitle',
+  'headline',
+  'lede',
+  'text',
+  'label',
+  'value',
+  'message',
+  'hint',
+  'detail',
+  'description',
+  'caption',
+]);
+
+/** A literal's words, compared without case, spacing or the punctuation around them. */
+function wordsOf(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, '')
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * The yes or no and choice members of a result record, outside any list, each
+ * with the words a person would read it by: its name and title, and a
+ * choice's options in their words and as their code reads.
+ */
+function statedMembers(
+  fields: readonly RunField[],
+  at: string,
+): { path: string; field: RunField; words: Set<string> }[] {
+  return fields.flatMap((field) => {
+    const path = `${at}/${field.name}`;
+    if (field.kind === 'object') return statedMembers(field.fields, path);
+    if (field.kind !== 'boolean' && field.kind !== 'enum') return [];
+    const names = [humanizeFieldName(field.name), field.title ?? ''];
+    if (field.kind === 'enum') {
+      names.push(...field.options.map(humanizeEnumValue));
+      for (const option of field.optionDetails ?? []) names.push(option.label ?? '');
+    }
+    const words = new Set(names.map(wordsOf).filter((word) => word.length > 0));
+    return [{ path, field, words }];
+  });
+}
+
+/** Every result path the layout reads anywhere, a `$cond`'s condition included: it reads the record to decide. */
+function everyRead(context: Context): string[] {
+  const found: string[] = [];
+  for (const [key, element] of Object.entries(context.spec.elements)) {
+    if (LITERAL_READERS.has(element.type)) {
+      const path = literalPath(context, key);
+      if (path) found.push(path);
+    }
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) {
+        value.forEach(walk);
+        return;
+      }
+      if (typeof value !== 'object' || value === null) return;
+      const record = value as Record<string, unknown>;
+      if (typeof record.$bindState === 'string') found.push(record.$bindState);
+      if (typeof record.$bindItem === 'string') {
+        const bound = itemPathOf(context, key)(record.$bindItem);
+        if (bound !== undefined) found.push(bound);
+      }
+      found.push(...readPaths(context, key, value));
+      for (const inner of Object.values(record)) walk(inner);
+    };
+    walk(element.props);
+  }
+  return found;
+}
+
+/** The literal words one element writes out for a person, prop by prop, never inside an expression. */
+function wordedLiterals(props: unknown): string[] {
+  const found: string[] = [];
+  const walk = (value: unknown, key: string | undefined): void => {
+    if (typeof value === 'string') {
+      if (key !== undefined && WORDED_PROPS.has(key)) found.push(value);
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const inner of value) walk(inner, key);
+      return;
+    }
+    if (typeof value !== 'object' || value === null || isExpression(value)) return;
+    for (const [inner, member] of Object.entries(value)) walk(member, inner);
+  };
+  walk(props, undefined);
+  return found;
+}
+
+/**
+ * A literal that states a value of the record without reading it: a word
+ * such as "Paid" written as a header's eyebrow, the name of a yes or no or a
+ * choice of the result (or one of its options) that the layout reads nowhere.
+ * The page then says the same thing whatever the run returned, and over an
+ * unpaid invoice it says the opposite of the record. Whole literals only: a
+ * title such as "Billable lines" names no member, and a word a layout writes
+ * beside the value it reads, as a `Fact`'s label, is the value's own label.
+ */
+function literalProblems(context: Context): string[] {
+  const result = context.result;
+  if (!result || result.kind !== 'object') return [];
+  const members = statedMembers(result.fields, RESULT_ROOT);
+  if (members.length === 0) return [];
+  const reads = everyRead(context);
+  const read = (path: string) =>
+    reads.some((at) => at === path || path.startsWith(`${at}/`) || at.startsWith(`${path}/`));
+  const unread = members.filter((member) => !read(member.path));
+  const problems: string[] = [];
+  for (const [key, element] of Object.entries(context.spec.elements)) {
+    for (const literal of wordedLiterals(element.props)) {
+      const words = wordsOf(literal);
+      const member = unread.find((candidate) => candidate.words.has(words));
+      if (!member) continue;
+      const what = member.field.kind === 'boolean' ? 'a yes or no' : 'a choice';
+      problems.push(
+        `${key}: ${element.type} writes "${literal}", which names ${member.path}, ${what} the layout never reads, so it states the same whatever the run returned; write it from the value with a $cond on it, or leave the word out`,
+      );
+    }
+  }
+  return problems;
+}
+
 /** Every way the layout falls short of the method's meaning, one line each. */
 export function meaningProblems(
   spec: Spec,
@@ -466,7 +601,12 @@ export function meaningProblems(
     const problem = blockProblem(context, key, element.type);
     if (problem) problems.push(problem);
   }
-  problems.push(...roleProblems(context), ...verdictProblems(context), ...readProblems(context));
+  problems.push(
+    ...roleProblems(context),
+    ...verdictProblems(context),
+    ...readProblems(context),
+    ...literalProblems(context),
+  );
   return problems;
 }
 

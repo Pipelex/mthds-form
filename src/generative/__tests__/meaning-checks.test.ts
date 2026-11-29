@@ -591,3 +591,84 @@ describe('the result blocks', () => {
     }
   });
 });
+
+describe('a literal that states a value', () => {
+  // An invoice that may or may not be paid, and the state of its review, a
+  // choice; neither states a verdict, so only the literal rule is at work.
+  const invoice: RunField = {
+    kind: 'object',
+    name: 'invoice',
+    required: true,
+    fields: [
+      { kind: 'text', name: 'reference', required: true, hints: { part: 'title' } },
+      { kind: 'boolean', name: 'paid', required: false },
+      {
+        kind: 'enum',
+        name: 'review_state',
+        required: true,
+        options: ['on_hold', 'cleared'],
+        optionDetails: [
+          { value: 'on_hold', label: 'Held for review' },
+          { value: 'cleared', label: 'Cleared' },
+        ],
+      },
+    ],
+  } as RunField;
+  const header = (eyebrow: unknown, rest: Spec['elements'] = {}, order: string[] = []) =>
+    page(
+      {
+        head: {
+          type: 'ResultHeader',
+          props: { eyebrow, title: { $template: 'Invoice ${/result/reference}' } },
+          children: [],
+        },
+        ...rest,
+      },
+      ['head', ...order],
+    );
+
+  it('refuses a header eyebrow naming a yes or no the layout never reads', () => {
+    expect(layoutProblems({ result: invoice }, header('Paid'))).toContain(
+      'head: ResultHeader writes "Paid", which names /result/paid, a yes or no the layout never reads, so it states the same whatever the run returned; write it from the value with a $cond on it, or leave the word out',
+    );
+  });
+
+  it('refuses an option of a choice written as a literal, by its words or its code', () => {
+    const problems = (word: string) => layoutProblems({ result: invoice }, header(word));
+    expect(problems('Held for review').join('\n')).toContain('names /result/review_state');
+    expect(problems('On hold').join('\n')).toContain('names /result/review_state');
+  });
+
+  it('accepts the word beside the value it labels, or decided by a $cond on it', () => {
+    const labelled = header(
+      null,
+      {
+        f: {
+          type: 'Fact',
+          props: { label: 'Paid', value: { $state: '/result/paid' } },
+          children: [],
+        },
+      },
+      ['f'],
+    );
+    const decided = header({
+      $cond: { $state: '/result/paid', eq: true },
+      $then: 'Paid',
+      $else: 'Unpaid',
+    });
+    expect(layoutProblems({ result: invoice }, labelled).join('\n')).not.toContain('names');
+    expect(layoutProblems({ result: invoice }, decided).join('\n')).not.toContain('names');
+  });
+
+  it('leaves a title that names no member, and configuration that happens to match, alone', () => {
+    const spec = header(
+      'Review the invoice',
+      {
+        s: { type: 'Section', props: { title: 'Paid in full?' }, children: [] },
+        b: { type: 'Badge', props: { text: 'Draft', variant: 'cleared' }, children: [] },
+      },
+      ['s', 'b'],
+    );
+    expect(layoutProblems({ result: invoice }, spec).join('\n')).not.toContain('names');
+  });
+});

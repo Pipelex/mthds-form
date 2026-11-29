@@ -123,12 +123,22 @@ interface RenderedWord {
   text: string;
   width: number;
   whole: boolean;
-  /** Whether it sits in a chip, whose padding and border take `CHIP_CHROME` of its column. */
-  inChip: boolean;
+  /**
+   * What the boxes around it take of its column: a chip's padding and border
+   * (`CHIP_CHROME`), a toned badge's padding, border, dot and gap
+   * (`BADGE_CHROME`), or both for a badge in a chip.
+   */
+  chrome: number;
 }
 
 /** What a chip's horizontal padding (`0.5rem` a side) and its 1px border take of its column. */
 const CHIP_CHROME = 18;
+/**
+ * What a toned badge takes of its column beside its words: its padding
+ * (`0.5rem` a side), its 1px border, its dot (`0.5rem`) and the gap after the
+ * dot (`0.375rem`).
+ */
+const BADGE_CHROME = 32;
 
 /**
  * The words of one cell as the browser laid them out. A word ends at a space, a
@@ -152,7 +162,9 @@ function wordsIn(cell: Element): RenderedWord[] {
         text: match[0],
         width: boxes.reduce((sum, box) => sum + box.width, 0),
         whole: new Set(boxes.map((box) => Math.round(box.top))).size <= 1,
-        inChip: parent.closest('[data-chips]') !== null,
+        chrome:
+          (parent.closest('[data-chips]') !== null ? CHIP_CHROME : 0) +
+          (parent.closest('[data-tone]') !== null ? BADGE_CHROME : 0),
       });
     }
   }
@@ -180,17 +192,21 @@ function shareBesideName(table: HTMLTableElement, columns: number): number {
 
 /**
  * The words promise: beside the name, no word that fits its column's share is
- * broken across two lines, a word in a chip counting the chip's own padding
- * and border against that share. The name column keeps its own floor and its
- * own rule, so it is not read here.
+ * broken across two lines, a word in a chip or a badge counting the box's own
+ * padding and border against that share. The name column keeps its own floor
+ * and its own rule, so it is not read here. A table whose rows cannot open
+ * passes its share, which no chevron column takes from.
  */
-async function expectWordsWholeBesideName(table: HTMLTableElement, columns: number) {
-  const share = shareBesideName(table, columns);
+async function expectWordsWholeBesideName(
+  table: HTMLTableElement,
+  columns: number,
+  share = shareBesideName(table, columns),
+) {
   const broken: string[] = [];
   for (let index = 1; index < columns; index++) {
     for (const cell of columnCells(table, index)) {
       for (const word of wordsIn(cell)) {
-        if (!word.whole && word.width + (word.inChip ? CHIP_CHROME : 0) <= share) {
+        if (!word.whole && word.width + word.chrome <= share) {
           broken.push(`${word.text} (${word.width.toFixed(1)}px of ${share.toFixed(1)}px)`);
         }
       }
@@ -427,6 +443,44 @@ export const InvoiceLinesPhone: Story = {
           await expect(floor).toBeCloseTo(share, 0);
         }
       }
+    }
+  },
+};
+
+/**
+ * **An invoice's lines checked against their order, on a 375px phone, in a
+ * host's panel.** A line, its amount and what the check found, a choice whose
+ * options carry tones, so each finding is a badge in its tone. The rows
+ * cannot open, so no chevron column is drawn. A badge kept its words on one
+ * line, cut short with an ellipsis, so its longest option, "Unit price
+ * differs from purchase order", was its column's floor whole, and the table
+ * was wider than its box. In a table that fits, a badge's words wrap anywhere
+ * above a floor of its longest word, capped at the column's share less the
+ * badge's own padding, border and dot, as a chip's do.
+ */
+export const TonedFindingsPhone: Story = {
+  name: 'Toned findings, 375px → badges that wrap inside the box',
+  ...pinnedTo('phone'),
+  args: {
+    pipeCode: 'line_checks',
+    value: TABLE_RUNS['tables.line_checks'],
+    width: HOST_PANEL_ON_PHONE,
+  },
+  play: async ({ canvasElement }) => {
+    await atWidth('phone');
+    await expectNothingScrollsSideways(canvasElement);
+    const tables = tablesIn(canvasElement);
+    await expect(tables).toHaveLength(BOTH_THEMES);
+    for (const table of tables) {
+      await expectTable(table, 3);
+      await expect(table.querySelector('button')).toBeNull();
+      await expect(table.querySelectorAll('[data-tone]').length).toBe(
+        itemsOf(TABLE_RUNS['tables.line_checks']).length,
+      );
+      // Two columns beside the name split what the name's floor (28cqw) and
+      // three cells' padding leave of the box, and nothing for a chevron.
+      const box = table.parentElement as HTMLElement;
+      await expectWordsWholeBesideName(table, 3, (0.72 * box.clientWidth - 3 * 24) / 2);
     }
   },
 };

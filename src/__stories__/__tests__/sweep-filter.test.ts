@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CORPUS_SHELL, HEROES, selectVariants, variantsOf, type Variant } from '../heroes';
 
@@ -7,6 +10,9 @@ import { CORPUS_SHELL, HEROES, selectVariants, variantsOf, type Variant } from '
  * the filter without running it: each variant left is a designer run on the
  * hosted API.
  */
+
+/** The repo's root, where the fixture harness runs from. */
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 const ALL: readonly Variant[] = HEROES.flatMap((hero) => variantsOf(hero));
 
@@ -33,4 +39,22 @@ describe('the sweep’s variant filter', () => {
       'FRAME=composers is no frame; it is one of page, composer, result.',
     );
   });
+});
+
+describe('the sweep’s dry run', () => {
+  it('lists what it would design and starts nothing, asking for no credentials', () => {
+    // No key and no deployment: a pass that reached the hosted API would die
+    // asking for one, and a run could not start.
+    const env = { ...process.env };
+    delete env.PIPELEX_API_KEY;
+    delete env.PIPELEX_BASE_URL;
+    const out = execFileSync(
+      'npx',
+      ['tsx', 'scripts/generate-fixtures.mjs', '--specs', '--only', 'nested_result', '--dry-run'],
+      { cwd: REPO, env: { ...env, FRAME: 'result' }, encoding: 'utf8' },
+    );
+    expect(out).toContain('a dry run of the specs pass - nothing is run or written');
+    expect(out).toContain('results.nested_result.result: would design with');
+    expect(out).not.toContain('designing with');
+  }, 60_000);
 });

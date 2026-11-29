@@ -132,26 +132,41 @@ function briefTextOf(results: RunResults): Promise<string> {
 }
 
 /**
+ * The most a stored text the pass reads back may weigh: a page's JSONL or a
+ * laid-out brief is tens of kilobytes, so this is a guard against a runaway
+ * artifact held whole in memory, far below the SDK's own default of 1 GiB.
+ */
+const STORED_TEXT_MAX_BYTES = 16 * 1024 * 1024;
+
+/**
  * A `native.Text` the run returned, read whole. The runtime keeps a long text
  * in storage and hands back its `url` and `size` in place of the text itself,
  * so a page's JSONL or a laid-out brief past that size arrives as a
- * reference: it is read through the SDK's bounded artifact fetch, as a host
- * reads one. A text with neither is a payload this was not written against,
- * and is refused naming the run.
+ * reference. Every such `url` is read through the SDK's bounded artifact fetch,
+ * as a host reads one: the link minted fresh by the platform, redirects
+ * refused, a timeout over the whole exchange, and `STORED_TEXT_MAX_BYTES`
+ * enforced before and while the body arrives. A run hands its stored texts
+ * back as `pipelex-storage://` references, so a link of any other scheme is
+ * refused there by the platform's resolve route rather than fetched here
+ * without those bounds, as the global `fetch` once did. A text with neither a
+ * text nor a url is a payload this was not written against. Every failure
+ * names the run.
  */
 async function textOf(results: RunResults, content: unknown, what: string): Promise<string> {
   const wire = parseTextWire(content);
   if (typeof wire.text === 'string') return wire.text;
   if (typeof wire.url === 'string' && wire.url.length > 0) {
-    const response = wire.url.startsWith('pipelex-storage://')
-      ? await getPipelexClient().fetchArtifact(wire.url)
-      : await fetch(wire.url);
-    if (!response.ok) {
+    try {
+      const response = await getPipelexClient().fetchArtifact(wire.url, {
+        maxBytes: STORED_TEXT_MAX_BYTES,
+      });
+      return await response.text();
+    } catch (error) {
       throw new Error(
-        `run ${results.pipeline_run_id}: the stored ${what} could not be read (HTTP ${response.status}).`,
+        `run ${results.pipeline_run_id}: the stored ${what} could not be read: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
       );
     }
-    return await response.text();
   }
   throw new Error(
     `run ${results.pipeline_run_id}: the ${what} text carries neither a text nor a url.`,

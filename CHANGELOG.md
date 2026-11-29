@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **A toned choice fits a fitted table again**: under `tableLayout="stack"`, a choice whose options carry tones, alone in a cell or as chips, is a badge whose label wraps anywhere above a floor of its longest word, capped at its column's share less the badge's padding, border and dot, where its label used to stay on one line and set its column's minimum to the whole label, so an invoice check's finding "Unit price differs from purchase order" made a table in a 309px box about half as wide again as the box. A badge that may wrap takes a radius a line tall rather than a pill's. Anywhere else a badge still keeps one line and an ellipsis.
+- **The checks refuse a literal that states a value the layout never reads**: on a result page, a word a component writes for a person (a title, an eyebrow, a label, a text) that names a yes or no or a choice of the record, or one of the choice's options, which the layout reads nowhere, is refused with the remedy in words, so a repair pass writes it from the value with a `$cond` or leaves it out. The seeded invoice's result layout, which headed an unpaid invoice with the literal eyebrow "Paid", is designed again and states nothing it does not read.
+
 ## [v0.45.0] - 2026-11-29
 
 ### Added

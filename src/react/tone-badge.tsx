@@ -39,18 +39,29 @@ export function ToneDot({ tone, className }: { tone: OptionTone; className?: str
  * A badge never grows past its row, so a long label is cut short with an
  * ellipsis, and the badge's tooltip carries it whole: `title`, or the
  * children themselves when they are a text.
+ *
+ * `fit` is the exception, for a badge in a cell of a table that fits its box
+ * (`tableLayout="stack"`): it puts the label's words on the label as
+ * `data-fit`, and that cell lets the label wrap above a floor of its longest
+ * word rather than cut it short, since a label held on one line set its
+ * column's width to the whole label (`TONE_FLOOR` in `./result-field`).
+ * Anywhere else the attribute is inert and the badge truncates as it always
+ * has.
  */
 export function ToneBadge({
   tone,
   children,
   size = 'small',
   title,
+  fit,
 }: {
   tone: OptionTone;
   children: ReactNode;
   size?: 'small' | 'large';
   /** The badge's words in full, for its tooltip, when its children are not a plain text. */
   title?: string;
+  /** The label's words, for the floor a fitted table's cell draws from them. */
+  fit?: string;
 }) {
   const large = size === 'large';
   const full = title ?? (typeof children === 'string' ? children : undefined);
@@ -66,7 +77,9 @@ export function ToneBadge({
       )}
     >
       {large ? <ToneIcon tone={tone} className="size-4.5" /> : <ToneDot tone={tone} />}
-      <span className="min-w-0 truncate">{children}</span>
+      <span className="min-w-0 truncate" {...(fit === undefined ? {} : { 'data-fit': fit })}>
+        {children}
+      </span>
     </span>
   );
 }

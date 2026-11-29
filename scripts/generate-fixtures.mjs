@@ -1671,9 +1671,14 @@ function writeSpecsModule(caseName, specs) {
  * that file carries: the file is the record of what the model saw, and a
  * difference means the template rendered differently there than here, which
  * is a fact to read, never one to store over.
+ *
+ * `dryRun` (`DRY=1`) checks every variant exactly as a sweep does, then lists
+ * what it would design with which model and stops there: it asks for no
+ * credentials, starts no run and writes nothing. It used to be ignored by this
+ * pass, so a sweep meant as a dry run designed for real and spent.
  */
-async function generateSpecs(only) {
-  await hostedApi('specs');
+async function generateSpecs(only, { dryRun = false } = {}) {
+  if (!dryRun) await hostedApi('specs');
   const { designerModel, designLayout, repairLayout } = await import('./pipelex/layout-design.ts');
   const g = await loadGenerative();
   const { hash } = currentPrompt(g);
@@ -1723,6 +1728,13 @@ async function generateSpecs(only) {
     }
   }
   if (jobs.length === 0) die('no variant left to design after FRAME=.');
+  if (dryRun) {
+    process.stdout.write(
+      'generate-fixtures: a dry run of the specs pass - nothing is run or written.\n',
+    );
+    for (const { key } of jobs) process.stdout.write(`  ${key}: would design with ${model}\n`);
+    return;
+  }
 
   // One module per case, carrying over what the pass does not regenerate.
   const byCase = new Map();
@@ -2157,7 +2169,7 @@ function main() {
     return;
   }
   if (args.includes('--specs')) {
-    generateSpecs(only).catch((error) => die(error?.stack ?? String(error)));
+    generateSpecs(only, { dryRun: args.includes('--dry-run') }).catch((error) => die(error?.stack ?? String(error)));
     return;
   }
   if (args.includes('--capture')) {
