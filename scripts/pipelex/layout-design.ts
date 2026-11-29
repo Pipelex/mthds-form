@@ -11,7 +11,7 @@ import {
 import type { Brief, Catalog, PagePlan } from '../../src/generated/layout-design/types';
 import { DESIGNER_BRIEF_CONCEPT } from '../../src/generative/brief';
 import { DESIGNER_CATALOG_CONCEPT } from '../../src/generative/designer-catalog';
-import { getPipelexClient } from './client';
+import { getPipelexClient, servesPlainHttp } from './client';
 
 /**
  * The designer method, `generative.design_layout`, as one typed call.
@@ -159,6 +159,7 @@ async function textOf(results: RunResults, content: unknown, what: string): Prom
     try {
       const response = await getPipelexClient().fetchArtifact(wire.url, {
         maxBytes: STORED_TEXT_MAX_BYTES,
+        allowHttp: servesPlainHttp(),
       });
       return await response.text();
     } catch (error) {

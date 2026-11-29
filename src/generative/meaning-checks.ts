@@ -151,6 +151,19 @@ function bounded(field: RunField): boolean {
   );
 }
 
+/**
+ * The block a repair should show a result value with, by what the method
+ * says it is: a choice in its option's words and tone, a number in its unit,
+ * anything else as the kernel draws it. A refusal that named one block for
+ * every kind sent a repair to a block the checks refuse (a `Fact` over a
+ * toned choice or a number with a unit), costing it an attempt.
+ */
+function valueBlock(field: RunField, path: string): string {
+  if (field.kind === 'enum') return `a ToneBadge at ${path}`;
+  if (field.kind === 'number' && field.unit) return `an Amount at ${path}`;
+  return `an MthdsResult at ${path}`;
+}
+
 /** The problem with one meaning block's path, or nothing. */
 function blockProblem(context: Context, key: string, type: string): string | undefined {
   const written = (context.spec.elements[key]?.props as { path?: unknown } | undefined)?.path;
@@ -184,11 +197,11 @@ function blockProblem(context: Context, key: string, type: string): string | und
       const stated =
         result?.kind === 'object' ? memberWithPart(result.fields, 'verdict') : undefined;
       if (!stated) {
-        return `${key}: VerdictHeader reads ${path}, and the result states no verdict; head the page with ResultHeader, and show ${path} itself on the page, as a Fact or an MthdsResult at it, rather than drop it or state it in an eyebrow`;
+        return `${key}: VerdictHeader reads ${path}, and the result states no verdict; head the page with ResultHeader, and show ${path} itself on the page, as ${valueBlock(field, path)}, rather than drop it or state it in an eyebrow`;
       }
       const verdictPath = `${RESULT_ROOT}/${stated.name}`;
       if (path !== verdictPath) {
-        return `${key}: VerdictHeader reads ${path}, which is not the verdict the result states, ${verdictPath}; head the page with ResultHeader, and show ${path} itself on the page, as a Fact or an MthdsResult at it, rather than drop it or state it in an eyebrow`;
+        return `${key}: VerdictHeader reads ${path}, which is not the verdict the result states, ${verdictPath}; head the page with ResultHeader, and show ${path} itself on the page, as ${valueBlock(field, path)}, rather than drop it or state it in an eyebrow`;
       }
       return field.kind === 'enum' || field.kind === 'boolean' || field.kind === 'number'
         ? undefined
@@ -630,11 +643,11 @@ function literalProblem(
 ): string {
   const boolean = member.field.kind === 'boolean';
   const what = boolean ? 'a yes or no' : 'a choice';
-  const show = boolean ? `an MthdsResult at ${member.path}` : `a ToneBadge at ${member.path}`;
+  const show = valueBlock(member.field, member.path);
   const condition = boolean
     ? `{ "$state": "${member.path}" }`
     : `{ "$state": "${member.path}", "eq": "<option>" }`;
-  return `${key}: ${type} writes "${literal}", which names ${member.path}, ${what} the layout never reads, so it states the same whatever the run returned; show the value itself (${show}), or write the word from it as { "$cond": ${condition}, "$then": "<the word when it holds>", "$else": "<the word when it does not>" }`;
+  return `${key}: ${type} writes "${literal}", which names ${member.path}, ${what} the layout never reads, so it states the same whatever the run returned; replace the word: show the value itself (${show}), or write the word from it as { "$cond": ${condition}, "$then": "<the word when it holds>", "$else": "<the word when it does not>" }`;
 }
 
 /**
