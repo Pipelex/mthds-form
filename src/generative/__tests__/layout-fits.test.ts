@@ -462,53 +462,49 @@ describe('a path shown as a value', () => {
     ]);
   });
 
-  it('is accepted in a prop that takes a list, when the path is one: the rows of a DataTable, the links of an AppBar', () => {
+  it('is accepted in a prop that takes a list, when the path is one: the items of a TextList', () => {
     const spec = page({
-      table: {
-        type: 'DataTable',
-        props: { rows: { $state: '/inputs/tags' }, columns: [{ path: 'tag', label: 'Tag' }] },
-      },
-      bar: { type: 'AppBar', props: { app: 'Tags', links: { $state: '/inputs/tags' } } },
+      bar: { type: 'TextList', props: { items: { $state: '/inputs/tags' } } },
     });
     expect(layoutProblems({ inputs }, spec)).toEqual([]);
   });
 
   it('is refused in a prop that takes a list when the path is a file, a structure or a value', () => {
     const bar = (path: string): Spec =>
-      page({ bar: { type: 'AppBar', props: { app: 'Tags', links: { $state: path } } } });
+      page({ bar: { type: 'TextList', props: { items: { $state: path } } } });
     expect(layoutProblems({ inputs }, bar('/inputs/document'))).toEqual([
-      'bar: links takes a list, and /inputs/document is a file; a prop that takes a list reads a list path',
+      'bar: items takes a list, and /inputs/document is a file; a prop that takes a list reads a list path',
     ]);
     expect(layoutProblems({ inputs }, bar('/inputs/request'))).toEqual([
-      'bar: links takes a list, and /inputs/request is a structure; a prop that takes a list reads a list path',
+      'bar: items takes a list, and /inputs/request is a structure; a prop that takes a list reads a list path',
     ]);
     expect(layoutProblems({ inputs }, bar('/inputs/request/city'))).toEqual([
-      'bar: links takes a list, and /inputs/request/city is a value; a prop that takes a list reads a list path',
+      'bar: items takes a list, and /inputs/request/city is a value; a prop that takes a list reads a list path',
     ]);
   });
 
   it('is refused in a prop that takes values when the list is one of structures, which a DataTable takes', () => {
     const spec = page({
-      bar: { type: 'AppBar', props: { app: 'People', links: { $state: '/inputs/people' } } },
+      bar: { type: 'TextList', props: { items: { $state: '/inputs/people' } } },
       table: {
         type: 'DataTable',
-        props: { rows: { $state: '/inputs/people' }, columns: [{ path: 'name', label: 'Name' }] },
+        props: { path: '/inputs/people', columns: [{ path: 'name', label: 'Name' }] },
       },
     });
     expect(layoutProblems({ inputs }, spec)).toEqual([
-      'bar: links takes a list of values, and /inputs/people is a list of structures; a list of structures is laid out as a repeat or a DataTable',
+      'bar: items takes a list of values, and /inputs/people is a list of structures; a list of structures is laid out as a repeat or a DataTable',
     ]);
   });
 
   it('walks a list prop written as an array literal entry by entry, each shown as a value', () => {
     const spec = page({
       bar: {
-        type: 'AppBar',
-        props: { app: 'Tags', links: [{ $state: '/inputs/document' }, 'Runs'] },
+        type: 'TextList',
+        props: { items: [{ $state: '/inputs/document' }, 'Runs'] },
       },
     });
     expect(layoutProblems({ inputs }, spec)).toEqual([
-      "bar: links shows /inputs/document, which is a file and not a value; a prop that shows a value takes a scalar path, and a file is delegated to the kernel's own control",
+      "bar: items shows /inputs/document, which is a file and not a value; a prop that shows a value takes a scalar path, and a file is delegated to the kernel's own control",
     ]);
   });
 

@@ -17,17 +17,19 @@ import {
 import type { ComponentRendering, ValidationCatalog } from './validate';
 
 /**
- * The catalog: everything the base vocabulary has, plus the chrome of a
- * product page - a bar with the logo, a hero, a workspace that puts a panel
- * beside the work, a section, a raised rail, the summary rows a rail can be
- * made of, a call to action, a footer line. They are vocabulary, not a
+ * The catalog: everything the base vocabulary has, plus the parts of a
+ * product page - a hero, a workspace that puts a panel beside the work, a
+ * section, a raised rail, the summary rows a rail can be made of, a call to
+ * action. The page's chrome around them - the bar with the team's logo, the
+ * footer, the brand - is the host's, drawn by the shell it wears the app in,
+ * so the catalog has none of it. They are vocabulary, not a
  * template: the designer method prescribes no composition, and a layout uses
  * whichever of them serve it. Each description says what the component IS and
  * how it renders - a heading level, a landmark, a fixed child count - and never
  * where it must go or whether a page must have it, because the descriptions
  * travel to the model as data and would otherwise be the mandate the method
- * gave up. The vocabulary names no brand: the logo is whichever the manifest
- * carries and the accent is whichever the host's theme tokens set.
+ * gave up. The vocabulary names no brand: the accent is whichever the host's
+ * theme tokens set.
  *
  * Rule 1 holds here as it does everywhere in this entry: a component takes
  * copy and bound values, never a schema, and the fields the kernel owns are
@@ -35,30 +37,17 @@ import type { ComponentRendering, ValidationCatalog } from './validate';
  */
 
 export const PRODUCT_COMPONENTS = [
-  'AppBar',
   'Hero',
   'Workspace',
   'Section',
   'Rail',
   'SummaryRow',
   'Cta',
-  'Footer',
 ] as const;
 
 export type ProductComponentName = (typeof PRODUCT_COMPONENTS)[number];
 
 const product = {
-  AppBar: {
-    props: z.object({
-      app: z.string(),
-      links: z.array(z.string()).nullable(),
-      tag: z.string().nullable(),
-    }),
-    slots: [],
-    description:
-      "A bar across the top of the page: the brand's logo, the name of this app beside it, a few muted links, and a small mono tag at the right (the method behind the page). It renders as the page's banner, so at most one.",
-    example: { app: 'Trip planner', links: ['Methods', 'Runs'], tag: 'plan_trip' },
-  },
   Hero: {
     props: z.object({
       headline: z.string(),
@@ -120,13 +109,6 @@ const product = {
       'A call to action: a full-width button in the accent colour that runs the method, with an optional one-line hint under it. Bind on.press to validateForm then run.',
     example: { label: 'Plan my trip', hint: 'Nothing runs until the request is complete.' },
   },
-  Footer: {
-    props: z.object({ text: z.string(), tag: z.string().nullable() }),
-    slots: [],
-    description:
-      "A closing line, muted, with an optional mono tag at the right. It renders as the page's contentinfo, so at most one.",
-    example: { text: 'Runs on Pipelex.', tag: 'MTHDS' },
-  },
 };
 
 /**
@@ -143,14 +125,13 @@ export const COMPONENT_RENDERINGS: Readonly<Record<string, ComponentRendering>> 
   Section: { heading: { level: 2 } },
   Rail: { heading: { level: 2 } },
   Card: { heading: { level: 3, when: 'title' } },
-  AppBar: { once: "the page's banner" },
-  Footer: { once: "the page's contentinfo" },
   Split: { children: { count: 2, roles: 'left, right' } },
   Workspace: { children: { count: 2, roles: 'work, rail' } },
   Tabs: { panels: { prop: 'tabs', noun: 'tab' } },
   Steps: { panels: { prop: 'steps', noun: 'step' } },
   Composer: { heading: { level: 1 }, once: 'the composer' },
   ResultHeader: { heading: { level: 1 }, once: "the result's header" },
+  VerdictHeader: { heading: { level: 1 }, once: "the result's header" },
   FieldGroup: { heading: { level: 2, when: 'title' } },
 };
 
@@ -185,8 +166,7 @@ export const COMPONENT_NAMES: readonly string[] = [
  * app, and each is an allow-list, so a component added to the catalog joins
  * neither until it is named here: their host draws the band, the action row's
  * mechanics, the request bar and the result's actions, so they leave out the
- * product chrome and the side panel (`AppBar`, `Footer`, `Workspace`,
- * `Rail`), the stand-alone run controls (`Cta`, `Button`) and the hero the
+ * product page's side panel (`Workspace`, `Rail`), the stand-alone run controls (`Cta`, `Button`) and the hero the
  * composer already carries, and each leaves out the other moment's
  * components: a composer reads no result, a result page enters no input. A
  * composer may still list short texts (`TextList`), such as what a run gives
@@ -217,6 +197,9 @@ const FRAME_VOCABULARIES: Record<Exclude<Frame, 'page'>, readonly string[]> = {
     'Segmented',
     'NumberInput',
     'MthdsField',
+    'ExampleChips',
+    'ReferencePicker',
+    'SettingsFold',
     'Section',
     ...COMPOSER_COMPONENTS,
     'TextList',
@@ -239,6 +222,9 @@ const FRAME_VOCABULARIES: Record<Exclude<Frame, 'page'>, readonly string[]> = {
     'MthdsResult',
     'DataTable',
     'Metric',
+    'Amount',
+    'Meter',
+    'ToneBadge',
     'Section',
     'SummaryRow',
     ...RESULT_COMPONENTS,
@@ -266,7 +252,7 @@ const frameCatalogs = new Map<Frame, ValidationCatalog>();
  * The catalog a layout written for `frame` is validated against: the same
  * definitions and renderings as `catalog`, held to the frame's vocabulary.
  * Built once per frame and shared, so it is frozen with its vocabulary. A
- * composer that names an `AppBar` is refused here as an unknown component,
+ * composer that names a `Cta` is refused here as an unknown component,
  * though the entry's registry could render one, because the host's frame
  * already draws what it stands for.
  */

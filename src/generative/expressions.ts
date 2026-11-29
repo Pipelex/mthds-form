@@ -51,3 +51,27 @@ export function condBranches(value: unknown): readonly [unknown, unknown] | unde
   const record = value as Record<string, unknown>;
   return [record.$then, record.$else];
 }
+
+/**
+ * The paths a template interpolates, resolved the way json-render resolves
+ * them: `${/result/amount}` is absolute and read as written; a bare
+ * `${amount}` is read off the item of the nearest repeat above the element,
+ * and outside any repeat off the root of the state, as `/amount`. Inside a
+ * repeat the runtime falls back to the root when the item has no such member,
+ * but a layout that writes `${name}` in a repeat means the item's `name`, so
+ * it is read as one here and a member the item has lost is stale rather than
+ * quietly a root path. The pattern is json-render's own - one or more
+ * characters - so an empty `${}` is the literal text it renders as, not an
+ * interpolation of nothing.
+ */
+export function interpolatedPaths(
+  template: string,
+  itemPath: (field: string) => string | undefined,
+): string[] {
+  return [...template.matchAll(/\$\{([^}]+)\}/g)].flatMap((match) => {
+    const raw = match[1];
+    if (raw === undefined) return [];
+    if (raw.startsWith('/')) return [raw];
+    return [itemPath(raw) ?? `/${raw}`];
+  });
+}

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { RunResults, WaitForResultOptions } from '@pipelex/sdk';
 import {
   parsePagePlan,
-  parseText,
+  parseTextWire,
   serializeBrief,
   serializeCatalog,
 } from '../../src/generated/layout-design/binder';
@@ -127,8 +127,35 @@ function planOf(results: RunResults): PagePlan {
  * The pass compares it with the brief it recorded, so the record on disk is
  * held to what the model actually saw.
  */
-function briefTextOf(results: RunResults): string {
-  return parseText(stuffOf(results, BRIEF_STUFF)).text;
+function briefTextOf(results: RunResults): Promise<string> {
+  return textOf(results, stuffOf(results, BRIEF_STUFF), BRIEF_STUFF);
+}
+
+/**
+ * A `native.Text` the run returned, read whole. The runtime keeps a long text
+ * in storage and hands back its `url` and `size` in place of the text itself,
+ * so a page's JSONL or a laid-out brief past that size arrives as a
+ * reference: it is read through the SDK's bounded artifact fetch, as a host
+ * reads one. A text with neither is a payload this was not written against,
+ * and is refused naming the run.
+ */
+async function textOf(results: RunResults, content: unknown, what: string): Promise<string> {
+  const wire = parseTextWire(content);
+  if (typeof wire.text === 'string') return wire.text;
+  if (typeof wire.url === 'string' && wire.url.length > 0) {
+    const response = wire.url.startsWith('pipelex-storage://')
+      ? await getPipelexClient().fetchArtifact(wire.url)
+      : await fetch(wire.url);
+    if (!response.ok) {
+      throw new Error(
+        `run ${results.pipeline_run_id}: the stored ${what} could not be read (HTTP ${response.status}).`,
+      );
+    }
+    return await response.text();
+  }
+  throw new Error(
+    `run ${results.pipeline_run_id}: the ${what} text carries neither a text nor a url.`,
+  );
 }
 
 /**
@@ -217,8 +244,8 @@ export async function designLayout(
     { onPoll: options.onPoll },
   );
   return {
-    jsonl: parseText(results.main_stuff).text,
-    brief: briefTextOf(results),
+    jsonl: await textOf(results, results.main_stuff, 'page'),
+    brief: await briefTextOf(results),
     plan: planOf(results),
     results,
   };
@@ -252,10 +279,10 @@ export async function designFromWrittenSample(
     { onPoll: options.onPoll },
   );
   return {
-    jsonl: parseText(results.main_stuff).text,
-    brief: briefTextOf(results),
+    jsonl: await textOf(results, results.main_stuff, 'page'),
+    brief: await briefTextOf(results),
     plan: planOf(results),
-    writtenSample: parseText(stuffOf(results, WRITTEN_SAMPLE_STUFF)).text,
+    writtenSample: await textOf(results, stuffOf(results, WRITTEN_SAMPLE_STUFF), 'written sample'),
     results,
   };
 }
@@ -302,5 +329,5 @@ export async function repairLayout(
     },
     { onPoll: options.onPoll },
   );
-  return { jsonl: parseText(results.main_stuff).text, results };
+  return { jsonl: await textOf(results, results.main_stuff, 'page'), results };
 }

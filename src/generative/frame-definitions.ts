@@ -32,6 +32,7 @@ export const COMPOSER_COMPONENTS = ['Composer', 'FieldGroup'] as const;
 /** The components the result frame adds to the catalog. */
 export const RESULT_COMPONENTS = [
   'ResultHeader',
+  'VerdictHeader',
   'ProportionBar',
   'Swatches',
   'Picture',
@@ -83,6 +84,22 @@ export const frameComponents = {
       eyebrow: 'Your plan',
       title: { $state: '/result/title' },
       subtitle: { $template: '${/result/currency} ${/result/estimated_total} estimated' },
+    },
+  },
+  VerdictHeader: {
+    props: z.object({
+      path: z.string(),
+      eyebrow: z.string().nullable(),
+      title: z.string(),
+      subtitle: z.string().nullable(),
+    }),
+    slots: [],
+    description:
+      'The result\'s heading when its record states a verdict: a small eyebrow in the accent colour, the title (rendered as the h1), and beside it the verdict, large - a choice in its option\'s words and tone, a yes or no as the word, a number in its unit - then one muted line under, with the host\'s actions on the result at the right. "path" is the verdict\'s path in the brief, literally. Text props may be read from the state with { "$state" } or { "$template" }.',
+    example: {
+      path: '/result/verdict',
+      title: { $state: '/result/counterparty' },
+      subtitle: { $state: '/result/summary' },
     },
   },
   ProportionBar: {

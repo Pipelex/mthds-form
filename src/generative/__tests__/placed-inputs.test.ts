@@ -38,6 +38,19 @@ describe('the inputs a layout places', () => {
     });
   });
 
+  it('reads the input a ReferencePicker places, as it reads a hatch', () => {
+    const spec = {
+      root: 'page',
+      elements: {
+        page: element('Stack', {}, ['glossary']),
+        glossary: element('ReferencePicker', { path: '/inputs/glossary', label: 'Your glossary' }),
+      },
+    } as unknown as Spec;
+    expect(Object.fromEntries(placedInputs(spec))).toEqual({
+      '/inputs/glossary': { order: 0, label: 'Your glossary' },
+    });
+  });
+
   it('keeps the first place a path is given, takes a later word for it, and ends on a cycle', () => {
     const spec = {
       root: 'page',

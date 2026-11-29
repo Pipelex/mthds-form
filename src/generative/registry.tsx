@@ -100,6 +100,15 @@ import { textOf, withDeclaredProps } from './declared-props';
 import { formatDay, formatNumber } from './format';
 import { shareAmount } from './share-amount';
 import * as shadcn from './ui/shadcn';
+import {
+  Amount,
+  DataTable,
+  ExampleChips,
+  Meter,
+  ReferencePicker,
+  SettingsFold,
+  ToneBadge,
+} from './meaning-parts';
 import { inputFieldAtPath, RESULT_ROOT, resultFieldAtPath, segmentsUnder } from './paths';
 
 /**
@@ -152,7 +161,7 @@ export function DescriptorProvider({
   return <DescriptorContext.Provider value={scope}>{children}</DescriptorContext.Provider>;
 }
 
-function Unresolved({ path, side }: { path: unknown; side: 'input' | 'result' }) {
+export function Unresolved({ path, side }: { path: unknown; side: 'input' | 'result' }) {
   return (
     <p
       role="alert"
@@ -251,7 +260,7 @@ function withoutOptionalMark(label: string): string {
   return label.replace(/\s*\(optional\)\s*$/i, '') || label;
 }
 
-function MthdsField({
+export function MthdsField({
   props,
 }: BaseComponentProps<{ path: string; label?: string | null; hint?: string | null }>) {
   const scope = React.useContext(DescriptorContext);
@@ -413,7 +422,7 @@ function AccessibleSelect({ props, bindings, emit }: BaseComponentProps<SelectPr
 
 // ─── The bound equivalents of what a model most wants to inline ──────────────
 
-function valueAt(row: unknown, relativePath: string): unknown {
+export function valueAt(row: unknown, relativePath: string): unknown {
   let current: unknown = row;
   for (const segment of relativePath.split('/').filter((part) => part.length > 0)) {
     if (typeof current !== 'object' || current === null) return undefined;
@@ -440,7 +449,7 @@ function formatCell(value: unknown): string {
  * number, and a text that writes one out too, as a payload's decimal may
  * arrive. With no format, a number is grouped and the rest written as it is.
  */
-function formatColumnCell(value: unknown, format: string | null | undefined): string {
+export function formatColumnCell(value: unknown, format: string | null | undefined): string {
   if (format === 'date') return formatDay(value, 'short') ?? formatCell(value);
   if (format === 'text' && typeof value === 'number') return formatNumber(value, 'plain');
   if (format === 'number') {
@@ -448,52 +457,6 @@ function formatColumnCell(value: unknown, format: string | null | undefined): st
     if (Number.isFinite(amount)) return formatNumber(amount);
   }
   return formatCell(value);
-}
-
-interface DataTableProps {
-  rows: unknown;
-  columns: { path: string; label: string; format?: 'text' | 'date' | 'number' | null }[];
-  caption?: string | null;
-}
-
-function DataTable({ props }: BaseComponentProps<DataTableProps>) {
-  const rows = Array.isArray(props.rows) ? props.rows : [];
-  const columns = props.columns ?? [];
-  return (
-    <div className="overflow-x-auto rounded-md border border-border">
-      <table className="w-full min-w-full border-collapse text-[13px]">
-        {props.caption ? (
-          <caption className="px-2.5 py-1.5 text-start text-[12px] text-muted-foreground">
-            {props.caption}
-          </caption>
-        ) : null}
-        <thead>
-          <tr className="border-b border-border bg-muted">
-            {columns.map((column) => (
-              <th
-                key={column.path}
-                scope="col"
-                className="whitespace-nowrap px-2.5 py-1.5 text-start font-semibold text-foreground"
-              >
-                {column.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={index} className="border-b border-border/60 last:border-b-0">
-              {columns.map((column) => (
-                <td key={column.path} className="px-2.5 py-1.5 align-top text-foreground">
-                  {formatColumnCell(valueAt(row, column.path), column.format)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 type MetricFormat = (typeof METRIC_FORMATS)[number];
@@ -976,6 +939,12 @@ const components: Components<typeof baseCatalog> = {
   MthdsResult: (ctx) => <MthdsResult {...ctx} />,
   DataTable: (ctx) => <DataTable {...ctx} />,
   Metric: (ctx) => <Metric {...ctx} />,
+  Amount: (ctx) => <Amount {...ctx} />,
+  Meter: (ctx) => <Meter {...ctx} />,
+  ToneBadge: (ctx) => <ToneBadge {...ctx} />,
+  ExampleChips: (ctx) => <ExampleChips {...ctx} />,
+  ReferencePicker: (ctx) => <ReferencePicker {...ctx} />,
+  SettingsFold: (ctx) => <SettingsFold {...ctx} />,
 };
 
 /** The renderers, for the registry over the catalog that extends this vocabulary. */
@@ -990,5 +959,15 @@ export const generativeRenderers = withDeclaredProps(
   components,
   // A hatch resolves its `path` as written, relative inside a repeat, so a
   // refused one reaches it as refused rather than written out as text.
-  { MthdsField: ['path'], MthdsResult: ['path'] },
+  // The meaning blocks name their path the same way.
+  {
+    MthdsField: ['path'],
+    MthdsResult: ['path'],
+    DataTable: ['path'],
+    Amount: ['path'],
+    Meter: ['path'],
+    ToneBadge: ['path'],
+    ExampleChips: ['path'],
+    ReferencePicker: ['path'],
+  },
 );

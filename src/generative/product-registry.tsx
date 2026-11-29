@@ -12,7 +12,6 @@ import {
 } from '../react/style-tokens';
 import { fieldControlClass } from '../react/field-styles';
 import { cn } from '../react/utils';
-import { BrandBar, CONTAINER } from './brand-bar';
 import { catalog } from './catalog';
 import { textOf, withDeclaredProps } from './declared-props';
 import { frameRenderers } from './frame-registry';
@@ -45,20 +44,13 @@ import { useControlId } from './ui/shadcn';
  * and that is all.
  */
 
+/** The page's width and gutters, shared by the product page's chrome. */
+const CONTAINER = 'mx-auto w-full max-w-6xl px-6 sm:px-8';
+
 /** The kernel's app-presentation label, so a brand field and a kernel field read alike. */
 const LABEL = 'block text-[13.5px] leading-none font-medium text-foreground';
 
 // ─── The page's chrome ───────────────────────────────────────────────────────
-
-interface AppBarProps {
-  app: string;
-  links?: string[] | null;
-  tag?: string | null;
-}
-
-function AppBar({ props }: BaseComponentProps<AppBarProps>) {
-  return <BrandBar app={props.app} links={props.links} tag={props.tag} />;
-}
 
 interface HeroProps {
   headline: string;
@@ -245,29 +237,6 @@ function Cta({ props, emit }: BaseComponentProps<{ label: string; hint?: string 
   );
 }
 
-function Footer({ props }: BaseComponentProps<{ text: string; tag?: string | null }>) {
-  return (
-    <footer className="border-t border-border">
-      <div
-        className={cn(
-          CONTAINER,
-          // Wraps, and the tag may break anywhere: a pipe's code is one long
-          // word, and at phone width an unbreakable one widened the document
-          // past the viewport.
-          'flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-6 text-[12px] text-muted-foreground',
-        )}
-      >
-        <span>{props.text}</span>
-        {props.tag ? (
-          <span className="min-w-0 font-mono text-[11px] tracking-wider break-all text-muted-foreground/70 uppercase">
-            {props.tag}
-          </span>
-        ) : null}
-      </div>
-    </footer>
-  );
-}
-
 // ─── Text fields on the kernel's own surface ─────────────────────────────────
 
 interface Check {
@@ -402,9 +371,7 @@ type RegistryOptions = Parameters<typeof defineRegistry<typeof catalog>>[1];
  * `handlers` factory this destructure discards would ever read it, so the
  * entry is stated absent rather than filled with a no-op a reader would take
  * for the handler.
- *
- * Its `AppBar` reads the brand, so the page it renders in needs one:
- * `GenerativePage`'s `brand` prop, or a `BrandProvider` above the tree.
+
  */
 export const { registry: generativeRegistry } = defineRegistry(catalog, {
   components: {
@@ -414,14 +381,12 @@ export const { registry: generativeRegistry } = defineRegistry(catalog, {
     ...withDeclaredProps(catalog.data.components as Record<string, { props?: unknown }>, {
       Input: (ctx: Parameters<typeof BrandInput>[0]) => <BrandInput {...ctx} />,
       Textarea: (ctx: Parameters<typeof BrandTextarea>[0]) => <BrandTextarea {...ctx} />,
-      AppBar: (ctx: Parameters<typeof AppBar>[0]) => <AppBar {...ctx} />,
       Hero: (ctx: Parameters<typeof Hero>[0]) => <Hero {...ctx} />,
       Workspace: (ctx: Parameters<typeof Workspace>[0]) => <Workspace {...ctx} />,
       Section: (ctx: Parameters<typeof Section>[0]) => <Section {...ctx} />,
       Rail: (ctx: Parameters<typeof Rail>[0]) => <Rail {...ctx} />,
       SummaryRow: (ctx: Parameters<typeof SummaryRow>[0]) => <SummaryRow {...ctx} />,
       Cta: (ctx: Parameters<typeof Cta>[0]) => <Cta {...ctx} />,
-      Footer: (ctx: Parameters<typeof Footer>[0]) => <Footer {...ctx} />,
     }),
     ...frameRenderers,
   },

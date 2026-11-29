@@ -82,12 +82,24 @@ export interface SpecVerdict {
 
 /**
  * The components whose `path` the layer resolves as written - the two escape
- * hatches, and the `Picture`, which shows a file the kind check will not read
- * into a prop - so it is never an expression. The fit check resolves each
+ * hatches, the `Picture`, which shows a file the kind check will not read
+ * into a prop, and the blocks that read the method's meaning off the
+ * descriptor at that path - so it is never an expression. The fit check resolves each
  * through the repeat above it; an expression there resolved at render time to
  * whatever it held, past this check.
  */
-const LITERAL_PATHS = new Set(['MthdsField', 'MthdsResult', 'Picture']);
+const LITERAL_PATHS = new Set([
+  'MthdsField',
+  'MthdsResult',
+  'Picture',
+  'DataTable',
+  'Amount',
+  'Meter',
+  'ToneBadge',
+  'ExampleChips',
+  'ReferencePicker',
+  'VerdictHeader',
+]);
 
 /** The action a generative page hands to the host's `onRun`: the one that starts a billed run. */
 const RUN_ACTION = 'run';

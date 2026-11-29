@@ -1,8 +1,33 @@
+import type { RunField } from '../../core';
 import type { Spec } from '@json-render/core';
 import { createStateStore } from '@json-render/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { GenerativePage } from '../page';
+
+/** A result whose one member is a list of rows, every column a text, so the column's format decides. */
+const TABLE_RESULT: RunField = {
+  kind: 'object',
+  name: 'result',
+  required: true,
+  fields: [
+    {
+      kind: 'list',
+      name: 'rows',
+      required: true,
+      item: {
+        kind: 'object',
+        name: 'row',
+        required: true,
+        fields: ['when', 'year', 'units', 'raw'].map((name): RunField => ({
+          kind: 'text',
+          name,
+          required: false,
+        })),
+      },
+    },
+  ],
+};
 
 const one = (type: string, props: Record<string, unknown>): Spec => ({
   root: 'only',
@@ -111,14 +136,14 @@ describe("a result page's components read result text as data", () => {
     const { container } = render(
       <GenerativePage
         spec={one('DataTable', {
-          rows: { $state: '/result/rows' },
+          path: '/result/rows',
           columns: [{ path: 'when', label: 'When', format: 'date' }],
           caption: null,
         })}
         store={createStateStore({
           result: { rows: [{ when: '2025-03-09 00:30' }, { when: '2025-03-09T23:30:00-08:00' }] },
         })}
-        scope={{}}
+        scope={{ result: TABLE_RESULT }}
       />,
     );
     const cells = [...container.querySelectorAll('td')].map((td) => td.textContent);
@@ -129,14 +154,14 @@ describe("a result page's components read result text as data", () => {
     const { container } = render(
       <GenerativePage
         spec={one('DataTable', {
-          rows: { $state: '/result/rows' },
+          path: '/result/rows',
           columns: [{ path: 'when', label: 'When', format: 'date' }],
           caption: null,
         })}
         store={createStateStore({
           result: { rows: [{ when: { date: '2025-03-09', time: '23:30' } }] },
         })}
-        scope={{}}
+        scope={{ result: TABLE_RESULT }}
       />,
     );
     expect([...container.querySelectorAll('td')].map((td) => td.textContent)).toEqual([
@@ -242,7 +267,7 @@ describe("a result page's components write numbers and days one way", () => {
     const { container } = render(
       <GenerativePage
         spec={one('DataTable', {
-          rows: { $state: '/result/rows' },
+          path: '/result/rows',
           columns: [
             { path: 'year', label: 'Year', format: 'text' },
             { path: 'units', label: 'Units', format: 'number' },
@@ -260,7 +285,7 @@ describe("a result page's components write numbers and days one way", () => {
             ],
           },
         })}
-        scope={{}}
+        scope={{ result: TABLE_RESULT }}
       />,
     );
     expect([...container.querySelectorAll('td')].map((td) => td.textContent)).toEqual([

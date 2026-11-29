@@ -94,12 +94,7 @@ export function LayoutPage({ brand, fields, fixture, idPrefix }: LayoutPageProps
 
   return (
     <div className={brand.scope ?? undefined}>
-      <GenerativePage
-        spec={fixture.spec}
-        store={store}
-        scope={{ inputs: fields, idPrefix, env }}
-        brand={brand.manifest}
-      />
+      <GenerativePage spec={fixture.spec} store={store} scope={{ inputs: fields, idPrefix, env }} />
       <details className={RECEIPT}>
         <summary className="cursor-pointer">
           {readiness.ready}/{readiness.total} ready
@@ -249,6 +244,6 @@ export function layoutStory(fixture: SpecFixture, brand: BrandFixture) {
   const name =
     brand.key === 'stock'
       ? fixtureLabel(fixture)
-      : `${brand.manifest.name} tokens · layout ${fixtureLabel(fixture)}`;
+      : `${brand.name} tokens · layout ${fixtureLabel(fixture)}`;
   return { name, args: { layout: fixtureId(fixture), brand: brand.key } };
 }
