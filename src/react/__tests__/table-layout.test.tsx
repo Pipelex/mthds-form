@@ -241,10 +241,12 @@ describe('tableLayout="stack"', () => {
     // The cell holding them wraps a chip anywhere and draws the chip's floor,
     // capped at the share less the chip's padding and border.
     const holder = container.querySelector('[data-chips]')!.closest('td')!.lastElementChild!;
-    expect(holder.className).toContain('[&_[data-chips]>*]:wrap-anywhere');
-    expect(holder.className).toContain('[&_[data-chips]>*]:after:content-[attr(data-fit)]');
+    expect(holder.className).toContain('[&_[data-chips]>[data-fit]]:wrap-anywhere');
     expect(holder.className).toContain(
-      '[&_[data-chips]>*]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1rem_-_2px))]',
+      '[&_[data-chips]>[data-fit]]:after:content-[attr(data-fit)]',
+    );
+    expect(holder.className).toContain(
+      '[&_[data-chips]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1rem_-_2px))]',
     );
   });
 

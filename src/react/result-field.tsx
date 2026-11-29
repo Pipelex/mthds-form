@@ -2338,14 +2338,20 @@ const STACKED: Record<'phone' | 'narrow' | 'always', StackClasses> = {
  * longest word back into the column's minimum. The copy is capped at the
  * column's share (`--fit-share`) less the chip's padding and border (`1rem`
  * and `2px`), so a chip's border box never asks for more than the share, and a
- * word wider than that still breaks.
+ * word wider than that still breaks. It is laid out at the value's own 13px,
+ * not the chip's 12.5px, and in tabular digits, which are never narrower than
+ * a number's own, so the floor is never narrower than the word it holds.
+ *
+ * Only a chip that carries a copy (`[data-fit]`) wraps anywhere: a date or a
+ * yes or no has none, and keeps `break-word`, which holds `2026-11-28` whole.
+ * A toned choice is a badge whose label stays on one line, here as in a cell.
  *
  * Reached from the cell rather than set on the chip, because only the cell
  * knows it is one of a table that fits: a chip in a record's grid, or in a
  * table that scrolls, keeps its `break-word` and has no floor.
  */
 const CHIP_FLOOR =
-  '[&_[data-chips]>*]:wrap-anywhere [&_[data-chips]>*]:after:block [&_[data-chips]>*]:after:h-0 [&_[data-chips]>*]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1rem_-_2px))] [&_[data-chips]>*]:after:overflow-hidden [&_[data-chips]>*]:after:invisible [&_[data-chips]>*]:after:wrap-normal [&_[data-chips]>*]:after:whitespace-normal [&_[data-chips]>*]:after:content-[attr(data-fit)]';
+  '[&_[data-chips]>[data-fit]]:wrap-anywhere [&_[data-chips]>[data-fit]]:after:block [&_[data-chips]>[data-fit]]:after:h-0 [&_[data-chips]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1rem_-_2px))] [&_[data-chips]>[data-fit]]:after:overflow-hidden [&_[data-chips]>[data-fit]]:after:invisible [&_[data-chips]>[data-fit]]:after:wrap-normal [&_[data-chips]>[data-fit]]:after:whitespace-normal [&_[data-chips]>[data-fit]]:after:text-[13px] [&_[data-chips]>[data-fit]]:after:tabular-nums [&_[data-chips]>[data-fit]]:after:content-[attr(data-fit)]';
 
 /**
  * A cell under `tableLayout="stack"`, as a table or as a line of a block.
