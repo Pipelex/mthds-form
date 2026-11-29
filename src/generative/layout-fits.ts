@@ -3,7 +3,7 @@ import type { RunField, RunFieldKind } from '../core';
 import { hasOwnProp } from '../core/own-property';
 import { isFilled } from '../core/readiness';
 import { catalog } from './catalog';
-import { condBranches, expressionForm, isExpression } from './expressions';
+import { condBranches, expressionForm, interpolatedPaths, isExpression } from './expressions';
 import { meaningDelegations, meaningProblems } from './meaning-checks';
 import { shareAmount } from './share-amount';
 import { checksFailedLine, malformedLine, specMalformation } from './spec-shape';
@@ -146,30 +146,6 @@ function itemPathResolver(
     const under = field.startsWith('/') ? field.slice(1) : field;
     return under === '' ? base : `${base}/${under}`;
   };
-}
-
-/**
- * The paths a template interpolates, resolved the way json-render resolves
- * them: `${/result/amount}` is absolute and read as written; a bare
- * `${amount}` is read off the item of the nearest repeat above the element,
- * and outside any repeat off the root of the state, as `/amount`. Inside a
- * repeat the runtime falls back to the root when the item has no such member,
- * but a layout that writes `${name}` in a repeat means the item's `name`, so
- * it is read as one here and a member the item has lost is stale rather than
- * quietly a root path. The pattern is json-render's own - one or more
- * characters - so an empty `${}` is the literal text it renders as, not an
- * interpolation of nothing.
- */
-function interpolatedPaths(
-  template: string,
-  itemPath: (field: string) => string | undefined,
-): string[] {
-  return [...template.matchAll(/\$\{([^}]+)\}/g)].flatMap((match) => {
-    const raw = match[1];
-    if (raw === undefined) return [];
-    if (raw.startsWith('/')) return [raw];
-    return [itemPath(raw) ?? `/${raw}`];
-  });
 }
 
 function mentionedPaths(spec: Spec, parents: Map<string, string>): Mentioned {

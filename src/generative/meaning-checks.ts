@@ -2,6 +2,8 @@ import type { Spec } from '@json-render/core';
 import type { RunField } from '../core';
 import { effectiveRole, formHasRoles } from '../core/field-roles';
 import { hasTones, memberWithPart } from '../core/hints';
+import { mustBeFilled } from '../core/readiness';
+import { expressionForm, interpolatedPaths } from './expressions';
 import {
   INPUTS_ROOT,
   RESULT_ROOT,
@@ -27,12 +29,13 @@ import {
  * Then what the meaning implies of the page as a whole. A form that states
  * roles has a subject: no setting or reference comes before the first
  * subject in reading order, no subject is folded away in a `SettingsFold`,
- * and no setting or reference the run waits for (required, with no default)
+ * and no setting or reference the run waits for (one that must be filled, with no default)
  * is folded where the person would not see it is missing. A result record
  * that states a verdict shows it, with nothing before it but its title and
- * summary. A choice whose options carry tones is never shown through a
- * `Badge`, which would guess the colour, and on a result page a number the
- * method gives a unit is never read into a component that writes it without.
+ * summary, and only that verdict heads the page in a `VerdictHeader`. A
+ * choice whose options carry tones is never written out as text by a
+ * component that would write its code and guess its colour, and on a result
+ * page a number the method gives a unit is never written out without it.
  */
 
 /** The meaning blocks, by the kind of path each reads. */
@@ -46,13 +49,28 @@ const PATH_BLOCKS = new Set([
   'VerdictHeader',
 ]);
 
-/** The components that read a value into a prop and write it as text, by the prop. */
-const UNITLESS_VALUE_PROPS: Readonly<Record<string, string>> = {
-  Metric: 'value',
-  Fact: 'value',
-  Detail: 'value',
-  SummaryRow: 'value',
-};
+/**
+ * The components whose props read a value without writing it out as text: a
+ * control binds it, a bar or a progress draws its share, a date writes it as
+ * a date, an avatar its initials. Every other component that reads a value
+ * into a prop - a `Text`, a `Heading`, a `Badge`, a `Fact`, a header's
+ * title - writes it as the bare value, with no unit and no option's words.
+ */
+const NON_TEXT_READERS = new Set([
+  'Input',
+  'Textarea',
+  'Select',
+  'Radio',
+  'Checkbox',
+  'Switch',
+  'NumberInput',
+  'Segmented',
+  'Progress',
+  'ProportionBar',
+  'DateText',
+  'Avatar',
+  'Swatches',
+]);
 
 /** Where a layout reads an input or result from an element: the hatches' and the meaning blocks' literal paths. */
 const LITERAL_READERS = new Set(['MthdsField', 'MthdsResult', 'Picture', ...PATH_BLOCKS]);
@@ -82,18 +100,33 @@ function literalPath(context: Context, key: string): string | undefined {
     : undefined;
 }
 
-/** The path a `{ "$state" }` or `{ "$item" }` prop reads, resolved, or nothing for any other value. */
-function readPath(context: Context, key: string, value: unknown): string | undefined {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
-  const record = value as Record<string, unknown>;
-  if (typeof record.$state === 'string') return record.$state;
-  if (typeof record.$item === 'string') {
+/** The absolute path an item-relative field of one element resolves to, or nothing outside any repeat. */
+function itemPathOf(context: Context, key: string): (field: string) => string | undefined {
+  return (field) => {
     const base = repeatBasePathOf(context.spec, key, context.parents);
     if (base === undefined) return undefined;
-    const under = record.$item.startsWith('/') ? record.$item.slice(1) : record.$item;
+    const under = field.startsWith('/') ? field.slice(1) : field;
     return under === '' ? base : `${base}/${under}`;
+  };
+}
+
+/**
+ * The paths one expression reads, resolved: a `{ "$state" }`, a
+ * `{ "$item" }`, and each interpolation of a `{ "$template" }`. Nothing for
+ * any other value.
+ */
+function readPaths(context: Context, key: string, value: unknown): string[] {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return [];
+  const record = value as Record<string, unknown>;
+  if (typeof record.$state === 'string') return [record.$state];
+  if (typeof record.$item === 'string') {
+    const path = itemPathOf(context, key)(record.$item);
+    return path === undefined ? [] : [path];
   }
-  return undefined;
+  if (typeof record.$template === 'string') {
+    return interpolatedPaths(record.$template, itemPathOf(context, key));
+  }
+  return [];
 }
 
 /** Whether an `MthdsField` hands `path`, or a structure above it, to the kernel, which draws its examples itself. */
@@ -138,10 +171,23 @@ function blockProblem(context: Context, key: string, type: string): string | und
       return field.kind === 'enum'
         ? undefined
         : `${key}: ToneBadge reads ${path}, which holds a ${field.kind}, not a choice`;
-    case 'VerdictHeader':
+    case 'VerdictHeader': {
+      // The verdict is the method's to state: a header that drew some other
+      // member large and toned would invent one the plain page never shows.
+      const result = context.result;
+      const stated =
+        result?.kind === 'object' ? memberWithPart(result.fields, 'verdict') : undefined;
+      if (!stated) {
+        return `${key}: VerdictHeader reads ${path}, and the result states no verdict; head the page with ResultHeader`;
+      }
+      const verdictPath = `${RESULT_ROOT}/${stated.name}`;
+      if (path !== verdictPath) {
+        return `${key}: VerdictHeader reads ${path}, which is not the verdict the result states, ${verdictPath}; head the page with ResultHeader`;
+      }
       return field.kind === 'enum' || field.kind === 'boolean' || field.kind === 'number'
         ? undefined
         : `${key}: VerdictHeader reads ${path}, which holds a ${field.kind}; a verdict is a choice, a yes or no, or a number`;
+    }
     case 'ExampleChips':
       if (!segmentsUnder(INPUTS_ROOT, path)) {
         return `${key}: ExampleChips reads ${path}, which is not an input`;
@@ -222,8 +268,11 @@ function pathsOf(context: Context, key: string): string[] {
     if (typeof value !== 'object' || value === null) return;
     const record = value as Record<string, unknown>;
     if (typeof record.$bindState === 'string') found.push(record.$bindState);
-    const read = readPath(context, key, value);
-    if (read) found.push(read);
+    if (typeof record.$bindItem === 'string') {
+      const bound = itemPathOf(context, key)(record.$bindItem);
+      if (bound !== undefined) found.push(bound);
+    }
+    found.push(...readPaths(context, key, value));
     for (const inner of Object.values(record)) walk(inner);
   };
   if (!LITERAL_READERS.has(element.type)) walk(element.props);
@@ -252,7 +301,9 @@ function roleProblems(context: Context): string[] {
     return input ? { input, role: effectiveRole(input, true) } : undefined;
   };
   const problems: string[] = [];
-  let subjectSeen = false;
+  // Roles that name no subject leave a setting nothing to come after.
+  const hasSubject = inputs.some((input) => effectiveRole(input, true) === 'subject');
+  let subjectSeen = !hasSubject;
   const early = new Set<string>();
   for (const key of readingOrder(context.spec)) {
     const folded = insideFold(context, key);
@@ -280,7 +331,8 @@ function roleProblems(context: Context): string[] {
       if (
         folded &&
         (role === 'setting' || role === 'reference') &&
-        input.required &&
+        // The kernel's own rule for what it never folds away.
+        mustBeFilled(input) &&
         input.defaultValue === undefined
       ) {
         problems.push(
@@ -326,27 +378,56 @@ function verdictProblems(context: Context): string[] {
   return [];
 }
 
-/** A toned choice through a Badge, and a number in its unit through a component that writes it without. */
+/**
+ * The paths an element's props write out as text: every read but those under
+ * a binding, which a control holds rather than writes, and a `$cond`'s
+ * condition, which decides between its branches and is never shown.
+ */
+function displayedReads(context: Context, key: string): string[] {
+  const found = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      value.forEach(walk);
+      return;
+    }
+    if (typeof value !== 'object' || value === null) return;
+    const form = expressionForm(value);
+    if (form === '$bindState' || form === '$bindItem') return;
+    const record = value as Record<string, unknown>;
+    if (form === '$cond') {
+      walk(record.$then);
+      walk(record.$else);
+      return;
+    }
+    for (const path of readPaths(context, key, value)) found.add(path);
+    if (form === undefined) for (const inner of Object.values(record)) walk(inner);
+  };
+  walk(context.spec.elements[key]?.props);
+  return [...found];
+}
+
+/**
+ * A toned choice, or on a result page a number the method gives a unit, read
+ * into any component that writes it out as the bare value: the meaning blocks
+ * draw it as the method states it, and the plain page does, so a designed one
+ * that wrote the code or the unitless figure would read worse than either.
+ */
 function readProblems(context: Context): string[] {
   const problems: string[] = [];
   for (const [key, element] of Object.entries(context.spec.elements)) {
-    const props = (element.props ?? {}) as Record<string, unknown>;
-    if (element.type === 'Badge') {
-      for (const value of Object.values(props)) {
-        const path = readPath(context, key, value);
-        const field = path ? fieldOf(context, path) : undefined;
-        if (field?.kind === 'enum' && hasTones(field)) {
-          problems.push(
-            `${key}: Badge reads ${path}, a choice whose options carry tones; show it with ToneBadge, which draws the method's tone and words`,
-          );
-        }
-      }
-    }
-    const prop = UNITLESS_VALUE_PROPS[element.type];
-    if (prop !== undefined && context.result) {
-      const path = readPath(context, key, props[prop]);
-      const field = path && segmentsUnder(RESULT_ROOT, path) ? fieldOf(context, path) : undefined;
-      if (field?.kind === 'number' && field.unit) {
+    if (NON_TEXT_READERS.has(element.type)) continue;
+    for (const path of displayedReads(context, key)) {
+      const field = fieldOf(context, path);
+      if (field?.kind === 'enum' && hasTones(field)) {
+        problems.push(
+          `${key}: ${element.type} reads ${path}, a choice whose options carry tones; show it with ToneBadge, which draws the method's tone and words`,
+        );
+      } else if (
+        field?.kind === 'number' &&
+        field.unit &&
+        context.result &&
+        segmentsUnder(RESULT_ROOT, path)
+      ) {
         problems.push(
           `${key}: ${element.type} reads ${path}, a number in ${field.unit}, and writes it without its unit; show it with Amount`,
         );

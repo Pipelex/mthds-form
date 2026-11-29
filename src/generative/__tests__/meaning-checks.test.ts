@@ -133,6 +133,50 @@ describe('settings are never the hero', () => {
     ]);
   });
 
+  it('asks nothing of the order when the roles the form states name no subject', () => {
+    // A text defaults to context and a stated setting is a setting: no input
+    // is the subject, so there is nothing for a setting to come before.
+    const tone: RunField = {
+      kind: 'enum',
+      name: 'tone',
+      required: true,
+      options: ['formal', 'casual'],
+      hints: { role: 'setting' },
+    } as RunField;
+    const spec = page({ ...field('t', '/inputs/tone'), ...field('q', '/inputs/question') }, [
+      't',
+      'q',
+    ]);
+    expect(layoutProblems({ inputs: [question, tone] }, spec)).toEqual([]);
+  });
+
+  it('folds by the rule the kernel folds by: what must be filled, not what is required', () => {
+    const fold = (path: string) =>
+      page(
+        {
+          ...field('c', '/inputs/contract'),
+          ...field('q', '/inputs/question'),
+          fold: { type: 'SettingsFold', props: { title: null, lede: null }, children: ['x'] },
+          ...field('x', path),
+        },
+        ['c', 'q', 'fold'],
+      );
+    // Optional, yet the run waits for it: never folded where its absence is unseen.
+    const gated: RunField = { ...deadline, name: 'gated_days', required: false, gating: true };
+    expect(layoutProblems({ inputs: [...inputs, gated] }, fold('/inputs/gated_days'))).toEqual([
+      'x: folds away the setting gated_days, which the run waits for and which has no default; place it where the person sees it is missing',
+    ]);
+    // A required list the run does not wait for folds, as the kernel folds it.
+    const policies: RunField = {
+      kind: 'list',
+      name: 'policies',
+      required: true,
+      item: { kind: 'text', name: 'policy', required: true },
+      hints: { role: 'reference' },
+    } as RunField;
+    expect(layoutProblems({ inputs: [...inputs, policies] }, fold('/inputs/policies'))).toEqual([]);
+  });
+
   it('asks nothing of the order when the form states no role', () => {
     const plain = inputs.map(({ hints: _hints, ...rest }) => rest as RunField);
     const spec = page(
@@ -300,6 +344,49 @@ describe('the verdict first', () => {
     ]);
   });
 
+  it('sees a member a template writes before the verdict as read before it', () => {
+    const spec = page(
+      {
+        h: {
+          type: 'ResultHeader',
+          props: { title: 'Review', subtitle: { $template: 'Exposure ${/result/exposure}' } },
+          children: [],
+        },
+        ...field('v', '/result/verdict', 'ToneBadge'),
+      },
+      ['h', 'v'],
+    );
+    expect(layoutProblems({ result: review }, spec)).toContain(
+      'h: reads /result/exposure before the verdict verdict; a result that states a verdict shows it first, after only its title and summary',
+    );
+  });
+
+  it('heads a result with a VerdictHeader only on the verdict the record states', () => {
+    const header = (path: string) =>
+      page(
+        {
+          head: {
+            type: 'VerdictHeader',
+            props: { path, title: 'Review', eyebrow: null, subtitle: null },
+            children: [],
+          },
+        },
+        ['head'],
+      );
+    expect(layoutProblems({ result: review }, header('/result/confidence'))).toContain(
+      'head: VerdictHeader reads /result/confidence, which is not the verdict the result states, /result/verdict; head the page with ResultHeader',
+    );
+    const unstated: RunField = {
+      ...review,
+      fields: review.fields.map((member) =>
+        member.name === 'verdict' ? ({ ...member, hints: undefined } as RunField) : member,
+      ),
+    } as RunField;
+    expect(layoutProblems({ result: unstated }, header('/result/verdict'))).toContain(
+      'head: VerdictHeader reads /result/verdict, and the result states no verdict; head the page with ResultHeader',
+    );
+  });
+
   it('lets the whole record through to the kernel, which draws the verdict first itself', () => {
     const spec = page({ ...field('r', '/result', 'MthdsResult') }, ['r']);
     expect(layoutProblems({ result: review }, spec)).toEqual([]);
@@ -353,6 +440,55 @@ describe('the result blocks', () => {
     expect(layoutProblems({ result: review }, spec)).toEqual([
       'm: Metric reads /result/exposure, a number in EUR, and writes it without its unit; show it with Amount',
     ]);
+  });
+
+  it('refuses a toned choice or a number in its unit written as plain text, through any component', () => {
+    const spec = verdictFirst(
+      {
+        t: { type: 'Text', props: { text: { $state: '/result/exposure' } }, children: [] },
+        f: {
+          type: 'Fact',
+          props: { label: 'Exposure', value: { $template: '${/result/exposure} at stake' } },
+          children: [],
+        },
+        h: { type: 'Heading', props: { text: { $state: '/result/verdict' } }, children: [] },
+      },
+      ['t', 'f', 'h'],
+    );
+    expect(layoutProblems({ result: review }, spec)).toEqual([
+      't: Text reads /result/exposure, a number in EUR, and writes it without its unit; show it with Amount',
+      'f: Fact reads /result/exposure, a number in EUR, and writes it without its unit; show it with Amount',
+      "h: Heading reads /result/verdict, a choice whose options carry tones; show it with ToneBadge, which draws the method's tone and words",
+    ]);
+  });
+
+  it('leaves a value read only to decide, or drawn as a share, to its component', () => {
+    const spec = verdictFirst(
+      {
+        t: {
+          type: 'Text',
+          props: {
+            text: {
+              $cond: { $state: '/result/verdict', eq: 'sign' },
+              $then: 'Ready to sign',
+              $else: 'Not yet',
+            },
+          },
+          children: [],
+        },
+        p: {
+          type: 'Progress',
+          props: { value: { $state: '/result/exposure' }, max: 20000, label: null },
+          children: [],
+        },
+      },
+      ['t', 'p'],
+    );
+    expect(
+      layoutProblems({ result: review }, spec).filter((problem) =>
+        /without its unit|carry tones/.test(problem),
+      ),
+    ).toEqual([]);
   });
 
   it('refuses a meaning block whose path is written as an expression', () => {
