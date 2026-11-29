@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.44.1] - 2026-11-29
+
+### Fixed
+
+- **A fitted table whose column holds chips fits its box again**: under `tableLayout="stack"`, a text, number or untoned choice chip in a table's cell wraps anywhere above a floor of its longest word, capped at its column's share of the box less the chip's own padding and border, as a text cell's value does, where since `v0.44.0` a chip's longest word was its column's floor however long it was, so a table of a name, a record and a list of plain text whose rows open, in a 309px box, was about ten pixels wider than the box and scrolled sideways. A word that fits its chip, at its column's share, still stays whole.
+
 ## [v0.44.0] - 2026-11-28
 
 ### Added

@@ -211,6 +211,63 @@ describe('tableLayout="stack"', () => {
     }
   });
 
+  it('floors each chip at its longest word, up to its column’s share less its own chrome', () => {
+    // A heading, a page and the points it makes, as chips: the rows open,
+    // since a point is unbounded text.
+    const fields: RunField[] = [
+      text('heading'),
+      number('page'),
+      {
+        kind: 'list',
+        name: 'points',
+        conceptRef: 'native.Text',
+        required: true,
+        item: text('point'),
+      },
+    ];
+    const { container } = render(
+      <StuffViewer
+        field={list(record(fields))}
+        value={[{ heading: 'Colour', page: 11, points: ['Colour is wavelength', 'Receptors'] }]}
+        tableLayout="stack"
+      />,
+    );
+    const chips = [...container.querySelectorAll('[data-chips] > *')];
+    // Each chip carries its own text for its floor to lay out.
+    expect(chips.map((chip) => chip.getAttribute('data-fit'))).toEqual([
+      'Colour is wavelength',
+      'Receptors',
+    ]);
+    // The cell holding them wraps a chip anywhere and draws the chip's floor,
+    // capped at the share less the chip's padding and border.
+    const holder = container.querySelector('[data-chips]')!.closest('td')!.lastElementChild!;
+    expect(holder.className).toContain('[&_[data-chips]>[data-fit]]:wrap-anywhere');
+    expect(holder.className).toContain(
+      '[&_[data-chips]>[data-fit]]:after:content-[attr(data-fit)]',
+    );
+    expect(holder.className).toContain(
+      '[&_[data-chips]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1rem_-_2px))]',
+    );
+  });
+
+  it('gives a chip no word floor outside a table that fits its box', () => {
+    const fields: RunField[] = [
+      text('heading'),
+      {
+        kind: 'list',
+        name: 'points',
+        conceptRef: 'native.Text',
+        required: true,
+        item: text('point'),
+      },
+    ];
+    const { container } = render(
+      <StuffViewer field={list(record(fields))} value={[{ heading: 'Colour', points: ['Hue'] }]} />,
+    );
+    expect(container.querySelector('[data-chips]')).not.toBeNull();
+    expect(container.querySelector('[data-fit]')).toBeNull();
+  });
+
   it('gives a table inside an open row none of the outer chevron', async () => {
     // An order's lines are a list of records, which no cell holds, so the
     // orders open; the lines are a name and a number, so they do not.

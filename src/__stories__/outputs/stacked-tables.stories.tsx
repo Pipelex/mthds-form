@@ -123,7 +123,12 @@ interface RenderedWord {
   text: string;
   width: number;
   whole: boolean;
+  /** Whether it sits in a chip, whose padding and border take `CHIP_CHROME` of its column. */
+  inChip: boolean;
 }
+
+/** What a chip's horizontal padding (`0.5rem` a side) and its 1px border take of its column. */
+const CHIP_CHROME = 18;
 
 /**
  * The words of one cell as the browser laid them out. A word ends at a space, a
@@ -147,6 +152,7 @@ function wordsIn(cell: Element): RenderedWord[] {
         text: match[0],
         width: boxes.reduce((sum, box) => sum + box.width, 0),
         whole: new Set(boxes.map((box) => Math.round(box.top))).size <= 1,
+        inChip: parent.closest('[data-chips]') !== null,
       });
     }
   }
@@ -174,8 +180,9 @@ function shareBesideName(table: HTMLTableElement, columns: number): number {
 
 /**
  * The words promise: beside the name, no word that fits its column's share is
- * broken across two lines. The name column keeps its own floor and its own
- * rule, so it is not read here.
+ * broken across two lines, a word in a chip counting the chip's own padding
+ * and border against that share. The name column keeps its own floor and its
+ * own rule, so it is not read here.
  */
 async function expectWordsWholeBesideName(table: HTMLTableElement, columns: number) {
   const share = shareBesideName(table, columns);
@@ -183,7 +190,7 @@ async function expectWordsWholeBesideName(table: HTMLTableElement, columns: numb
   for (let index = 1; index < columns; index++) {
     for (const cell of columnCells(table, index)) {
       for (const word of wordsIn(cell)) {
-        if (!word.whole && word.width <= share) {
+        if (!word.whole && word.width + (word.inChip ? CHIP_CHROME : 0) <= share) {
           broken.push(`${word.text} (${word.width.toFixed(1)}px of ${share.toFixed(1)}px)`);
         }
       }
@@ -615,6 +622,55 @@ export const FileCellPhone: Story = {
     for (const table of tablesIn(canvasElement)) {
       await expectTable(table, 2);
       await expect(table.querySelectorAll('tbody img')).toHaveLength(REPORT.figures.length);
+    }
+  },
+};
+
+/**
+ * The outer width at which an open chapter row draws its sections table in a
+ * box whose inside is `HOST_PANEL_ON_PHONE` wide: the open row's cell starts
+ * after the outer chevron column (`2rem` above `sm`), pads its record by
+ * `0.875rem` a side, and each of the two tables' boxes has a 1px border.
+ */
+const SECTIONS_IN_HOST_PANEL = HOST_PANEL_ON_PHONE + 32 + 2 * 14 + 2 * 2;
+
+/**
+ * **Chips beside a name, in a 309px box.** A book's chapters, opened: each
+ * chapter's sections are a table of three columns, the heading, the page it
+ * starts on and the points it makes, whose rows open since a point is
+ * unbounded text, so a chevron column stands beside them. The points are
+ * chips, and a chip's words used to be the column's floor however long they
+ * were: "wavelength", "receptors" and "Combinations" held whole pushed the
+ * table about ten pixels past its box. A chip's words now keep their column no
+ * wider than its share, as a text cell's do, and break only where they are
+ * wider than it.
+ */
+export const ChipsBesideANameNested: Story = {
+  name: 'Chips beside a name, nested in a 309px box → a table that fits',
+  args: {
+    ...lists,
+    pipeCode: 'chapters',
+    value: LIST_RUNS['lists.chapters'],
+    width: SECTIONS_IN_HOST_PANEL,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const toggle of canvas.getAllByRole('button', {
+      name: DEFAULT_FIELD_STRINGS.toggleRowDetails(1),
+    })) {
+      await userEvent.click(toggle);
+    }
+    await waitFor(() => expect(tablesIn(canvasElement)).toHaveLength(2 * BOTH_THEMES));
+    const sections = tablesIn(canvasElement).filter((table) => table.closest('td') !== null);
+    await expect(sections).toHaveLength(BOTH_THEMES);
+    for (const table of sections) {
+      const box = table.parentElement as HTMLElement;
+      await expect(box.clientWidth).toBe(HOST_PANEL_ON_PHONE);
+    }
+    await expectNothingScrollsSideways(canvasElement);
+    for (const table of sections) {
+      await expectTable(table, 3);
+      await expectWordsWholeBesideName(table, 3);
     }
   },
 };
