@@ -129,10 +129,10 @@ function readPaths(context: Context, key: string, value: unknown): string[] {
   return [];
 }
 
-/** Whether an `MthdsField` hands `path`, or a structure above it, to the kernel, which draws its examples itself. */
+/** Whether an `MthdsField`, or a `ReferencePicker` drawing one, hands `path` or a structure above it to the kernel, which draws its examples itself. */
 function delegatedTo(context: Context, path: string): boolean {
   return Object.entries(context.spec.elements).some(([key, element]) => {
-    if (element.type !== 'MthdsField') return false;
+    if (element.type !== 'MthdsField' && element.type !== 'ReferencePicker') return false;
     const at = literalPath(context, key);
     return at !== undefined && (path === at || path.startsWith(`${at}/`));
   });
@@ -191,6 +191,11 @@ function blockProblem(context: Context, key: string, type: string): string | und
     case 'ExampleChips':
       if (!segmentsUnder(INPUTS_ROOT, path)) {
         return `${key}: ExampleChips reads ${path}, which is not an input`;
+      }
+      // The kernel draws chips for a text and a number alone: a chip written
+      // into a choice, a yes or no or a list would hold what it cannot.
+      if (field.kind !== 'text' && field.kind !== 'prose' && field.kind !== 'number') {
+        return `${key}: ExampleChips reads ${path}, which holds ${field.kind === 'enum' ? 'a choice' : `a ${field.kind}`}; chips fill a text or a number`;
       }
       if (!field.examples || field.examples.length === 0) {
         return `${key}: ExampleChips reads ${path}, an input the method gives no examples`;
@@ -267,6 +272,12 @@ function pathsOf(context: Context, key: string): string[] {
     }
     if (typeof value !== 'object' || value === null) return;
     const record = value as Record<string, unknown>;
+    // A condition decides between the branches and is never shown or placed.
+    if (expressionForm(value) === '$cond') {
+      walk(record.$then);
+      walk(record.$else);
+      return;
+    }
     if (typeof record.$bindState === 'string') found.push(record.$bindState);
     if (typeof record.$bindItem === 'string') {
       const bound = itemPathOf(context, key)(record.$bindItem);
@@ -419,8 +430,12 @@ function readProblems(context: Context): string[] {
     for (const path of displayedReads(context, key)) {
       const field = fieldOf(context, path);
       if (field?.kind === 'enum' && hasTones(field)) {
+        // A composer has no ToneBadge: an input's choice is written in its
+        // option's words by the kernel's own control.
         problems.push(
-          `${key}: ${element.type} reads ${path}, a choice whose options carry tones; show it with ToneBadge, which draws the method's tone and words`,
+          segmentsUnder(INPUTS_ROOT, path)
+            ? `${key}: ${element.type} reads ${path}, a choice whose options carry tones, and writes its code; place it with MthdsField, which writes the option's words`
+            : `${key}: ${element.type} reads ${path}, a choice whose options carry tones; show it with ToneBadge, which draws the method's tone and words`,
         );
       } else if (
         field?.kind === 'number' &&

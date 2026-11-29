@@ -66,7 +66,9 @@ function place(
 /** The `/inputs` paths one element places: what its props bind, and a hatch's own path. */
 function inputPathsOf(type: unknown, props: Record<string, unknown>): string[] {
   const paths: string[] = [];
-  if (type === 'MthdsField' && typeof props.path === 'string') paths.push(props.path);
+  // A ReferencePicker places its input through the kernel's control, as a hatch does.
+  if ((type === 'MthdsField' || type === 'ReferencePicker') && typeof props.path === 'string')
+    paths.push(props.path);
   for (const value of Object.values(props)) {
     if (isRecord(value) && typeof value.$bindState === 'string') paths.push(value.$bindState);
   }

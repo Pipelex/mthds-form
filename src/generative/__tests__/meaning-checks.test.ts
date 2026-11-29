@@ -239,6 +239,33 @@ describe('the input blocks', () => {
       'x: ExampleChips reads /inputs/playbook, an input the method gives no examples',
     );
   });
+
+  it('holds ExampleChips to a text or a number no ReferencePicker already places', () => {
+    const mode: RunField = {
+      kind: 'enum',
+      name: 'mode',
+      required: true,
+      options: ['fast', 'slow'],
+      examples: ['fast'],
+    } as RunField;
+    const glossary: RunField = { ...playbook, name: 'glossary', examples: ['Q3 terms'] };
+    const spec = page(
+      {
+        ...field('c', '/inputs/contract'),
+        ...field('m', '/inputs/mode', 'ExampleChips'),
+        ...field('g', '/inputs/glossary', 'ReferencePicker'),
+        ...field('x', '/inputs/glossary', 'ExampleChips'),
+      },
+      ['c', 'm', 'g', 'x'],
+    );
+    const problems = layoutProblems({ inputs: [contract, mode, glossary] }, spec);
+    expect(problems).toContain(
+      'm: ExampleChips reads /inputs/mode, which holds a choice; chips fill a text or a number',
+    );
+    expect(problems).toContain(
+      'x: ExampleChips reads /inputs/glossary, which an MthdsField already places with its own examples',
+    );
+  });
 });
 
 // ─── The result side: a review with a verdict, an exposure and its lines ────
@@ -387,6 +414,25 @@ describe('the verdict first', () => {
     );
   });
 
+  it('reads a value a $cond only decides on as neither shown nor read first', () => {
+    const decides = (path: string) => ({
+      type: 'Text',
+      props: { text: { $cond: { $state: path, eq: 'x' }, $then: 'Flagged', $else: 'Clear' } },
+      children: [],
+    });
+    const before = verdictFirst({}, []);
+    const tested = page(
+      { d: decides('/result/exposure'), ...field('v', '/result/verdict', 'ToneBadge') },
+      ['d', 'v'],
+    );
+    expect(layoutProblems({ result: review }, before)).toEqual([]);
+    expect(layoutProblems({ result: review }, tested)).toEqual([]);
+    const onlyTested = page({ d: decides('/result/verdict') }, ['d']);
+    expect(layoutProblems({ result: review }, onlyTested)).toContain(
+      'the result states a verdict, verdict, and the layout never shows it',
+    );
+  });
+
   it('lets the whole record through to the kernel, which draws the verdict first itself', () => {
     const spec = page({ ...field('r', '/result', 'MthdsResult') }, ['r']);
     expect(layoutProblems({ result: review }, spec)).toEqual([]);
@@ -489,6 +535,29 @@ describe('the result blocks', () => {
         /without its unit|carry tones/.test(problem),
       ),
     ).toEqual([]);
+  });
+
+  it('advises a composer, which has no ToneBadge, to place a toned choice with its control', () => {
+    const priority: RunField = {
+      kind: 'enum',
+      name: 'priority',
+      required: true,
+      options: ['low', 'high'],
+      optionDetails: [
+        { value: 'low', tone: 'positive' },
+        { value: 'high', tone: 'negative' },
+      ],
+    } as RunField;
+    const spec = page(
+      {
+        h: { type: 'Heading', props: { text: { $state: '/inputs/priority' } }, children: [] },
+        ...field('f', '/inputs/priority'),
+      },
+      ['h', 'f'],
+    );
+    expect(layoutProblems({ inputs: [priority] }, spec)).toEqual([
+      "h: Heading reads /inputs/priority, a choice whose options carry tones, and writes its code; place it with MthdsField, which writes the option's words",
+    ]);
   });
 
   it('refuses a meaning block whose path is written as an expression', () => {
