@@ -144,6 +144,7 @@
       "code": "itinerary",
       "output": "Itinerary",
       "slots": [{ "name": "request", "concept": "TripRequest" }],
+      "prompt": "Plan this trip day by day, one entry for every day from the arrival to the departure, each with what to do in the morning, at midday, in the afternoon and in the evening. Estimate its cost by category, in euros, so that the lines add up to the estimated total, and state the currency.\n@request",
       "run": {
         "request": {
           "title": "A slow week in Lisbon",

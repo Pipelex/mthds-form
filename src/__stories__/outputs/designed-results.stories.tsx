@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import { ResultView } from '../result-view';
 import { CONTRACTS, OUTPUT_FORM } from '../_generated/meaning';
-import { MEANING_PAYLOADS } from '../meaning-payloads';
+import { PAYLOADS } from '../_generated/meaning.payloads';
 
 /**
  * What a method's meaning draws on a result page (MTHDS `9.2.0`): the verdict
@@ -13,10 +13,9 @@ import { MEANING_PAYLOADS } from '../meaning-payloads';
  *
  * Each descriptor is an output carrier of the `meaning` case
  * (`src/__stories__/_structures/meaning.mthds`), projected by the engine with
- * those facts stated. Each payload is a real run's: until that case's carriers
- * are run, the run of the carrier that answers the same note into the same
- * fields (`src/__stories__/meaning-payloads.ts`). Every story renders twice -
- * the `ThemePair` decorator shows both themes.
+ * those facts stated, and each payload is what running that carrier returned
+ * (`_generated/meaning.payloads.ts`, from `make fixtures-runs ONLY=meaning`).
+ * Every story renders twice - the `ThemePair` decorator shows both themes.
  */
 
 const meta = {
@@ -27,7 +26,7 @@ const meta = {
     outputForm: OUTPUT_FORM,
     domain: 'meaning',
     pipeCode: 'links_checked',
-    value: MEANING_PAYLOADS['meaning.links_checked'],
+    value: PAYLOADS['meaning.links_checked'],
     presentation: 'app',
     maxWidth: 720,
   },
@@ -38,11 +37,17 @@ type Story = StoryObj<typeof meta>;
 
 const BOTH_THEMES = 2;
 
+/** An amount as the English locale writes euros, so an assertion follows the payload a run returned. */
+const euros = (amount: number): string =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' }).format(amount);
+
 interface Link {
   status: string;
   response_ms: number;
 }
-const links = MEANING_PAYLOADS['meaning.links_checked'] as Link[];
+const links = PAYLOADS['meaning.links_checked'] as Link[];
+const itinerary = PAYLOADS['meaning.itinerary'] as { estimated_total: number };
+const invoice = PAYLOADS['meaning.invoice'] as { total: number };
 
 /**
  * A list of link checks, as cards: each its url as a title and its status as
@@ -83,13 +88,15 @@ export const TableInStudio: Story = {
 export const RecordAnatomy: Story = {
   args: {
     pipeCode: 'itinerary',
-    value: MEANING_PAYLOADS['meaning.itinerary'],
+    value: PAYLOADS['meaning.itinerary'],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvasElement.querySelectorAll('[data-record-title]').length).toBeGreaterThan(0);
     await expect(canvasElement.querySelectorAll('[data-metric-tiles]').length).toBeGreaterThan(0);
-    await expect(canvas.getAllByText('€2,800.00').length).toBeGreaterThanOrEqual(BOTH_THEMES);
+    await expect(
+      canvas.getAllByText(euros(itinerary.estimated_total)).length,
+    ).toBeGreaterThanOrEqual(BOTH_THEMES);
     await expect(canvasElement.querySelectorAll('[data-aggregate="sum"]')).toHaveLength(
       BOTH_THEMES,
     );
@@ -110,7 +117,7 @@ export const RecordAnatomy: Story = {
 export const VerdictAndMeter: Story = {
   args: {
     pipeCode: 'sentiment',
-    value: MEANING_PAYLOADS['meaning.sentiment'],
+    value: PAYLOADS['meaning.sentiment'],
   },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('[data-verdict-line]')).toHaveLength(BOTH_THEMES);
@@ -122,11 +129,13 @@ export const VerdictAndMeter: Story = {
 export const MoneyAndTotals: Story = {
   args: {
     pipeCode: 'invoice',
-    value: MEANING_PAYLOADS['meaning.invoice'],
+    value: PAYLOADS['meaning.invoice'],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText('€1,840.50').length).toBeGreaterThanOrEqual(BOTH_THEMES);
+    await expect(canvas.getAllByText(euros(invoice.total)).length).toBeGreaterThanOrEqual(
+      BOTH_THEMES,
+    );
     await expect(canvasElement.querySelectorAll('[data-aggregate="sum"]')).toHaveLength(
       BOTH_THEMES,
     );
@@ -137,7 +146,7 @@ export const MoneyAndTotals: Story = {
 export const MoneyInFrench: Story = {
   args: {
     pipeCode: 'invoice',
-    value: MEANING_PAYLOADS['meaning.invoice'],
+    value: PAYLOADS['meaning.invoice'],
     locale: 'fr',
   },
 };
