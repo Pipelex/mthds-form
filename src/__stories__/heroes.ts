@@ -165,6 +165,31 @@ export const HEROES: readonly Hero[] = [
     summary:
       'Draft an itinerary from a trip request, with a picture of a place that inspires the trip, if there is one.',
   },
+  // What a method states about the meaning of its result, in its two families:
+  // a verdict in its tone, with a figure against its bounds and a summary
+  // (`sentiment`), and amounts in their unit with a column's declared total
+  // (`invoice`, the same record as `results.nested_result`, with the meaning
+  // stated, so the two pages show what the facts change).
+  {
+    side: 'result',
+    source: 'structures',
+    caseName: 'meaning',
+    domain: 'meaning',
+    pipeCode: 'sentiment',
+    title: 'Sentiment',
+    summary:
+      'How positive a piece of writing is: the verdict, how sure the model is of it, and why.',
+  },
+  {
+    side: 'result',
+    source: 'structures',
+    caseName: 'meaning',
+    domain: 'meaning',
+    pipeCode: 'invoice',
+    title: 'Invoice with meaning',
+    summary:
+      'A commercial invoice, extracted from a note: its reference, date, total, whether it is paid, and its billable lines.',
+  },
   // The authored methods: each the main pipe of a cookbook example, no summary
   // of ours - the author's description is the brief's opening line.
   {

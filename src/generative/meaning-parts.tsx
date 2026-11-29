@@ -284,7 +284,7 @@ function Cell({
   }
   // A date reads as a day, whether written as text or as a native date's structure.
   if (field?.kind === 'date' || (field && isNativeDateNode(field))) {
-    return <>{formatColumnCell(raw, 'date')}</>;
+    return <>{formatColumnCell(raw, 'date', s)}</>;
   }
   if (
     field?.kind === 'enum' &&
@@ -293,7 +293,10 @@ function Cell({
   ) {
     return <ToneValue field={field} value={value} />;
   }
-  return <>{formatColumnCell(value, format)}</>;
+  // A yes or no, alone or in a list, reads in the kernel's words, in the
+  // form's language, as every other block writes one: the column formatter
+  // wrote English "no" until it was handed the form's.
+  return <>{formatColumnCell(value, format, s)}</>;
 }
 
 export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
