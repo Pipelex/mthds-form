@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **A `SummaryRow` or a `Metric` writes a yes or no as a word**: either over a yes or no wrote `false` or `true`, where a `Fact` and a `Detail` have written the kernel's own Yes or No, in the form's language, since `v0.45.1`; a designed whole page of an unpaid invoice showed "Paid false".
+
 ## [v0.45.1] - 2026-11-29
 
 ### Fixed

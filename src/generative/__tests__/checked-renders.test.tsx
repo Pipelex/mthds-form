@@ -303,12 +303,17 @@ describe('a structure where a value is shown', () => {
 
 /**
  * A yes or no a renderer writes out is a word, as the kernel writes one: a
- * `Fact` over an unpaid invoice's `paid` used to read "false".
+ * `Fact` over an unpaid invoice's `paid` used to read "false", and a
+ * `SummaryRow` and a `Metric` over it still did after the `Fact` was fixed,
+ * until a whole result page of the invoice drew one.
  */
 describe('a yes or no where a value is shown', () => {
   it.each([
     ['Fact', { label: 'Paid', value: { $state: '/ui/paid' }, detail: null }],
     ['Detail', { label: 'Paid', value: { $state: '/ui/paid' } }],
+    ['SummaryRow', { label: 'Paid', value: { $state: '/ui/paid' } }],
+    ['SummaryRow', { label: 'Invoice', value: 'INV-1', detail: { $state: '/ui/paid' } }],
+    ['Metric', { label: 'Paid', value: { $state: '/ui/paid' } }],
   ])('is the word in a %s', (type, props) => {
     const spec: Spec = { root: 'only', elements: { only: { type, props, children: [] } } };
     const shown = (paid: boolean) => {

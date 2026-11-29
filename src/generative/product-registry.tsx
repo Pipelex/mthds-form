@@ -13,9 +13,9 @@ import {
 import { fieldControlClass } from '../react/field-styles';
 import { cn } from '../react/utils';
 import { catalog } from './catalog';
-import { textOf, withDeclaredProps } from './declared-props';
+import { withDeclaredProps } from './declared-props';
 import { frameRenderers } from './frame-registry';
-import { generativeRenderers, useDescriptorScope } from './registry';
+import { generativeRenderers, useDescriptorScope, useValueText } from './registry';
 import { useResultSlot } from './result-slot';
 import { useControlId } from './ui/shadcn';
 
@@ -190,10 +190,9 @@ interface SummaryRowProps {
 function SummaryRow({ props }: BaseComponentProps<SummaryRowProps>) {
   // Each half as it writes out, so one that is a structure, which writes out
   // as nothing, leaves no separator dangling.
-  const text = [props.value, props.detail]
-    .map(textOf)
-    .filter((half) => half !== '')
-    .join(props.separator ?? ' ');
+  const value = useValueText(props.value);
+  const detail = useValueText(props.detail);
+  const text = [value, detail].filter((half) => half !== '').join(props.separator ?? ' ');
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-border/60 py-3 first:pt-0 last:border-b-0">
       <span className="shrink-0 text-[13px] text-muted-foreground">{props.label}</span>

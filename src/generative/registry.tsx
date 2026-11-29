@@ -459,6 +459,19 @@ export function formatColumnCell(value: unknown, format: string | null | undefin
   return formatCell(value);
 }
 
+/**
+ * What a value writes out as text: a yes or no in the kernel's own words, as
+ * the kernel's result view and a verdict write one, and anything else as
+ * `textOf` writes it. Every component that writes a value it is handed as
+ * text reads it through this: a `Fact` over an unpaid invoice's `paid` read
+ * "false", and a `SummaryRow` or a `Metric` over it still did.
+ */
+export function useValueText(value: unknown): string {
+  const s = useFieldStrings();
+  if (typeof value === 'boolean') return value ? s.yes : s.no;
+  return textOf(value);
+}
+
 type MetricFormat = (typeof METRIC_FORMATS)[number];
 
 interface MetricProps {
@@ -472,8 +485,9 @@ function Metric({ props }: BaseComponentProps<MetricProps>) {
   const value = props.value;
   // Anything but a number as it writes out, so a structure, which writes out
   // as nothing, shows the dash an absent value shows.
+  const written = useValueText(value);
   const text =
-    typeof value === 'number' ? formatNumber(value, props.format ?? 'plain') : textOf(value) || '—';
+    typeof value === 'number' ? formatNumber(value, props.format ?? 'plain') : written || '—';
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">

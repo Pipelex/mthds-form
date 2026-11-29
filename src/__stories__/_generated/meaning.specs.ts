@@ -21,9 +21,363 @@
 import type { SpecFixture } from '../../generative/fixture';
 
 /** Every pipe_ref a spec was captured for, in sorted order. */
-export const SPEC_PIPE_REFS = ['meaning.roles_folded'] as const;
+export const SPEC_PIPE_REFS = [
+  'meaning.invoice',
+  'meaning.roles_folded',
+  'meaning.sentiment',
+] as const;
 
 export const SPECS: SpecFixture[] = [
+  {
+    pipeRef: 'meaning.invoice',
+    producer: 'pipelex-method',
+    model: 'gpt-6.1-sol',
+    promptHash: '4fbdecc0fc6d',
+    date: '2026-11-29',
+    brief: 'data/briefs/meaning.invoice.md',
+    jsonl:
+      '{"op":"add","path":"/root","value":"invoice-page"}\n{"op":"add","path":"/elements/invoice-page","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg","align":"stretch"},"children":["invoice-header","invoice-summary","billable-lines"]}}\n{"op":"add","path":"/elements/invoice-header","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["page-title","invoice-reference"]}}\n{"op":"add","path":"/elements/page-title","value":{"type":"Heading","props":{"text":"Review the invoice","level":"h1"},"children":[]}}\n{"op":"add","path":"/elements/invoice-reference","value":{"type":"Heading","props":{"text":{"$state":"/result/reference"},"level":"h2"},"children":[]}}\n{"op":"add","path":"/elements/invoice-summary","value":{"type":"Split","props":{"ratio":"1:1","gap":"lg"},"children":["invoice-amount","invoice-facts"]}}\n{"op":"add","path":"/elements/invoice-amount","value":{"type":"Stack","props":{"direction":"vertical","gap":"md"},"children":["total-amount-due"]}}\n{"op":"add","path":"/elements/total-amount-due","value":{"type":"Amount","props":{"path":"/result/total","label":"Total amount due","size":"lg"},"children":[]}}\n{"op":"add","path":"/elements/invoice-facts","value":{"type":"Stack","props":{"direction":"vertical","gap":"md"},"children":["issued-on","paid-status"]}}\n{"op":"add","path":"/elements/issued-on","value":{"type":"MthdsResult","props":{"path":"/result/issued_on"},"children":[]}}\n{"op":"add","path":"/elements/paid-status","value":{"type":"SummaryRow","props":{"label":"Paid","value":{"$state":"/result/paid"}},"children":[]}}\n{"op":"add","path":"/elements/billable-lines","value":{"type":"Section","props":{"title":"Billable lines"},"children":["lines-table"]}}\n{"op":"add","path":"/elements/lines-table","value":{"type":"DataTable","props":{"path":"/result/lines","columns":[{"path":"label","label":"Item","format":"text"},{"path":"quantity","label":"Quantity","format":"number"},{"path":"unit_price","label":"Unit price"}]},"children":[]}}',
+    spec: {
+      root: 'invoice-page',
+      elements: {
+        'invoice-page': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'lg',
+            align: 'stretch',
+          },
+          children: ['invoice-header', 'invoice-summary', 'billable-lines'],
+        },
+        'invoice-header': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'sm',
+          },
+          children: ['page-title', 'invoice-reference'],
+        },
+        'page-title': {
+          type: 'Heading',
+          props: {
+            text: 'Review the invoice',
+            level: 'h1',
+          },
+          children: [],
+        },
+        'invoice-reference': {
+          type: 'Heading',
+          props: {
+            text: {
+              $state: '/result/reference',
+            },
+            level: 'h2',
+          },
+          children: [],
+        },
+        'invoice-summary': {
+          type: 'Split',
+          props: {
+            ratio: '1:1',
+            gap: 'lg',
+          },
+          children: ['invoice-amount', 'invoice-facts'],
+        },
+        'invoice-amount': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'md',
+          },
+          children: ['total-amount-due'],
+        },
+        'total-amount-due': {
+          type: 'Amount',
+          props: {
+            path: '/result/total',
+            label: 'Total amount due',
+            size: 'lg',
+          },
+          children: [],
+        },
+        'invoice-facts': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'md',
+          },
+          children: ['issued-on', 'paid-status'],
+        },
+        'issued-on': {
+          type: 'MthdsResult',
+          props: {
+            path: '/result/issued_on',
+          },
+          children: [],
+        },
+        'paid-status': {
+          type: 'SummaryRow',
+          props: {
+            label: 'Paid',
+            value: {
+              $state: '/result/paid',
+            },
+          },
+          children: [],
+        },
+        'billable-lines': {
+          type: 'Section',
+          props: {
+            title: 'Billable lines',
+          },
+          children: ['lines-table'],
+        },
+        'lines-table': {
+          type: 'DataTable',
+          props: {
+            path: '/result/lines',
+            columns: [
+              {
+                path: 'label',
+                label: 'Item',
+                format: 'text',
+              },
+              {
+                path: 'quantity',
+                label: 'Quantity',
+                format: 'number',
+              },
+              {
+                path: 'unit_price',
+                label: 'Unit price',
+              },
+            ],
+          },
+          children: [],
+        },
+      },
+    },
+    plan: {
+      purpose:
+        'Help the person checking an extracted invoice verify its reference, amount due, settlement status and billable lines at a glance.',
+      title: 'Review the invoice',
+      composition:
+        'Use one restrained, centered column with flat sections and no boxed cards. Open with the page title and invoice reference, then a two-column summary: the large total on the left, issue date and paid status on the right; stack these in that order on narrow screens. Place the full-width billable-lines table immediately below, with the quantity total in its column footer. Nothing is folded away, no payment status colour is inferred, and this read-only page has no run control.',
+      regions: [
+        {
+          title: null,
+          purpose: 'Name the job and identify the invoice before showing its figures.',
+          container: 'Stack',
+          elements: [
+            'Heading h1: static text "Review the invoice".',
+            'Heading h2: reads /result/reference with $state.',
+          ],
+        },
+        {
+          title: null,
+          purpose:
+            'Make the amount due the strongest figure, with the date and settlement fact alongside it.',
+          container: 'Split',
+          elements: [
+            'Split ratio 1:1: exactly two Stack children, the amount first and invoice facts second; stack on narrow screens.',
+            'First Stack — Amount: path /result/total, label "Total amount due", size lg; read the currency from the method.',
+            'Second Stack — MthdsResult: path /result/issued_on, label "Issued on".',
+            'Second Stack — SummaryRow: label "Paid", value reads /result/paid with $state; show the boolean without inferred status wording or tone.',
+          ],
+        },
+        {
+          title: 'Billable lines',
+          purpose:
+            'Show what was sold and let the reader check quantities and unit prices against the invoice total.',
+          container: 'Section',
+          elements: [
+            'Section: h2 title "Billable lines"; holds the DataTable.',
+            'DataTable: path /result/lines; columns in order: label → "Item" (text), quantity → "Quantity" (grouped integer), unit_price → "Unit price" (money in the method\'s EUR unit). Relative column paths are label, quantity and unit_price.',
+            'DataTable footer: show the method-declared total under quantity only; no total under label or unit_price and no calculated line-amount column.',
+          ],
+        },
+      ],
+      call_to_action: null,
+      defaults: null,
+      delegated: [
+        '/result/issued_on — render with MthdsResult because the brief delegates the date.',
+      ],
+    },
+  },
+  {
+    pipeRef: 'meaning.invoice',
+    producer: 'pipelex-method',
+    model: 'gpt-6.1-sol',
+    seed: 'M749OUpFKDHPRr5wg1mSOMJ59cfbxxKI',
+    frame: 'result',
+    shell: 'Workspace',
+    promptHash: '4fbdecc0fc6d',
+    date: '2026-11-29',
+    brief: 'data/briefs/meaning.invoice.result.md',
+    jsonl:
+      '{"op":"add","path":"/root","value":"invoice-page"}\n{"op":"add","path":"/elements/invoice-page","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["invoice-header-region","invoice-summary","billable-lines"]}}\n{"op":"add","path":"/elements/invoice-header-region","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["invoice-header"]}}\n{"op":"add","path":"/elements/invoice-header","value":{"type":"ResultHeader","props":{"eyebrow":"Invoice","title":{"$state":"/result/reference"}},"children":[]}}\n{"op":"add","path":"/elements/invoice-summary","value":{"type":"Split","props":{"ratio":"2:1","gap":"lg"},"children":["total-amount","invoice-facts"]}}\n{"op":"add","path":"/elements/total-amount","value":{"type":"Amount","props":{"path":"/result/total","label":"Total amount due","size":"lg"},"children":[]}}\n{"op":"add","path":"/elements/invoice-facts","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["issued-label","issued-date","paid-fact"]}}\n{"op":"add","path":"/elements/issued-label","value":{"type":"Text","props":{"text":"Issued","variant":"caption"},"children":[]}}\n{"op":"add","path":"/elements/issued-date","value":{"type":"DateText","props":{"value":{"$state":"/result/issued_on"},"style":"short","tone":"muted"},"children":[]}}\n{"op":"add","path":"/elements/paid-fact","value":{"type":"Fact","props":{"label":"Paid","value":{"$state":"/result/paid"}},"children":[]}}\n{"op":"add","path":"/elements/billable-lines","value":{"type":"Section","props":{"title":"Billable lines"},"children":["lines-table"]}}\n{"op":"add","path":"/elements/lines-table","value":{"type":"DataTable","props":{"path":"/result/lines","columns":[{"path":"label","label":"Item","format":"text"},{"path":"quantity","label":"Quantity","format":"number"},{"path":"unit_price","label":"Unit price","format":"number"}]},"children":[]}}',
+    spec: {
+      root: 'invoice-page',
+      elements: {
+        'invoice-page': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'lg',
+          },
+          children: ['invoice-header-region', 'invoice-summary', 'billable-lines'],
+        },
+        'invoice-header-region': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'sm',
+          },
+          children: ['invoice-header'],
+        },
+        'invoice-header': {
+          type: 'ResultHeader',
+          props: {
+            eyebrow: 'Invoice',
+            title: {
+              $state: '/result/reference',
+            },
+          },
+          children: [],
+        },
+        'invoice-summary': {
+          type: 'Split',
+          props: {
+            ratio: '2:1',
+            gap: 'lg',
+          },
+          children: ['total-amount', 'invoice-facts'],
+        },
+        'total-amount': {
+          type: 'Amount',
+          props: {
+            path: '/result/total',
+            label: 'Total amount due',
+            size: 'lg',
+          },
+          children: [],
+        },
+        'invoice-facts': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'sm',
+          },
+          children: ['issued-label', 'issued-date', 'paid-fact'],
+        },
+        'issued-label': {
+          type: 'Text',
+          props: {
+            text: 'Issued',
+            variant: 'caption',
+          },
+          children: [],
+        },
+        'issued-date': {
+          type: 'DateText',
+          props: {
+            value: {
+              $state: '/result/issued_on',
+            },
+            style: 'short',
+            tone: 'muted',
+          },
+          children: [],
+        },
+        'paid-fact': {
+          type: 'Fact',
+          props: {
+            label: 'Paid',
+            value: {
+              $state: '/result/paid',
+            },
+          },
+          children: [],
+        },
+        'billable-lines': {
+          type: 'Section',
+          props: {
+            title: 'Billable lines',
+          },
+          children: ['lines-table'],
+        },
+        'lines-table': {
+          type: 'DataTable',
+          props: {
+            path: '/result/lines',
+            columns: [
+              {
+                path: 'label',
+                label: 'Item',
+                format: 'text',
+              },
+              {
+                path: 'quantity',
+                label: 'Quantity',
+                format: 'number',
+              },
+              {
+                path: 'unit_price',
+                label: 'Unit price',
+                format: 'number',
+              },
+            ],
+          },
+          children: [],
+        },
+      },
+    },
+    plan: {
+      purpose:
+        'Help the person checking an extracted invoice identify it, see the amount due and settlement status, and inspect what was billed.',
+      title: 'Invoice {reference}',
+      composition:
+        "Use a compact, full-width invoice layout: the reference-led result header, then a prominent amount beside a narrow stack of issue-date and settlement facts, followed by the billable-lines table. The summary uses Split at 2:1 and stacks on narrow screens; the table remains the main body, with no tabs or folded content. Use only the shell's component styling, and leave download and share actions in the result header's host-owned action area.",
+      regions: [
+        {
+          title: null,
+          purpose:
+            "Identify the invoice immediately and provide the host's result-action placement.",
+          container: 'Stack',
+          elements: [
+            'ResultHeader: eyebrow "Invoice"; title reads { "$state": "/result/reference" }; no subtitle; the page\'s sole h1, with host-owned result actions.',
+          ],
+        },
+        {
+          title: null,
+          purpose:
+            'Make the amount due the first figure, with the issue date and settlement fact alongside it.',
+          container: 'Split',
+          elements: [
+            'Split: ratio "2:1"; exactly two children, Amount on the left and Stack on the right.',
+            'Amount: path "/result/total"; label "Total amount due"; size "lg"; currency read from the method.',
+            'Stack: holds the issue-date label, DateText and Fact in that order.',
+            'Text: static label "Issued" above DateText.',
+            'DateText: value { "$state": "/result/issued_on" }; format "short"; tone "muted".',
+            'Fact: label "Paid"; value { "$state": "/result/paid" }; no detail or inferred status colour.',
+          ],
+        },
+        {
+          title: 'Billable lines',
+          purpose:
+            'Show exactly what was sold, its quantity and unit price, with the declared quantity total beneath its column.',
+          container: 'Section',
+          elements: [
+            'Section: title "Billable lines"; holds DataTable; no number or helper text.',
+            'DataTable: path "/result/lines"; columns in order: "label" with header "Item" and format "text"; "quantity" with header "Quantity" and format "number", showing its method-declared total in the column foot; "unit_price" with header "Unit price", reading its EUR unit from the method. No other totals or calculated columns.',
+          ],
+        },
+      ],
+      call_to_action: null,
+      defaults: null,
+      delegated: null,
+    },
+  },
   {
     pipeRef: 'meaning.roles_folded',
     producer: 'pipelex-method',
@@ -532,6 +886,234 @@ export const SPECS: SpecFixture[] = [
         '/inputs/request/pace — delegate the scalar so the kernel reads the option labels, descriptions and neutral tones from the method.',
         '/inputs/inspiration — image explicitly delegated by the brief; use MthdsField rather than another reference control.',
       ],
+    },
+  },
+  {
+    pipeRef: 'meaning.sentiment',
+    producer: 'pipelex-method',
+    model: 'gpt-6.1-sol',
+    promptHash: '4fbdecc0fc6d',
+    date: '2026-11-29',
+    brief: 'data/briefs/meaning.sentiment.md',
+    jsonl:
+      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["verdict-header","explanation-section","confidence-footer"]}}\n{"op":"add","path":"/elements/verdict-header","value":{"type":"Stack","props":{"direction":"vertical","gap":"md","align":"start"},"children":["page-title","verdict-badge"]}}\n{"op":"add","path":"/elements/page-title","value":{"type":"Heading","props":{"text":"Read the invoice note’s tone","level":"h1"},"children":[]}}\n{"op":"add","path":"/elements/verdict-badge","value":{"type":"ToneBadge","props":{"path":"/result/label"},"children":[]}}\n{"op":"add","path":"/elements/explanation-section","value":{"type":"Section","props":{"title":"Why it landed there"},"children":["rationale"]}}\n{"op":"add","path":"/elements/rationale","value":{"type":"MthdsResult","props":{"path":"/result/rationale","hideLabel":true},"children":[]}}\n{"op":"add","path":"/elements/confidence-footer","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["confidence-meter"]}}\n{"op":"add","path":"/elements/confidence-meter","value":{"type":"Meter","props":{"path":"/result/confidence","label":"Model confidence"},"children":[]}}',
+    spec: {
+      root: 'page',
+      elements: {
+        page: {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'lg',
+          },
+          children: ['verdict-header', 'explanation-section', 'confidence-footer'],
+        },
+        'verdict-header': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'md',
+            align: 'start',
+          },
+          children: ['page-title', 'verdict-badge'],
+        },
+        'page-title': {
+          type: 'Heading',
+          props: {
+            text: 'Read the invoice note’s tone',
+            level: 'h1',
+          },
+          children: [],
+        },
+        'verdict-badge': {
+          type: 'ToneBadge',
+          props: {
+            path: '/result/label',
+          },
+          children: [],
+        },
+        'explanation-section': {
+          type: 'Section',
+          props: {
+            title: 'Why it landed there',
+          },
+          children: ['rationale'],
+        },
+        rationale: {
+          type: 'MthdsResult',
+          props: {
+            path: '/result/rationale',
+            hideLabel: true,
+          },
+          children: [],
+        },
+        'confidence-footer': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'sm',
+          },
+          children: ['confidence-meter'],
+        },
+        'confidence-meter': {
+          type: 'Meter',
+          props: {
+            path: '/result/confidence',
+            label: 'Model confidence',
+          },
+          children: [],
+        },
+      },
+    },
+    plan: {
+      purpose:
+        'Help someone reviewing an invoice note understand its overall tone, the model’s reasoning, and how sure it is.',
+      title: 'Read the invoice note’s tone',
+      composition:
+        'Use a compact, single-column reading surface with no cards, tabs, or side panels. The page title comes first, followed immediately by an isolated verdict badge as the first result value. Give the explanation the main reading space below it, then finish with a quieter confidence meter; keep all three visible without folding anything away. Use the method’s option tones and theme-aware text, with no invented status colours or percentage conversion.',
+      regions: [
+        {
+          title: null,
+          purpose: 'Name the job and deliver the verdict before any other result value.',
+          container: 'Stack',
+          elements: [
+            'Heading — h1, static text “Read the invoice note’s tone”.',
+            'ToneBadge — path /result/label; reads the method’s choices "positive" | "neutral" | "negative" as “Positive”, “Neutral”, “Negative” with their declared positive, neutral, and negative tones.',
+          ],
+        },
+        {
+          title: 'Why it landed there',
+          purpose: 'Let the reader understand the verdict through the method’s own explanation.',
+          container: 'Section',
+          elements: [
+            'MthdsResult — path /result/rationale; hideLabel true; render the delegated markdown explanation.',
+          ],
+        },
+        {
+          title: null,
+          purpose:
+            'Show the model’s certainty against its actual bounds, without treating confidence as sentiment or inventing a unit.',
+          container: 'Stack',
+          elements: [
+            'Meter — path /result/confidence; label “Model confidence”; read the declared bounds 0 and 1, displaying the original value alongside the bar.',
+          ],
+        },
+      ],
+      call_to_action: null,
+      defaults: null,
+      delegated: ['/result/rationale — delegated to MthdsResult as required for markdown prose.'],
+    },
+  },
+  {
+    pipeRef: 'meaning.sentiment',
+    producer: 'pipelex-method',
+    model: 'gpt-6.1-sol',
+    seed: 'ZKGKurR0qXkZgqoqnLIeCTcCBRghYUjc',
+    frame: 'result',
+    shell: 'Workspace',
+    promptHash: '4fbdecc0fc6d',
+    date: '2026-11-29',
+    brief: 'data/briefs/meaning.sentiment.result.md',
+    jsonl:
+      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["verdict-region","confidence-explanation"]}}\n{"op":"add","path":"/elements/verdict-region","value":{"type":"Stack","props":{"direction":"vertical"},"children":["verdict-header"]}}\n{"op":"add","path":"/elements/verdict-header","value":{"type":"VerdictHeader","props":{"title":"Understand the note’s tone","path":"/result/label"},"children":[]}}\n{"op":"add","path":"/elements/confidence-explanation","value":{"type":"Split","props":{"ratio":"1:2","gap":"lg"},"children":["confidence-stack","explanation-section"]}}\n{"op":"add","path":"/elements/confidence-stack","value":{"type":"Stack","props":{"direction":"vertical"},"children":["confidence-meter"]}}\n{"op":"add","path":"/elements/confidence-meter","value":{"type":"Meter","props":{"path":"/result/confidence","label":"Model confidence"},"children":[]}}\n{"op":"add","path":"/elements/explanation-section","value":{"type":"Section","props":{"title":"Why this verdict"},"children":["rationale"]}}\n{"op":"add","path":"/elements/rationale","value":{"type":"MthdsResult","props":{"path":"/result/rationale","hideLabel":true},"children":[]}}',
+    spec: {
+      root: 'page',
+      elements: {
+        page: {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'lg',
+          },
+          children: ['verdict-region', 'confidence-explanation'],
+        },
+        'verdict-region': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+          },
+          children: ['verdict-header'],
+        },
+        'verdict-header': {
+          type: 'VerdictHeader',
+          props: {
+            title: 'Understand the note’s tone',
+            path: '/result/label',
+          },
+          children: [],
+        },
+        'confidence-explanation': {
+          type: 'Split',
+          props: {
+            ratio: '1:2',
+            gap: 'lg',
+          },
+          children: ['confidence-stack', 'explanation-section'],
+        },
+        'confidence-stack': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+          },
+          children: ['confidence-meter'],
+        },
+        'confidence-meter': {
+          type: 'Meter',
+          props: {
+            path: '/result/confidence',
+            label: 'Model confidence',
+          },
+          children: [],
+        },
+        'explanation-section': {
+          type: 'Section',
+          props: {
+            title: 'Why this verdict',
+          },
+          children: ['rationale'],
+        },
+        rationale: {
+          type: 'MthdsResult',
+          props: {
+            path: '/result/rationale',
+            hideLabel: true,
+          },
+          children: [],
+        },
+      },
+    },
+    plan: {
+      purpose:
+        'Help someone reviewing an invoice note understand its overall tone, how sure the model is, and why it reached that verdict.',
+      title: 'Understand the note’s tone',
+      composition:
+        'Open with a full-width VerdictHeader, making the verdict the first and largest result value and leaving the host’s result actions in the header. Below it, use a Split at 1:2: a compact confidence meter on the left and the explanation on the right, stacked in that order on narrow screens. Keep everything visible and unboxed; use only the shell’s styling, with no request recap or additional run control.',
+      regions: [
+        {
+          title: null,
+          purpose:
+            'Give the reader the answer immediately, in the verdict option’s own words and tone.',
+          container: 'Stack',
+          elements: [
+            'VerdictHeader — title: “Understand the note’s tone”; path: /result/label; choices: "positive" | "neutral" | "negative", rendered with the method’s option labels and tones; host result actions remain in this header.',
+          ],
+        },
+        {
+          title: null,
+          purpose:
+            'Place the model’s certainty beside its explanation, with certainty read first and the reasoning given more space.',
+          container: 'Split',
+          elements: [
+            'Split — ratio 1:2; exactly two children: a Stack holding the Meter, then a Section holding the MthdsResult.',
+            'Meter — path: /result/confidence; label: “Model confidence”; show the value against the method’s bounds, min 0 and max 1, without converting it to a percentage.',
+            'Section — title: “Why this verdict”; contains MthdsResult.',
+            'MthdsResult — path: /result/rationale; hideLabel: true; render the delegated markdown explanation.',
+          ],
+        },
+      ],
+      call_to_action: null,
+      defaults: null,
+      delegated: ['/result/rationale — delegated to MthdsResult as required for markdown prose.'],
     },
   },
 ];
