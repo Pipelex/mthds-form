@@ -17,7 +17,6 @@ import {
 import { CONTRACTS as TRIP_CONTRACTS, INPUT_FORM as TRIP_INPUT_FORM } from '../_generated/trips';
 import type { Spec } from '@json-render/core';
 import { GenerativePage, catalog } from '../../generative';
-import { STOCK } from '../generative/brands';
 import { GENERATIVE_STORY_PARAMETERS, heroFields, useLayoutStore } from '../generative/layout-page';
 import { exampleSourceOf, fileSourceOf } from '../host-sources';
 import { REPORT } from '../outputs/media-payloads';
@@ -300,7 +299,6 @@ function ChipsPage() {
       spec={CHIPS}
       store={store}
       scope={{ inputs: TRIP_FIELDS, idPrefix: 'chips', env }}
-      brand={STOCK.manifest}
     />
   );
 }

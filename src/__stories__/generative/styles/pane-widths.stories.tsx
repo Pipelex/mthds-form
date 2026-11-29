@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { CORPUS_SHELL } from '../../heroes';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import { findFixture, type SpecFixture } from '../../../generative';
@@ -21,7 +22,11 @@ import type { TeamKey } from './teams';
  * below it.
  */
 
-/** The model every layout here was captured on: the one the designer method pins. */
+/**
+ * The model every layout here was captured on: the one the designer method
+ * pins. A layout is designed once, in the corpus shell, and worn in every
+ * style: the brief names no style, so a style only dresses the page.
+ */
 const MODEL = 'gpt-6.1-sol';
 
 interface PaneArgs {
@@ -46,12 +51,16 @@ function withoutMembers(value: unknown, members: readonly string[]): unknown {
   );
 }
 
-function layoutFor(app: AppKey, moment: Moment, style: AppStyleId): SpecFixture {
+function layoutFor(app: AppKey, moment: Moment): SpecFixture {
   const frame = moment === 'compose' ? 'composer' : 'result';
   const host = APPS[app];
   return checkedLayout(
     host,
-    findFixture(host.specs, host.pipeRef, `pipelex-method--${MODEL}--${frame}--${style}--seeded`),
+    findFixture(
+      host.specs,
+      host.pipeRef,
+      `pipelex-method--${MODEL}--${frame}--${CORPUS_SHELL.toLowerCase()}--seeded`,
+    ),
   );
 }
 
@@ -66,12 +75,7 @@ function Pane({ app, moment, style, team, pane, stripResult }: PaneArgs) {
   return (
     <AppScope style={style} team={teamKey}>
       <div data-pane="" style={pane ? { width: pane, maxWidth: '100%' } : undefined}>
-        <AppMoment
-          app={host}
-          moment={moment}
-          layout={layoutFor(app, moment, style)}
-          team={teamKey}
-        />
+        <AppMoment app={host} moment={moment} layout={layoutFor(app, moment)} team={teamKey} />
       </div>
     </AppScope>
   );
@@ -184,7 +188,7 @@ function inAPane(
     parameters: { ...pinnedTo('desktop').parameters, themePairStacked: true },
     play: async ({ canvasElement }) => {
       await atWidth('desktop');
-      await expectLayout(canvasElement, moment, expected, layoutFor(app, moment, style).spec);
+      await expectLayout(canvasElement, moment, expected, layoutFor(app, moment).spec);
     },
   };
 }
@@ -204,7 +208,7 @@ function atAViewport(
     parameters: { ...pinned.parameters, themePairStacked: true },
     play: async ({ canvasElement }) => {
       await atWidth(viewport);
-      await expectLayout(canvasElement, moment, expected, layoutFor(app, moment, style).spec);
+      await expectLayout(canvasElement, moment, expected, layoutFor(app, moment).spec);
       if (viewport === 'phone') await expectEveryTouchTarget(canvasElement);
     },
   };

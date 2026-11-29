@@ -22,7 +22,6 @@ import {
   payloadToState,
   type SpecFixture,
 } from '../../../generative';
-import type { BrandManifest } from '../../../generative';
 import { CONTRACTS as TRIP_CONTRACTS, INPUT_FORM as TRIP_INPUT_FORM } from '../../_generated/trips';
 import {
   CONTRACTS as COMPOSITE_CONTRACTS,
@@ -115,7 +114,7 @@ const PENCIL = 'M4 20h4L19 9l-4-4L4 16v4z';
 function Logo({ team }: { team: TeamKey | null }) {
   const { name, logo } = team
     ? TEAMS[team]
-    : { name: STOCK.manifest.name, logo: { ...STOCK.manifest.logo, wide: true } };
+    : { name: STOCK.name, logo: { ...STOCK.logo, wide: true } };
   const onBand = team ? teamTokens(TEAMS[team], 'light')['--on-band'] : undefined;
   const marks: Array<['on-light' | 'on-dark', string]> = [
     ['on-light', onBand === '#ffffff' ? logo.onDark : logo.onLight],
@@ -292,18 +291,6 @@ export function Frame({ moment, team }: { moment: Moment; team: TeamKey | null }
 
 // ─── A captured layout, on the host's page ─────────────────────────────────
 
-/** The manifest a designed page's bar reads: the team's name and logo, or the host's own. */
-export function manifestFor(team: TeamKey | null): BrandManifest {
-  if (!team) return STOCK.manifest;
-  const { name, site, logo } = TEAMS[team];
-  return {
-    name,
-    website: site,
-    logo: { onLight: logo.onLight, onDark: logo.onDark },
-    webfont: null,
-  };
-}
-
 /**
  * Whether a layout draws its own app bar, in which case it is the whole page
  * and the host draws no band. Wherever the layout places it: the catalog
@@ -353,7 +340,6 @@ export function DesignedPage({
           spec={fixture.spec}
           store={store}
           scope={{ inputs: fields, idPrefix, env }}
-          brand={manifestFor(team)}
         />
       </FieldPresentationProvider>
     </div>

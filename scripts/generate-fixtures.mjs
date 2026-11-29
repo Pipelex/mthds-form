@@ -64,6 +64,9 @@
  *   --capture            a spec another producer wrote, validated the same way
  *   --reemit             every committed specs and payloads module, written
  *                        again from itself
+ *   --prune-stale        every stored layout stamped with an older prompt
+ *                        hash, dropped once a sweep has designed the corpus
+ *                        again
  *
  * The first is offline and free: `pipe_io_contracts`, `input_form` and the
  * output half are all projections of a declaration, so they need no run, no
@@ -1209,7 +1212,6 @@ async function loadGenerative() {
     core,
     run,
     fits,
-    styles,
   ] = await Promise.all([
     import('../src/__stories__/heroes.ts'),
     import('../src/generative/brief.ts'),
@@ -1223,12 +1225,10 @@ async function loadGenerative() {
     import('../src/core/index.ts'),
     import('../src/generative/designer-run.ts'),
     import('../src/generative/layout-fits.ts'),
-    import('../src/generative/style-direction.ts'),
   ]);
   return {
     ...run,
     ...fits,
-    ...styles,
     ...heroes,
     ...brief,
     ...catalog,
@@ -1313,18 +1313,16 @@ async function pinPromptHash() {
 
 /**
  * The variants of a hero this pass designs (`variantsOf`): each of its frames,
- * a whole product page with no style, and a moment of a host's
- * compose-then-result app in every app style. One brief file and one capture
- * per variant; `FRAME=` and `STYLE=` narrow a pass to some of them, as
- * `selectVariants` reads them: a style drops the unstyled pages unless
- * `FRAME=page`, and a frame or a style that is not one stops the pass before
- * anything is spent.
+ * a whole product page with no shell, and a moment of a host's
+ * compose-then-result app in the corpus shell. One brief file and one capture
+ * per variant; `FRAME=` narrows a pass to some of them, as `selectVariants`
+ * reads it, and a frame that is not one stops the pass before anything is
+ * spent.
  */
 function variantsOf(hero, g) {
   try {
     return g.selectVariants(g.variantsOf(hero), {
       frame: process.env.FRAME,
-      style: process.env.STYLE,
     });
   } catch (error) {
     die(error.message);
@@ -1362,7 +1360,7 @@ async function heroBrief(hero, g, variant = { frame: 'page' }) {
       : undefined;
     return g.inputBrief({ pipeRef, description, name }, fields, {
       frame: variant.frame,
-      style: variant.style,
+      shell: variant.shell,
       result,
     });
   }
@@ -1378,7 +1376,7 @@ async function heroBrief(hero, g, variant = { frame: 'page' }) {
     g.payloadToState(field, PAYLOADS[pipeRef]),
     {
       frame: variant.frame,
-      style: variant.style,
+      shell: variant.shell,
     },
   );
 }
@@ -1399,8 +1397,8 @@ const BRIEFS_DIR = path.join(REPO, 'data/briefs');
 
 /**
  * `data/briefs/<key>.md`, repo-relative - the provenance a spec fixture names:
- * `<pipeRef>.md` for a whole page, `<pipeRef>.<frame>.<style>.md` for a moment
- * of a host's app in a style (`briefKey`).
+ * `<pipeRef>.md` for a whole page, `<pipeRef>.<frame>.md` for a moment of a
+ * host's app (`briefKey`).
  */
 function briefRelPath(key) {
   return path.relative(REPO, path.join(BRIEFS_DIR, `${key}.md`));
@@ -1637,7 +1635,7 @@ function writeSpecsModule(caseName, specs) {
  *
  * The third pass, and the second that costs anything. For each hero and each
  * of its variants - a whole product page, and the moment of a host's app it is
- * (`composer` or `result`) in every app style - it builds the brief as data
+ * (`composer` or `result`) in the corpus shell - it builds the brief as data
  * exactly as the briefs pass does, hands it and that frame's catalog (and,
  * with `SEED=`, a creative seed) to `methods/layout-design.mthds` on the
  * HOSTED API through `@pipelex/sdk`, compiles the text that came back as JSONL
@@ -1659,10 +1657,10 @@ function writeSpecsModule(caseName, specs) {
  * overrides every pin's temperature, for a model that fixes its own;
  * `SEED=1` generates a fresh seed per variant and `SEED=<string>` hands that
  * one over, and the fixture records it. Every fixture records the model that
- * produced it, its frame and its style, and a run with the same provenance
+ * produced it, its frame and its shell, and a run with the same provenance
  * REPLACES the earlier one; the other fixtures of the case are carried over.
- * `ONLY=<pipe code or case>` narrows the pass to some heroes, `FRAME=` and
- * `STYLE=` to some variants, and `CONCURRENCY=<n>` (default 4) runs that many
+ * `ONLY=<pipe code or case>` narrows the pass to some heroes, `FRAME=` to some
+ * variants, and `CONCURRENCY=<n>` (default 4) runs that many
  * variants at once.
  *
  * The record is held to the run at both ends. Before a variant runs, its brief
@@ -1724,7 +1722,7 @@ async function generateSpecs(only) {
       jobs.push({ hero, pipeRef, variant, key, committed, descriptor });
     }
   }
-  if (jobs.length === 0) die('no variant left to design after FRAME= and STYLE=.');
+  if (jobs.length === 0) die('no variant left to design after FRAME=.');
 
   // One module per case, carrying over what the pass does not regenerate.
   const byCase = new Map();
@@ -1747,7 +1745,7 @@ async function generateSpecs(only) {
       producer: 'pipelex-method',
       model,
       seed,
-      ...(frame ? { frame, style: variant.style } : {}),
+      ...(frame ? { frame, shell: variant.shell } : {}),
     };
     const id = g.fixtureId(provenance);
     const catalog = g.designerCatalog({ frame: variant.frame });
@@ -1925,7 +1923,7 @@ function runCost(results) {
  * discipline as the method's.
  *
  *   --capture <file.jsonl> --pipe <pipeRef> --producer <producer> --model <id>
- *             [--frame composer|result --style <style>] [--seed <string>]
+ *             [--frame composer|result [--shell <name>]] [--seed <string>]
  *             [--critic <model>:<rounds>] [--check]
  *
  * `--check` validates and reports without storing anything - for a producer
@@ -1957,15 +1955,12 @@ async function captureSpec(args) {
   if (!PRODUCERS.has(producer))
     die(`unknown producer '${producer}'. One of: ${[...PRODUCERS].join(', ')}.`);
   const frame = option('--frame') ?? 'page';
-  const style = option('--style');
+  const shell = option('--shell') ?? g.CORPUS_SHELL;
   const hero = g.HEROES.find(
     (candidate) => g.pipeRefOf(candidate) === pipeRef && g.framesOf(candidate).includes(frame),
   );
   if (!hero) die(`${pipeRef} is not a hero designed in the ${frame} frame.`);
-  if (frame !== 'page' && !g.isAppStyle(style)) {
-    die(`--frame ${frame} needs --style, one of: ${g.APP_STYLE_IDS.join(', ')}.`);
-  }
-  const variant = frame === 'page' ? { frame } : { frame, style };
+  const variant = frame === 'page' ? { frame } : { frame, shell };
   const key = g.briefKey(hero, variant);
   let critic;
   if (criticText) {
@@ -1986,7 +1981,7 @@ async function captureSpec(args) {
     model,
     ...(seed ? { seed } : {}),
     ...(critic ? { critic } : {}),
-    ...(frame === 'page' ? {} : { frame, style }),
+    ...(frame === 'page' ? {} : { frame, shell }),
   };
   const id = g.fixtureId(provenance);
   const spec = compileOrDie(g, key, id, jsonl, {
@@ -2025,6 +2020,35 @@ async function captureSpec(args) {
  * touches no fixture's spec, jsonl or provenance: what it recomputes is what
  * was derived in the first place.
  */
+/**
+ * The PRUNE command: drop every stored layout stamped with a prompt hash other
+ * than the pin, once a full sweep has designed the corpus again under it. A
+ * sweep replaces a capture with the same provenance and carries every other
+ * over, so one whose variant no longer exists (a moment once designed in
+ * every app style, now in the corpus shell alone) stays behind, stale, and the
+ * corpus test then refuses it. Free: it runs nothing, and keeps every capture
+ * at the current hash as it is.
+ */
+async function pruneStale() {
+  const g = await loadGenerative();
+  const { hash } = currentPrompt(g);
+  const modules = existsSync(OUT_DIR)
+    ? readdirSync(OUT_DIR)
+        .filter((entry) => entry.endsWith('.specs.ts'))
+        .map((entry) => entry.slice(0, -'.specs.ts'.length))
+        .sort()
+    : [];
+  for (const caseName of modules) {
+    const specs = await loadSpecs(caseName);
+    const kept = specs.filter((fixture) => fixture.promptHash === hash);
+    if (kept.length === specs.length) continue;
+    process.stdout.write(
+      `  ${caseName}: dropping ${specs.length - kept.length} layout${specs.length - kept.length === 1 ? '' : 's'} stamped with an older prompt hash\n`,
+    );
+    writeSpecsModule(caseName, kept);
+  }
+}
+
 async function reemitModules() {
   const committed = (suffix) =>
     existsSync(OUT_DIR)
@@ -2048,8 +2072,8 @@ async function reemitModules() {
   for (const caseName of specsModules) {
     // Each capture's brief under the key the sweep stored it by, `briefKey`
     // over the hero it was written for and its variant, so the two cannot
-    // name a brief differently: a framed capture's by its frame and style as
-    // well, a page capture's by its pipe alone.
+    // name a brief differently: a framed capture's by its frame as well, a
+    // page capture's by its pipe alone.
     const specs = (await loadSpecs(caseName)).map((fixture) => {
       const hero = g.heroOfCapture(fixture);
       if (!hero) {
@@ -2059,7 +2083,7 @@ async function reemitModules() {
       }
       const variant =
         fixture.frame && fixture.frame !== 'page'
-          ? { frame: fixture.frame, style: fixture.style }
+          ? { frame: fixture.frame, shell: fixture.shell }
           : { frame: 'page' };
       return { ...fixture, brief: briefRelPath(g.briefKey(hero, variant)) };
     });
@@ -2138,6 +2162,10 @@ function main() {
   }
   if (args.includes('--capture')) {
     captureSpec(args).catch((error) => die(error?.stack ?? String(error)));
+    return;
+  }
+  if (args.includes('--prune-stale')) {
+    pruneStale().catch((error) => die(error?.stack ?? String(error)));
     return;
   }
   if (args.includes('--reemit')) {

@@ -4,7 +4,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import type { BrandManifest } from '../brand-manifest';
 import type { RunField } from '../../core';
 import { catalog } from '../catalog';
 import { layoutProblems } from '../layout-fits';
@@ -26,13 +25,6 @@ import { validateAgainstCatalog } from '../validate';
  * each hostile value in turn, and the layout is checked first: the property
  * is about layouts the checks accept.
  */
-
-const BRAND: BrandManifest = {
-  name: 'Acme',
-  website: 'https://example.com',
-  logo: { onLight: 'https://example.com/dark.svg', onDark: 'https://example.com/light.svg' },
-  webfont: null,
-};
 
 /** The values a scratch path can hold: whatever JSON a layout's own `setState` wrote. */
 const HOSTILE: readonly unknown[] = [
@@ -160,12 +152,7 @@ describe('a component whose props read scratch state', () => {
           : Object.fromEntries(Object.keys(shape).map((name) => [name, value]));
       logged = [];
       const { unmount } = render(
-        <GenerativePage
-          spec={spec}
-          store={createStateStore({ scratch })}
-          scope={{}}
-          brand={BRAND}
-        />,
+        <GenerativePage spec={spec} store={createStateStore({ scratch })} scope={{}} />,
       );
       unmount();
       for (const error of renderErrors())
@@ -178,9 +165,7 @@ describe('a component whose props read scratch state', () => {
 /** A result page's one element, over a store holding `result`. */
 function resultPage(type: string, props: Record<string, unknown>, result: unknown) {
   const spec: Spec = { root: 'only', elements: { only: { type, props, children: [] } } };
-  return render(
-    <GenerativePage spec={spec} store={createStateStore({ result })} scope={{}} brand={BRAND} />,
-  );
+  return render(<GenerativePage spec={spec} store={createStateStore({ result })} scope={{}} />);
 }
 
 const SHARE = {
@@ -265,7 +250,6 @@ describe('a picture whose path is not a literal', () => {
           result: { shots: [{ url: 'https://cdn.test/a.png', caption: 'A' }] },
         })}
         scope={{}}
-        brand={BRAND}
       />,
     );
     expect(renderErrors()).toEqual([]);
@@ -300,7 +284,6 @@ describe('a structure where a value is shown', () => {
         spec={spec}
         store={createStateStore({ ui: { place: { city: 'Lyon' } } })}
         scope={{}}
-        brand={BRAND}
       />,
     );
     expect(container.textContent).not.toContain('[object Object]');
@@ -343,7 +326,6 @@ describe("a hatch's path that is not a text", () => {
         spec={spec}
         store={createStateStore({ inputs: { matrix: [['a']] }, ui: { index: 0 } })}
         scope={{ inputs: [matrix] }}
-        brand={BRAND}
       />,
     );
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -374,7 +356,7 @@ describe('tabs that share a value', () => {
         second: { type: 'Text', props: { text: 'Second panel', variant: null }, children: [] },
       },
     };
-    render(<GenerativePage spec={spec} store={createStateStore({})} scope={{}} brand={BRAND} />);
+    render(<GenerativePage spec={spec} store={createStateStore({})} scope={{}} />);
     expect(screen.getByText('First panel').closest('[hidden]')).toBeNull();
     expect(screen.getByText('Second panel').closest('[hidden]')).not.toBeNull();
     expect(logged.flat().join(' ')).not.toMatch(/same key/);
@@ -406,9 +388,7 @@ describe('tabs that share a value', () => {
       },
     };
     const store = createStateStore({});
-    const { rerender } = render(
-      <GenerativePage spec={three} store={store} scope={{}} brand={BRAND} />,
-    );
+    const { rerender } = render(<GenerativePage spec={three} store={store} scope={{}} />);
     await userEvent.click(screen.getByRole('tab', { name: 'Three' }));
     expect(screen.getByText('Third panel')).toBeTruthy();
     const two: Spec = {
@@ -427,7 +407,7 @@ describe('tabs that share a value', () => {
         },
       },
     };
-    rerender(<GenerativePage spec={two} store={store} scope={{}} brand={BRAND} />);
+    rerender(<GenerativePage spec={two} store={store} scope={{}} />);
     expect(screen.getByText('First panel').closest('[hidden]')).toBeNull();
   });
 
@@ -452,12 +432,10 @@ describe('tabs that share a value', () => {
     });
     const store = createStateStore({});
     const { rerender } = render(
-      <GenerativePage spec={tabsOf(['A', 'B', 'C'])} store={store} scope={{}} brand={BRAND} />,
+      <GenerativePage spec={tabsOf(['A', 'B', 'C'])} store={store} scope={{}} />,
     );
     await userEvent.click(screen.getByRole('tab', { name: 'B' }));
-    rerender(
-      <GenerativePage spec={tabsOf(['X', 'A', 'B', 'C'])} store={store} scope={{}} brand={BRAND} />,
-    );
+    rerender(<GenerativePage spec={tabsOf(['X', 'A', 'B', 'C'])} store={store} scope={{}} />);
     expect(screen.getByText('Panel B').closest('[hidden]')).toBeNull();
     expect(screen.getByText('Panel A').closest('[hidden]')).not.toBeNull();
   });

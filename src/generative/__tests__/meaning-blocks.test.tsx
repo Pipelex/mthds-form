@@ -1,0 +1,273 @@
+import type { Spec } from '@json-render/core';
+import { createStateStore } from '@json-render/core';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { RunField } from '../../core';
+import { FrameHostProvider } from '../frame-host';
+import { GenerativePage } from '../page';
+
+/**
+ * The meaning blocks, as DOM facts: each reads its fact from the descriptor at
+ * the path it names - a unit, a pair of bounds, an option's words and tone, a
+ * column's aggregate, an input's examples - and draws it through the kernel's
+ * own parts, in the status tokens, never a colour the layout picked.
+ */
+
+const page = (elements: Spec['elements'], children: string[]): Spec => ({
+  root: 'page',
+  elements: {
+    page: { type: 'Stack', props: { direction: 'vertical' }, children },
+    ...elements,
+  },
+});
+
+const review: RunField = {
+  kind: 'object',
+  name: 'review',
+  required: true,
+  fields: [
+    {
+      kind: 'enum',
+      name: 'verdict',
+      required: true,
+      options: ['sign', 'walk_away'],
+      optionDetails: [
+        { value: 'sign', label: 'Sign it', tone: 'positive' },
+        { value: 'walk_away', label: 'Walk away', tone: 'negative' },
+      ],
+      hints: { part: 'verdict' },
+    } as RunField,
+    { kind: 'number', integer: false, name: 'exposure', required: true, unit: 'EUR' },
+    {
+      kind: 'number',
+      integer: false,
+      name: 'confidence',
+      required: true,
+      min: 0,
+      max: 1,
+      unit: '%',
+    },
+    {
+      kind: 'list',
+      name: 'lines',
+      required: true,
+      item: {
+        kind: 'object',
+        name: 'line',
+        required: true,
+        fields: [
+          { kind: 'text', name: 'clause', required: true },
+          {
+            kind: 'enum',
+            name: 'risk',
+            required: true,
+            options: ['low', 'high'],
+            optionDetails: [
+              { value: 'low', tone: 'positive' },
+              { value: 'high', label: 'High', tone: 'negative' },
+            ],
+          } as RunField,
+          {
+            kind: 'number',
+            integer: false,
+            name: 'cost',
+            required: true,
+            unit: 'EUR',
+            aggregate: 'sum',
+          },
+        ],
+      },
+    },
+  ],
+};
+
+const state = {
+  result: {
+    verdict: 'walk_away',
+    exposure: 12500,
+    confidence: 0.8,
+    lines: [
+      { clause: 'Liability', risk: 'high', cost: 1000 },
+      { clause: 'Term', risk: 'low', cost: 250.5 },
+    ],
+  },
+};
+
+const resultPage = (spec: Spec) =>
+  render(<GenerativePage spec={spec} store={createStateStore(state)} scope={{ result: review }} />);
+
+describe('the result blocks', () => {
+  it('writes an Amount in the unit the method gives it', () => {
+    resultPage(
+      page(
+        {
+          a: {
+            type: 'Amount',
+            props: { path: '/result/exposure', label: 'Exposure' },
+            children: [],
+          },
+        },
+        ['a'],
+      ),
+    );
+    expect(screen.getByText('Exposure')).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/12,500/);
+    expect(document.body.textContent).toMatch(/€|EUR/);
+  });
+
+  it('draws a Meter against the bounds the method gives it', () => {
+    resultPage(
+      page(
+        {
+          m: {
+            type: 'Meter',
+            props: { path: '/result/confidence', label: 'Confidence' },
+            children: [],
+          },
+        },
+        ['m'],
+      ),
+    );
+    const meter = screen.getByRole('meter');
+    expect(meter.getAttribute('aria-valuemin')).toBe('0');
+    expect(meter.getAttribute('aria-valuemax')).toBe('1');
+    expect(meter.getAttribute('aria-valuenow')).toBe('0.8');
+  });
+
+  it("shows a choice in a ToneBadge as its option's words, in its tone", () => {
+    const { container } = resultPage(
+      page({ t: { type: 'ToneBadge', props: { path: '/result/verdict' }, children: [] } }, ['t']),
+    );
+    expect(screen.getByText('Walk away')).toBeInTheDocument();
+    expect(container.querySelector('[data-tone="negative"]')).not.toBeNull();
+  });
+
+  it('heads the result with its verdict, large, beside the title as the h1', () => {
+    const { container } = resultPage(
+      page(
+        {
+          h: {
+            type: 'VerdictHeader',
+            props: {
+              path: '/result/verdict',
+              title: 'Acme supply contract',
+              eyebrow: null,
+              subtitle: null,
+            },
+            children: [],
+          },
+        },
+        ['h'],
+      ),
+    );
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Acme supply contract' }),
+    ).toBeInTheDocument();
+    expect(container.querySelector('[data-verdict-header] [data-tone="negative"]')).not.toBeNull();
+    expect(screen.getByText('Walk away')).toBeInTheDocument();
+  });
+
+  it('writes a table by its path: numbers in their unit, toned choices as badges, the total in its foot', () => {
+    const { container } = resultPage(
+      page(
+        {
+          t: {
+            type: 'DataTable',
+            props: {
+              path: '/result/lines',
+              columns: [
+                { path: 'clause', label: 'Clause' },
+                { path: 'risk', label: 'Risk' },
+                { path: 'cost', label: 'Cost' },
+              ],
+              caption: null,
+            },
+            children: [],
+          },
+        },
+        ['t'],
+      ),
+    );
+    const cells = [...container.querySelectorAll('tbody td')].map((td) => td.textContent);
+    expect(cells[0]).toBe('Liability');
+    expect(cells[1]).toBe('High');
+    expect(cells[2]).toMatch(/1,000/);
+    expect(container.querySelectorAll('tbody [data-tone]')).toHaveLength(2);
+    const foot = container.querySelector('[data-aggregate="sum"]');
+    expect(foot?.textContent).toMatch(/1,250\.5/);
+  });
+});
+
+const inputs: RunField[] = [
+  { kind: 'text', name: 'question', required: true, examples: ['What does it cost?'] },
+  { kind: 'text', name: 'playbook', required: false, hints: { role: 'reference' } },
+  { kind: 'number', integer: false, name: 'budget', required: false, hints: { role: 'setting' } },
+];
+
+describe('the input blocks', () => {
+  it("fills an input with one of the method's examples from its chips", () => {
+    const store = createStateStore({ inputs: {} });
+    render(
+      <GenerativePage
+        spec={page(
+          { x: { type: 'ExampleChips', props: { path: '/inputs/question' }, children: [] } },
+          ['x'],
+        )}
+        store={store}
+        scope={{ inputs }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /What does it cost\?/ }));
+    expect(store.get('/inputs/question')).toBe('What does it cost?');
+  });
+
+  it('offers the value a reference was given last, in one tap, when the host remembers it', () => {
+    const store = createStateStore({ inputs: {} });
+    render(
+      <FrameHostProvider
+        host={{
+          lastValue: (path) =>
+            path === '/inputs/playbook'
+              ? { value: 'Q3 rules', label: 'Use last: Q3 rules' }
+              : undefined,
+        }}
+      >
+        <GenerativePage
+          spec={page(
+            {
+              p: {
+                type: 'ReferencePicker',
+                props: { path: '/inputs/playbook', label: 'Playbook', hint: null },
+                children: [],
+              },
+            },
+            ['p'],
+          )}
+          store={store}
+          scope={{ inputs }}
+        />
+      </FrameHostProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Use last: Q3 rules' }));
+    expect(store.get('/inputs/playbook')).toBe('Q3 rules');
+  });
+
+  it('folds the settings away until the person opens them', () => {
+    const { container } = render(
+      <GenerativePage
+        spec={page(
+          {
+            f: { type: 'SettingsFold', props: { title: 'Fine-tune', lede: null }, children: ['b'] },
+            b: { type: 'MthdsField', props: { path: '/inputs/budget' }, children: [] },
+          },
+          ['f'],
+        )}
+        store={createStateStore({ inputs: {} })}
+        scope={{ inputs }}
+      />,
+    );
+    const fold = container.querySelector('details[data-settings-fold]') as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    expect(screen.getByText('Fine-tune')).toBeInTheDocument();
+  });
+});

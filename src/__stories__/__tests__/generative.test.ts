@@ -388,11 +388,11 @@ describe('the captured layouts', () => {
     }
   });
 
-  it("have, for every moment of a host's app a hero is, a seeded layout in every style", () => {
+  it("have, for every moment of a host's app a hero is, a seeded layout in the corpus shell", () => {
     for (const hero of HEROES) {
       for (const variant of variantsOf(hero)) {
         if (variant.frame === 'page') continue;
-        const id = `${PINNED}--${variant.frame}--${variant.style}--seeded`;
+        const id = `${PINNED}--${variant.frame}--${variant.shell.toLowerCase()}--seeded`;
         const ids = fixtures
           .filter((fixture) => fixture.pipeRef === pipeRefOf(hero))
           .map(fixtureId);

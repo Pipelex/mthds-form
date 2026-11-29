@@ -33,7 +33,7 @@ import { FRAMES } from './frame-definitions';
  * back to the kernel's own form - because the vocabulary it was written in is
  * no longer the vocabulary this entry renders.
  */
-export const PROMPT_HASH = '30cf9bc059f6';
+export const PROMPT_HASH = '0ea0e645839c';
 
 /**
  * What the hash is computed over: the method's text as shipped, then the

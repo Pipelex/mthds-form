@@ -908,26 +908,30 @@ describe('a host catalog of its own', () => {
 });
 
 describe('a component a page has one of', () => {
-  it("refuses a second AppBar or Footer, which render the page's landmarks", () => {
+  it("refuses a second ResultHeader or VerdictHeader, which both render the result's header", () => {
     const verdict = validateAgainstCatalog({
       root: 'page',
       elements: {
-        page: { type: 'Stack', props: {}, children: ['bar', 'hero', 'bar2', 'foot', 'foot2'] },
-        bar: { type: 'AppBar', props: { app: 'Trips' }, children: [] },
-        bar2: { type: 'AppBar', props: { app: 'Trips, again' }, children: [] },
-        hero: { type: 'Hero', props: { headline: 'Plan a trip' }, children: [] },
-        foot: { type: 'Footer', props: { text: 'Runs on Pipelex.' }, children: [] },
-        foot2: { type: 'Footer', props: { text: 'Twice.' }, children: [] },
+        page: { type: 'Stack', props: {}, children: ['head', 'verdict'] },
+        head: { type: 'ResultHeader', props: { title: 'Trip' }, children: [] },
+        verdict: {
+          type: 'VerdictHeader',
+          props: { path: '/result/verdict', title: 'Trip' },
+          children: [],
+        },
       },
     });
     expect(verdict.ok).toBe(false);
-    const text = formatProblems(verdict.problems);
-    expect(text).toContain(
-      "[bar2] a second AppBar (after [bar]): at most one on a page, since it renders as the page's banner.",
-    );
-    expect(text).toContain(
-      "[foot2] a second Footer (after [foot]): at most one on a page, since it renders as the page's contentinfo.",
-    );
+    expect(formatProblems(verdict.problems)).toContain('a second VerdictHeader');
+  });
+
+  it("refuses an AppBar or a Footer, whose chrome is the host shell's own now", () => {
+    const verdict = validateAgainstCatalog({
+      root: 'bar',
+      elements: { bar: { type: 'AppBar', props: { app: 'Trips' }, children: [] } },
+    });
+    expect(verdict.ok).toBe(false);
+    expect(formatProblems(verdict.problems)).toContain('AppBar');
   });
 });
 
@@ -970,8 +974,8 @@ describe('a closed vocabulary nested inside a prop', () => {
         t: {
           type: 'DataTable',
           props: {
-            rows: { $state: '/result/rows' },
-            columns: [{ key: 'when', label: 'When', format: { $state: '/ui/format' } }],
+            path: '/result/rows',
+            columns: [{ path: 'when', label: 'When', format: { $state: '/ui/format' } }],
             caption: null,
           },
           children: [],

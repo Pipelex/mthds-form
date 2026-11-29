@@ -1,9 +1,4 @@
-import {
-  APP_STYLE_IDS,
-  STYLE_DIRECTIONS,
-  isAppStyle,
-  type AppStyleId,
-} from '../../generative/style-direction';
+import { APP_STYLE_IDS, STYLE_DIRECTIONS, isAppStyle, type AppStyleId } from './style-names';
 import {
   colorHex,
   isColorTokenName,

@@ -17,7 +17,14 @@ import { shadcnComponentDefinitions } from './shadcn-definitions';
  * vocabulary of an APP rather than a form - `Tabs` whose panels follow the
  * active tab, `Steps` for a journey, `Split` for a rail beside the work,
  * `Segmented` for a choice as pills, `NumberInput` that writes a number, and
- * `Icon` to give a section a face.
+ * `Icon` to give a section a face. Last, the blocks that show what a method
+ * states a value means (MTHDS `9.2.0`): `Amount` and `Meter` for a number in
+ * its unit and against its bounds, `ToneBadge` for a choice in its option's
+ * words and tone, `ExampleChips` for an input's examples, `ReferencePicker`
+ * for a reference and `SettingsFold` for the settings. Each names a path
+ * literally and reads the fact from the descriptor at render time, as the
+ * hatches do, so a layout states none of it and cannot contradict the plain
+ * page.
  *
  * `className` is omitted from every picked definition: an arbitrary utility a
  * model invents is one the Storybook build never compiled, and a colour it
@@ -68,6 +75,12 @@ export const CUSTOM_COMPONENTS = [
   'MthdsResult',
   'DataTable',
   'Metric',
+  'Amount',
+  'Meter',
+  'ToneBadge',
+  'ExampleChips',
+  'ReferencePicker',
+  'SettingsFold',
 ] as const;
 
 export type CustomComponentName = (typeof CUSTOM_COMPONENTS)[number];
@@ -293,8 +306,8 @@ const components = {
   },
   DataTable: {
     props: z.object({
-      rows: z.any(),
-      // A column says how its cells read, from the kind the brief states.
+      path: z.string(),
+      // A column says how its cells read when the descriptor does not.
       columns: z.array(
         z.object({
           path: z.string(),
@@ -306,9 +319,9 @@ const components = {
     }),
     slots: [],
     description:
-      'A table over a list of structures. "rows" MUST be { "$state": "/path/to/the/list" } (never inline rows); each column names a field of one item by its relative path ("label", "unit_price"), the header to show for it, and how its cells read: "date" for a date path (written "9 Mar 2025"), "number" for a number path (digits grouped), "text" otherwise.',
+      'A table over a list of structures. "path" is the list\'s path from the brief, literally ("/result/lines"), or relative to the item inside a repeat - never an expression. Each column names a member of one item by its relative path ("label", "unit_price") and the header to show for it. A cell reads as the method says: a number in the unit the brief gives it (an amount in its currency), a choice in its option\'s words and tone, a date as a day; "format" says how a member the method says nothing about reads - "date", "number" (digits grouped) or "text". A column whose member shows its column\'s total or average in the brief carries it in the table\'s foot.',
     example: {
-      rows: { $state: '/result/lines' },
+      path: '/result/lines',
       columns: [
         { path: 'label', label: 'Item' },
         { path: 'quantity', label: 'Qty' },
@@ -324,8 +337,69 @@ const components = {
     }),
     slots: [],
     description:
-      'A labelled figure - the one number a reader looks for first. "value" is bound with { "$state": "/path" } (never inline); "unit" is a short suffix and ONLY one the brief states (a currency the structure carries, "%" for a rate, "M" when the brief says "in millions") - never invent a currency the state does not carry; "format" is plain, integer, decimal (two places) or compact.',
+      'A labelled figure - the one number a reader looks for first. "value" is bound with { "$state": "/path" } (never inline); "unit" is a short suffix and ONLY one the state carries (a currency member of the structure, "M" when the brief says "in millions") - never invent one; "format" is plain, integer, decimal (two places) or compact. A number the brief gives a unit is shown with Amount instead, which writes it in that unit.',
     example: { label: 'Total', value: { $state: '/result/total' }, unit: 'EUR', format: 'decimal' },
+  },
+  // ── What the method's meaning draws (ours) ────────────────────────────
+  Amount: {
+    props: z.object({
+      path: z.string(),
+      label: z.string(),
+      size: z.enum(['md', 'lg']).nullable(),
+    }),
+    slots: [],
+    description:
+      'A labelled figure written in the unit the method states for it: money in its currency, a percentage, a measure. "path" is a number path of the brief that names a unit, literally ("/result/total"), or relative to the item inside a repeat. "size" "lg" sets it large, as the figure a reader looks for first. The unit comes from the method; nothing on the page writes it.',
+    example: { path: '/result/total', label: 'Total due', size: 'lg' },
+  },
+  Meter: {
+    props: z.object({
+      path: z.string(),
+      label: z.string().nullable(),
+    }),
+    slots: [],
+    description:
+      'A number drawn against the bounds the method gives it: the value in its unit beside a bar filled to where it stands between its least and its greatest. "path" is a number path of the brief with both a min and a max, literally, or relative to the item inside a repeat; "label" names it above the bar. The bar says where the value stands, never whether it is good.',
+    example: { path: '/result/confidence', label: 'Confidence' },
+  },
+  ToneBadge: {
+    props: z.object({
+      path: z.string(),
+    }),
+    slots: [],
+    description:
+      'A choice shown as its option reads: the option\'s words from the method in a small badge coloured by the option\'s tone - positive, caution, negative, or neutral for an option with none. "path" is a choice path of the brief, literally, or relative to the item inside a repeat. The tone and the words come from the method; a Badge never stands in for it.',
+    example: { path: 'status' },
+  },
+  ExampleChips: {
+    props: z.object({
+      path: z.string(),
+    }),
+    slots: [],
+    description:
+      'The method\'s examples for one input, as a row of chips the person taps to fill it with one: "path" is an /inputs path of the brief whose notes list examples, literally. Set it right under the control that binds the same path. It draws nothing for an input with no examples.',
+    example: { path: '/inputs/question' },
+  },
+  ReferencePicker: {
+    props: z.object({
+      path: z.string(),
+      label: z.string().nullable(),
+      hint: z.string().nullable(),
+    }),
+    slots: [],
+    description:
+      'The control for a reference - the yardstick a run applies, the same next time: the kernel\'s own control for the input at "path" (an /inputs path whose role is reference, literally), with the value it was given last offered in one tap when the host remembers one. "label" and "hint" word it as on MthdsField.',
+    example: { path: '/inputs/playbook', label: 'Your playbook' },
+  },
+  SettingsFold: {
+    props: z.object({
+      title: z.string().nullable(),
+      lede: z.string().nullable(),
+    }),
+    slots: ['default'],
+    description:
+      'The settings and references, folded away: one quiet line that names them ("Settings" unless "title" says otherwise) and opens its children, with an optional muted "lede" beside it. A run the fields inside refuse opens it. It holds the setting and reference inputs, after the subject - never the subject, and never an input the run waits for that has no default.',
+    example: { title: 'Fine-tune', lede: 'Defaults suit most contracts.' },
   },
 };
 

@@ -157,7 +157,7 @@ describe('a layout that is not one at all', () => {
 
   it('is refused for a frame it does not name, rather than checked against no vocabulary', () => {
     // A frame read back from storage can be anything; an unknown one used to
-    // exclude nothing, so a composer layout naming an `AppBar` passed.
+    // exclude nothing, so a composer layout naming a `Cta` passed.
     const problems = layoutCheckProblems(composer, {
       frame: 'sidebar' as unknown as 'composer',
       descriptor: { inputs },
@@ -386,12 +386,12 @@ describe("a frame's vocabulary", () => {
   it.each(['page', 'composer', 'result'] as const)(
     'cannot be edited by a caller, since every later check shares it: %s',
     (frame) => {
-      // Shared and mutable, one caller's push of an `AppBar` into the
+      // Shared and mutable, one caller's push of a `Cta` into the
       // composer's vocabulary let every later composer check accept one.
       const built = frameCatalog(frame);
-      expect(() => (built.componentNames as string[]).push('AppBar')).toThrow();
+      expect(() => (built.componentNames as string[]).push('Cta')).toThrow();
       expect(() => {
-        (built as { componentNames: readonly string[] }).componentNames = ['AppBar'];
+        (built as { componentNames: readonly string[] }).componentNames = ['Cta'];
       }).toThrow();
       expect(componentNamesFor(frame)).toBe(built.componentNames);
     },

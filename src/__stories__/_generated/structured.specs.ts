@@ -28,11 +28,12 @@ export const SPECS: SpecFixture[] = [
     pipeRef: 'structured.invoice_with_source',
     producer: 'pipelex-method',
     model: 'gpt-6.1-sol',
-    promptHash: '30cf9bc059f6',
-    date: '2026-11-07',
+    seed: 'HdlCcLv3C1bpSSLvcKyourtD0moW3B1z',
+    promptHash: '0ea0e645839c',
+    date: '2026-11-29',
     brief: 'data/briefs/structured.invoice_with_source.md',
     jsonl:
-      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl"},"children":["header","workspace"]}}\n{"op":"add","path":"/elements/header","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["hero"]}}\n{"op":"add","path":"/elements/hero","value":{"type":"Hero","props":{"headline":"Prepare an invoice"},"children":[]}}\n{"op":"add","path":"/elements/workspace","value":{"type":"Workspace","props":{"rail":"right"},"children":["invoice-work","source-rail"]}}\n{"op":"add","path":"/elements/invoice-work","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl"},"children":["invoice-details","billed-to","billable-lines","payment","optional-note"]}}\n{"op":"add","path":"/elements/invoice-details","value":{"type":"Section","props":{"title":"Invoice details"},"children":["invoice-details-grid","invoice-status"]}}\n{"op":"add","path":"/elements/invoice-details-grid","value":{"type":"Grid","props":{"columns":2,"gap":"md"},"children":["invoice-reference","invoice-issued-on"]}}\n{"op":"add","path":"/elements/invoice-reference","value":{"type":"Input","props":{"label":"Reference *","name":"invoice.reference","value":{"$bindState":"/inputs/invoice/reference"},"checks":[{"type":"required","message":"Enter an invoice reference."}]},"children":[]}}\n{"op":"add","path":"/elements/invoice-issued-on","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/issued_on","label":"Issued on"},"children":[]}}\n{"op":"add","path":"/elements/invoice-status","value":{"type":"Segmented","props":{"label":"Status *","name":"invoice.status","options":["draft","sent","paid","void"],"value":{"$bindState":"/inputs/invoice/status"}},"children":[]}}\n{"op":"add","path":"/elements/billed-to","value":{"type":"Section","props":{"title":"Billed to"},"children":["address-grid","address-country"]}}\n{"op":"add","path":"/elements/address-grid","value":{"type":"Grid","props":{"columns":2,"gap":"md"},"children":["address-street","address-city"]}}\n{"op":"add","path":"/elements/address-street","value":{"type":"Input","props":{"label":"Street and number *","name":"invoice.billed_to.street","value":{"$bindState":"/inputs/invoice/billed_to/street"},"checks":[{"type":"required","message":"Enter a street and number."}]},"children":[]}}\n{"op":"add","path":"/elements/address-city","value":{"type":"Input","props":{"label":"City *","name":"invoice.billed_to.city","value":{"$bindState":"/inputs/invoice/billed_to/city"},"checks":[{"type":"required","message":"Enter a city."}]},"children":[]}}\n{"op":"add","path":"/elements/address-country","value":{"type":"Segmented","props":{"label":"Country (optional)","name":"invoice.billed_to.country","options":["France","Germany","Spain","United Kingdom"],"value":{"$bindState":"/inputs/invoice/billed_to/country"}},"children":[]}}\n{"op":"add","path":"/elements/billable-lines","value":{"type":"Section","props":{"title":"Billable lines"},"children":["line-items"]}}\n{"op":"add","path":"/elements/line-items","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/lines","label":"Line items"},"children":[]}}\n{"op":"add","path":"/elements/payment","value":{"type":"Section","props":{"title":"Payment"},"children":["payment-grid"]}}\n{"op":"add","path":"/elements/payment-grid","value":{"type":"Grid","props":{"columns":2,"gap":"md"},"children":["invoice-total","payment-cleared","payment-cleared-at"]}}\n{"op":"add","path":"/elements/invoice-total","value":{"type":"NumberInput","props":{"label":"Total amount due *","name":"invoice.total","value":{"$bindState":"/inputs/invoice/total"}},"children":[]}}\n{"op":"add","path":"/elements/payment-cleared","value":{"type":"Checkbox","props":{"label":"Payment has cleared","name":"invoice.paid","checked":{"$bindState":"/inputs/invoice/paid"}},"children":[]}}\n{"op":"add","path":"/elements/payment-cleared-at","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/settled_at","label":"Cleared at (optional)"},"children":[]}}\n{"op":"add","path":"/elements/optional-note","value":{"type":"Collapsible","props":{"title":"Add a note (optional)","defaultOpen":false},"children":["invoice-notes"]}}\n{"op":"add","path":"/elements/invoice-notes","value":{"type":"Input","props":{"label":"Notes","name":"invoice.notes","value":{"$bindState":"/inputs/invoice/notes"}},"children":[]}}\n{"op":"add","path":"/elements/source-rail","value":{"type":"Rail","props":{"title":"Source document"},"children":["source-document","prepare-invoice"]}}\n{"op":"add","path":"/elements/source-document","value":{"type":"MthdsField","props":{"path":"/inputs/source","label":"Document"},"children":[]}}\n{"op":"add","path":"/elements/prepare-invoice","value":{"type":"Cta","props":{"label":"Prepare invoice","hint":"Invoice details and a source document are required."},"children":[],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}',
+      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl"},"children":["hero","workspace"]}}\n{"op":"add","path":"/elements/hero","value":{"type":"Hero","props":{"headline":"Record an invoice"},"children":[]}}\n{"op":"add","path":"/elements/workspace","value":{"type":"Workspace","props":{"rail":"right"},"children":["invoice-work","source-rail"]}}\n{"op":"add","path":"/elements/invoice-work","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl"},"children":["invoice-details","billing-address","billable-lines"]}}\n{"op":"add","path":"/elements/invoice-details","value":{"type":"Section","props":{"number":"01","title":"Invoice details"},"children":["invoice-fields","payment-details"]}}\n{"op":"add","path":"/elements/invoice-fields","value":{"type":"Grid","props":{"columns":2,"gap":"md"},"children":["reference","issued-on","total","status"]}}\n{"op":"add","path":"/elements/reference","value":{"type":"Input","props":{"label":"Reference","name":"invoice.reference","value":{"$bindState":"/inputs/invoice/reference"},"checks":[{"type":"required","message":"Enter an invoice reference."}]},"children":[]}}\n{"op":"add","path":"/elements/issued-on","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/issued_on","label":"Issued on"},"children":[]}}\n{"op":"add","path":"/elements/total","value":{"type":"NumberInput","props":{"label":"Total amount due","name":"invoice.total","value":{"$bindState":"/inputs/invoice/total"}},"children":[]}}\n{"op":"add","path":"/elements/status","value":{"type":"Segmented","props":{"label":"Status","name":"invoice.status","options":["draft","sent","paid","void"],"value":{"$bindState":"/inputs/invoice/status"}},"children":[]}}\n{"op":"add","path":"/elements/payment-details","value":{"type":"Collapsible","props":{"title":"Payment details","defaultOpen":false},"children":["payment-settled","settled-at"]}}\n{"op":"add","path":"/elements/payment-settled","value":{"type":"Checkbox","props":{"label":"Payment settled","name":"invoice.paid","checked":{"$bindState":"/inputs/invoice/paid"}},"children":[]}}\n{"op":"add","path":"/elements/settled-at","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/settled_at","label":"Payment cleared at"},"children":[]}}\n{"op":"add","path":"/elements/billing-address","value":{"type":"Section","props":{"number":"02","title":"Bill to"},"children":["street","address-fields"]}}\n{"op":"add","path":"/elements/street","value":{"type":"Input","props":{"label":"Street and number","name":"invoice.billed_to.street","value":{"$bindState":"/inputs/invoice/billed_to/street"},"checks":[{"type":"required","message":"Enter a street and number."}]},"children":[]}}\n{"op":"add","path":"/elements/address-fields","value":{"type":"Grid","props":{"columns":2,"gap":"md"},"children":["city","country"]}}\n{"op":"add","path":"/elements/city","value":{"type":"Input","props":{"label":"City","name":"invoice.billed_to.city","value":{"$bindState":"/inputs/invoice/billed_to/city"},"checks":[{"type":"required","message":"Enter a city."}]},"children":[]}}\n{"op":"add","path":"/elements/country","value":{"type":"Select","props":{"label":"Country","name":"invoice.billed_to.country","options":["France","Germany","Spain","United Kingdom"],"value":{"$bindState":"/inputs/invoice/billed_to/country"}},"children":[]}}\n{"op":"add","path":"/elements/billable-lines","value":{"type":"Section","props":{"number":"03","title":"Billable lines"},"children":["line-items","notes"]}}\n{"op":"add","path":"/elements/line-items","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/lines","label":"Line items"},"children":[]}}\n{"op":"add","path":"/elements/notes","value":{"type":"Input","props":{"label":"Notes (optional)","name":"invoice.notes","value":{"$bindState":"/inputs/invoice/notes"}},"children":[]}}\n{"op":"add","path":"/elements/source-rail","value":{"type":"Rail","props":{"title":"Source document"},"children":["original-document","record-invoice"]}}\n{"op":"add","path":"/elements/original-document","value":{"type":"MthdsField","props":{"path":"/inputs/source","label":"Original document"},"children":[]}}\n{"op":"add","path":"/elements/record-invoice","value":{"type":"Cta","props":{"label":"Record invoice","hint":"Invoice details and a source document are required."},"children":[],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}',
     spec: {
       root: 'page',
       elements: {
@@ -42,20 +43,12 @@ export const SPECS: SpecFixture[] = [
             direction: 'vertical',
             gap: 'xl',
           },
-          children: ['header', 'workspace'],
-        },
-        header: {
-          type: 'Stack',
-          props: {
-            direction: 'vertical',
-            gap: 'sm',
-          },
-          children: ['hero'],
+          children: ['hero', 'workspace'],
         },
         hero: {
           type: 'Hero',
           props: {
-            headline: 'Prepare an invoice',
+            headline: 'Record an invoice',
           },
           children: [],
         },
@@ -72,27 +65,28 @@ export const SPECS: SpecFixture[] = [
             direction: 'vertical',
             gap: 'xl',
           },
-          children: ['invoice-details', 'billed-to', 'billable-lines', 'payment', 'optional-note'],
+          children: ['invoice-details', 'billing-address', 'billable-lines'],
         },
         'invoice-details': {
           type: 'Section',
           props: {
+            number: '01',
             title: 'Invoice details',
           },
-          children: ['invoice-details-grid', 'invoice-status'],
+          children: ['invoice-fields', 'payment-details'],
         },
-        'invoice-details-grid': {
+        'invoice-fields': {
           type: 'Grid',
           props: {
             columns: 2,
             gap: 'md',
           },
-          children: ['invoice-reference', 'invoice-issued-on'],
+          children: ['reference', 'issued-on', 'total', 'status'],
         },
-        'invoice-reference': {
+        reference: {
           type: 'Input',
           props: {
-            label: 'Reference *',
+            label: 'Reference',
             name: 'invoice.reference',
             value: {
               $bindState: '/inputs/invoice/reference',
@@ -106,7 +100,7 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'invoice-issued-on': {
+        'issued-on': {
           type: 'MthdsField',
           props: {
             path: '/inputs/invoice/issued_on',
@@ -114,10 +108,21 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'invoice-status': {
+        total: {
+          type: 'NumberInput',
+          props: {
+            label: 'Total amount due',
+            name: 'invoice.total',
+            value: {
+              $bindState: '/inputs/invoice/total',
+            },
+          },
+          children: [],
+        },
+        status: {
           type: 'Segmented',
           props: {
-            label: 'Status *',
+            label: 'Status',
             name: 'invoice.status',
             options: ['draft', 'sent', 'paid', 'void'],
             value: {
@@ -126,25 +131,45 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'billed-to': {
+        'payment-details': {
+          type: 'Collapsible',
+          props: {
+            title: 'Payment details',
+            defaultOpen: false,
+          },
+          children: ['payment-settled', 'settled-at'],
+        },
+        'payment-settled': {
+          type: 'Checkbox',
+          props: {
+            label: 'Payment settled',
+            name: 'invoice.paid',
+            checked: {
+              $bindState: '/inputs/invoice/paid',
+            },
+          },
+          children: [],
+        },
+        'settled-at': {
+          type: 'MthdsField',
+          props: {
+            path: '/inputs/invoice/settled_at',
+            label: 'Payment cleared at',
+          },
+          children: [],
+        },
+        'billing-address': {
           type: 'Section',
           props: {
-            title: 'Billed to',
+            number: '02',
+            title: 'Bill to',
           },
-          children: ['address-grid', 'address-country'],
+          children: ['street', 'address-fields'],
         },
-        'address-grid': {
-          type: 'Grid',
-          props: {
-            columns: 2,
-            gap: 'md',
-          },
-          children: ['address-street', 'address-city'],
-        },
-        'address-street': {
+        street: {
           type: 'Input',
           props: {
-            label: 'Street and number *',
+            label: 'Street and number',
             name: 'invoice.billed_to.street',
             value: {
               $bindState: '/inputs/invoice/billed_to/street',
@@ -158,10 +183,18 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'address-city': {
+        'address-fields': {
+          type: 'Grid',
+          props: {
+            columns: 2,
+            gap: 'md',
+          },
+          children: ['city', 'country'],
+        },
+        city: {
           type: 'Input',
           props: {
-            label: 'City *',
+            label: 'City',
             name: 'invoice.billed_to.city',
             value: {
               $bindState: '/inputs/invoice/billed_to/city',
@@ -175,10 +208,10 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'address-country': {
-          type: 'Segmented',
+        country: {
+          type: 'Select',
           props: {
-            label: 'Country (optional)',
+            label: 'Country',
             name: 'invoice.billed_to.country',
             options: ['France', 'Germany', 'Spain', 'United Kingdom'],
             value: {
@@ -190,9 +223,10 @@ export const SPECS: SpecFixture[] = [
         'billable-lines': {
           type: 'Section',
           props: {
+            number: '03',
             title: 'Billable lines',
           },
-          children: ['line-items'],
+          children: ['line-items', 'notes'],
         },
         'line-items': {
           type: 'MthdsField',
@@ -202,63 +236,10 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        payment: {
-          type: 'Section',
-          props: {
-            title: 'Payment',
-          },
-          children: ['payment-grid'],
-        },
-        'payment-grid': {
-          type: 'Grid',
-          props: {
-            columns: 2,
-            gap: 'md',
-          },
-          children: ['invoice-total', 'payment-cleared', 'payment-cleared-at'],
-        },
-        'invoice-total': {
-          type: 'NumberInput',
-          props: {
-            label: 'Total amount due *',
-            name: 'invoice.total',
-            value: {
-              $bindState: '/inputs/invoice/total',
-            },
-          },
-          children: [],
-        },
-        'payment-cleared': {
-          type: 'Checkbox',
-          props: {
-            label: 'Payment has cleared',
-            name: 'invoice.paid',
-            checked: {
-              $bindState: '/inputs/invoice/paid',
-            },
-          },
-          children: [],
-        },
-        'payment-cleared-at': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/invoice/settled_at',
-            label: 'Cleared at (optional)',
-          },
-          children: [],
-        },
-        'optional-note': {
-          type: 'Collapsible',
-          props: {
-            title: 'Add a note (optional)',
-            defaultOpen: false,
-          },
-          children: ['invoice-notes'],
-        },
-        'invoice-notes': {
+        notes: {
           type: 'Input',
           props: {
-            label: 'Notes',
+            label: 'Notes (optional)',
             name: 'invoice.notes',
             value: {
               $bindState: '/inputs/invoice/notes',
@@ -271,20 +252,20 @@ export const SPECS: SpecFixture[] = [
           props: {
             title: 'Source document',
           },
-          children: ['source-document', 'prepare-invoice'],
+          children: ['original-document', 'record-invoice'],
         },
-        'source-document': {
+        'original-document': {
           type: 'MthdsField',
           props: {
             path: '/inputs/source',
-            label: 'Document',
+            label: 'Original document',
           },
           children: [],
         },
-        'prepare-invoice': {
+        'record-invoice': {
           type: 'Cta',
           props: {
-            label: 'Prepare invoice',
+            label: 'Record invoice',
             hint: 'Invoice details and a source document are required.',
           },
           children: [],
@@ -303,82 +284,78 @@ export const SPECS: SpecFixture[] = [
     },
     plan: {
       purpose:
-        'Help someone turn a commercial invoice and its source document into a complete, structured invoice without losing sight of the original.',
-      title: 'Prepare an invoice',
+        'Help a person recording a commercial invoice capture its billable details and attach the original document in one focused workspace.',
+      title: 'Record an invoice',
       composition:
-        'Place a compact Hero above a Workspace with the invoice work on the left and a sticky source-document Rail on the right; stack the rail after the work on narrow screens. Use flat Sections, generous space between stages, and compact two-column Grids within them, collapsing grids to one column on narrow screens. Lead with the invoice reference and status, then the billing address and billable lines, followed by payment details; fold only optional notes away. The source Rail is the only boxed surface and holds the document control and the sole Cta beneath it. Keep labels concise, mark required inputs, use theme-native component styling, and introduce no currency or computed amounts.',
+        "Open with a compact Hero, then a Workspace with the invoice work on the left and a narrow, sticky source-document Rail on the right. The work is three flat, numbered Sections: invoice details, billing address, and billable lines; use compact two-column field grids that become single columns on narrow screens. Keep optional payment details in a Collapsible after the invoice's required fields. The Rail is the only boxed surface and holds the document attachment followed by the sole run control; on narrow screens it follows all three work sections. Use short labels, generous separation between stages, and theme-aware text and surfaces that remain legible in light and dark themes.",
       regions: [
         {
           title: null,
-          purpose: 'Name the task without adding instructions or a competing header.',
-          container: 'Stack',
-          elements: ['Hero — headline: "Prepare an invoice"; no subtitle or eyebrow.'],
+          purpose: 'Name the task without introducing a separate explanatory panel.',
+          container: 'Hero',
+          elements: [
+            'Hero — headline "Record an invoice"; the page\'s only h1; no lede or eyebrow.',
+          ],
         },
         {
           title: 'Invoice details',
           purpose:
-            'Establish which invoice this is and where it stands before entering its contents.',
+            "Establish the invoice's identity, amount and current status before collecting its supporting details.",
           container: 'Section',
           elements: [
-            'Grid — two columns, holding Reference and Issued on; one column on narrow screens.',
-            'Input — /inputs/invoice/reference; label: "Reference"; required validation.',
-            'MthdsField — /inputs/invoice/issued_on; label: "Issued on".',
-            'Segmented — /inputs/invoice/status; label: "Status"; options exactly: "draft", "sent", "paid", "void"; required validation; full width beneath the Grid.',
+            'Section — number "01", title "Invoice details"; holds the required-field Grid and optional-payment Collapsible.',
+            'Grid — two columns on wide screens, one on narrow screens; holds reference, issued date, total and status in that order.',
+            'Input — $bindState /inputs/invoice/reference; label "Reference"; required.',
+            'MthdsField — path /inputs/invoice/issued_on; label "Issued on"; required date delegated whole.',
+            'NumberInput — $bindState /inputs/invoice/total; label "Total amount due"; required; no unit, min, max or step specified.',
+            'Segmented — $bindState /inputs/invoice/status; label "Status"; options exactly ["draft", "sent", "paid", "void"]; required.',
+            'Collapsible — trigger "Payment details"; initially closed; holds Checkbox then MthdsField; open state belongs to the component.',
+            'Checkbox — $bindState /inputs/invoice/paid on checked; label "Payment settled"; optional; does not hide or change other inputs.',
+            'MthdsField — path /inputs/invoice/settled_at; label "Payment cleared at"; optional date with time delegated whole.',
           ],
         },
         {
-          title: 'Billed to',
-          purpose: "Keep the recipient's address together, ahead of the billable lines.",
+          title: 'Bill to',
+          purpose: "Collect the recipient's billing address as a single compact stage.",
           container: 'Section',
           elements: [
-            'Input — /inputs/invoice/billed_to/street; label: "Street and number"; required validation.',
-            'Input — /inputs/invoice/billed_to/city; label: "City"; required validation.',
-            'Segmented — /inputs/invoice/billed_to/country; label: "Country (optional)"; options exactly: "France", "Germany", "Spain", "United Kingdom"; full width.',
+            'Section — number "02", title "Bill to"; holds street Input followed by an address Grid.',
+            'Input — $bindState /inputs/invoice/billed_to/street; label "Street and number"; required; full width.',
+            'Grid — two columns on wide screens, one on narrow screens; holds city Input and country Select.',
+            'Input — $bindState /inputs/invoice/billed_to/city; label "City"; required.',
+            'Select — $bindState /inputs/invoice/billed_to/country; label "Country"; options exactly ["France", "Germany", "Spain", "United Kingdom"]; optional; use a dropdown because the full choices are too long for the half-width row.',
           ],
         },
         {
           title: 'Billable lines',
-          purpose: "Give the invoice's itemized contents the full width of the work column.",
-          container: 'Section',
-          elements: ['MthdsField — /inputs/invoice/lines; label: "Line items".'],
-        },
-        {
-          title: 'Payment',
           purpose:
-            'Collect the stated total and settlement facts together without deriving payment status or currency.',
+            "Give the invoice's line items their own full-width working area, with an optional note beneath.",
           container: 'Section',
           elements: [
-            'NumberInput — /inputs/invoice/total; label: "Total amount due"; required validation; no unit, minimum, maximum, or step.',
-            'Checkbox — /inputs/invoice/paid; label: "Payment has cleared"; optional; does not hide or alter any other input.',
-            'MthdsField — /inputs/invoice/settled_at; label: "Cleared at (optional)"; always visible within this section.',
-          ],
-        },
-        {
-          title: 'Add a note (optional)',
-          purpose: 'Keep a nonessential note available without crowding the main invoice work.',
-          container: 'Collapsible',
-          elements: [
-            'Input — /inputs/invoice/notes; label: "Notes"; optional; Collapsible starts closed.',
+            'Section — number "03", title "Billable lines"; holds delegated line editor and notes Input.',
+            'MthdsField — path /inputs/invoice/lines; label "Line items"; required list delegated whole.',
+            'Input — $bindState /inputs/invoice/notes; label "Notes (optional)"; optional text.',
           ],
         },
         {
           title: 'Source document',
           purpose:
-            'Keep the original document and the single run control together beside the invoice work.',
+            'Keep the required original document and the single action together beside the invoice work.',
           container: 'Rail',
           elements: [
-            'MthdsField — /inputs/source; label: "Document".',
-            'Cta — label: "Prepare invoice"; hint: "Invoice details and a source document are required."; on.press: validateForm then run.',
+            'Rail — title "Source document"; the second child of Workspace; holds document MthdsField and Cta in order.',
+            'MthdsField — path /inputs/source; label "Original document"; required file delegated whole.',
+            'Cta — label "Record invoice"; hint "Invoice details and a source document are required."; on.press runs validateForm then run; the page\'s only run control.',
           ],
         },
       ],
-      call_to_action: 'Prepare invoice — Invoice details and a source document are required.',
+      call_to_action: 'Record invoice — Invoice details and a source document are required.',
       defaults: [],
       delegated: [
-        '/inputs/invoice/issued_on — date; explicitly delegated by the brief.',
-        '/inputs/invoice/settled_at — date with time; explicitly delegated by the brief.',
-        '/inputs/invoice/lines — structured line-item list; explicitly delegated by the brief.',
-        '/inputs/source — source document file; explicitly delegated by the brief.',
+        '/inputs/invoice/issued_on — required date; explicitly delegated to MthdsField.',
+        '/inputs/invoice/settled_at — optional date with time; explicitly delegated to MthdsField.',
+        '/inputs/invoice/lines — required line-item list; explicitly delegated to MthdsField.',
+        '/inputs/source — required document file; explicitly delegated to MthdsField.',
       ],
     },
   },
@@ -386,26 +363,27 @@ export const SPECS: SpecFixture[] = [
     pipeRef: 'structured.invoice_with_source',
     producer: 'pipelex-method',
     model: 'gpt-6.1-sol',
-    seed: 'NKONR0nHRFFCfh3dkHC2BVcPAZCJ7Hn4',
+    seed: '10Yd9EAsnGlnJySUDdPPSnuFG0SF2jaT',
     frame: 'composer',
-    style: 'bold',
-    promptHash: '30cf9bc059f6',
-    date: '2026-11-07',
-    brief: 'data/briefs/structured.invoice_with_source.composer.bold.md',
+    shell: 'Workspace',
+    promptHash: '0ea0e645839c',
+    date: '2026-11-29',
+    brief: 'data/briefs/structured.invoice_with_source.composer.md',
     jsonl:
-      '{"op":"add","path":"/root","value":"invoice-composer"}\n{"op":"add","path":"/elements/invoice-composer","value":{"type":"Composer","props":{"headline":"Describe your invoice","lede":"Invoice details, backed by the original document.","columns":"1","runLabel":"Describe my invoice"},"children":["invoice-grid","line-items-group"],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}\n{"op":"add","path":"/elements/invoice-grid","value":{"type":"Grid","props":{"columns":2,"gap":"md"},"children":["source-group","invoice-group","bill-to-group","payment-group"]}}\n{"op":"add","path":"/elements/source-group","value":{"type":"FieldGroup","props":{"title":"Source"},"children":["original-document"]}}\n{"op":"add","path":"/elements/original-document","value":{"type":"MthdsField","props":{"path":"/inputs/source","label":"Original document"},"children":[]}}\n{"op":"add","path":"/elements/invoice-group","value":{"type":"FieldGroup","props":{"title":"Invoice"},"children":["invoice-reference","invoice-issued-on","invoice-total","invoice-status"]}}\n{"op":"add","path":"/elements/invoice-reference","value":{"type":"Input","props":{"label":"Reference","name":"invoice-reference","value":{"$bindState":"/inputs/invoice/reference"},"checks":[{"type":"required","message":"Enter the invoice reference."}]},"children":[]}}\n{"op":"add","path":"/elements/invoice-issued-on","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/issued_on","label":"Issued on"},"children":[]}}\n{"op":"add","path":"/elements/invoice-total","value":{"type":"NumberInput","props":{"label":"Total due","name":"invoice-total","value":{"$bindState":"/inputs/invoice/total"}},"children":[]}}\n{"op":"add","path":"/elements/invoice-status","value":{"type":"Segmented","props":{"label":"Status","name":"invoice-status","options":["draft","sent","paid","void"],"value":{"$bindState":"/inputs/invoice/status"}},"children":[]}}\n{"op":"add","path":"/elements/bill-to-group","value":{"type":"FieldGroup","props":{"title":"Bill to"},"children":["billing-street","billing-city","billing-country"]}}\n{"op":"add","path":"/elements/billing-street","value":{"type":"Input","props":{"label":"Street and number","name":"billing-street","value":{"$bindState":"/inputs/invoice/billed_to/street"},"checks":[{"type":"required","message":"Enter the street and number."}]},"children":[]}}\n{"op":"add","path":"/elements/billing-city","value":{"type":"Input","props":{"label":"City","name":"billing-city","value":{"$bindState":"/inputs/invoice/billed_to/city"},"checks":[{"type":"required","message":"Enter the city."}]},"children":[]}}\n{"op":"add","path":"/elements/billing-country","value":{"type":"Select","props":{"label":"Country","name":"billing-country","options":["France","Germany","Spain","United Kingdom"],"value":{"$bindState":"/inputs/invoice/billed_to/country"}},"children":[]}}\n{"op":"add","path":"/elements/payment-group","value":{"type":"FieldGroup","props":{"title":"Payment"},"children":["payment-settled","payment-cleared-at"]}}\n{"op":"add","path":"/elements/payment-settled","value":{"type":"Checkbox","props":{"label":"Payment settled","name":"payment-settled","checked":{"$bindState":"/inputs/invoice/paid"}},"children":[]}}\n{"op":"add","path":"/elements/payment-cleared-at","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/settled_at","label":"Payment cleared at"},"children":[]}}\n{"op":"add","path":"/elements/line-items-group","value":{"type":"FieldGroup","props":{"title":"Line items"},"children":["billable-lines","invoice-notes"]}}\n{"op":"add","path":"/elements/billable-lines","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/lines","label":"Billable lines"},"children":[]}}\n{"op":"add","path":"/elements/invoice-notes","value":{"type":"Input","props":{"label":"Notes","name":"invoice-notes","value":{"$bindState":"/inputs/invoice/notes"}},"children":[]}}',
+      '{"op":"add","path":"/root","value":"invoice-composer"}\n{"op":"add","path":"/elements/invoice-composer","value":{"type":"Composer","props":{"headline":"Describe an invoice","lede":"Pair the invoice details with the original document.","columns":"1","runLabel":"Describe my invoice","notes":["A text result."]},"children":["invoice-document-grid","billing-payment-grid","line-items-group"],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}\n{"op":"add","path":"/elements/invoice-document-grid","value":{"type":"Grid","props":{"columns":2,"gap":"lg"},"children":["invoice-group","document-group"]}}\n{"op":"add","path":"/elements/invoice-group","value":{"type":"FieldGroup","props":{"title":"Invoice"},"children":["invoice-reference","invoice-issued-on","invoice-total","invoice-status"]}}\n{"op":"add","path":"/elements/invoice-reference","value":{"type":"Input","props":{"label":"Invoice reference","name":"invoice-reference","value":{"$bindState":"/inputs/invoice/reference"},"checks":[{"type":"required","message":"Enter the invoice reference."}]},"children":[]}}\n{"op":"add","path":"/elements/invoice-issued-on","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/issued_on"},"children":[]}}\n{"op":"add","path":"/elements/invoice-total","value":{"type":"NumberInput","props":{"label":"Total due","name":"invoice-total","value":{"$bindState":"/inputs/invoice/total"}},"children":[]}}\n{"op":"add","path":"/elements/invoice-status","value":{"type":"Segmented","props":{"label":"Status","name":"invoice-status","options":["draft","sent","paid","void"],"value":{"$bindState":"/inputs/invoice/status"}},"children":[]}}\n{"op":"add","path":"/elements/document-group","value":{"type":"FieldGroup","props":{"title":"Original document"},"children":["source-document"]}}\n{"op":"add","path":"/elements/source-document","value":{"type":"MthdsField","props":{"path":"/inputs/source"},"children":[]}}\n{"op":"add","path":"/elements/billing-payment-grid","value":{"type":"Grid","props":{"columns":2,"gap":"lg"},"children":["billed-to-group","payment-group"]}}\n{"op":"add","path":"/elements/billed-to-group","value":{"type":"FieldGroup","props":{"title":"Billed to"},"children":["billing-street","billing-city","billing-country"]}}\n{"op":"add","path":"/elements/billing-street","value":{"type":"Input","props":{"label":"Street and number","name":"billing-street","value":{"$bindState":"/inputs/invoice/billed_to/street"},"checks":[{"type":"required","message":"Enter the street and number."}]},"children":[]}}\n{"op":"add","path":"/elements/billing-city","value":{"type":"Input","props":{"label":"City","name":"billing-city","value":{"$bindState":"/inputs/invoice/billed_to/city"},"checks":[{"type":"required","message":"Enter the city."}]},"children":[]}}\n{"op":"add","path":"/elements/billing-country","value":{"type":"Select","props":{"label":"Country","name":"billing-country","options":["France","Germany","Spain","United Kingdom"],"value":{"$bindState":"/inputs/invoice/billed_to/country"}},"children":[]}}\n{"op":"add","path":"/elements/payment-group","value":{"type":"FieldGroup","props":{"title":"Payment"},"children":["payment-settled","payment-cleared-at"]}}\n{"op":"add","path":"/elements/payment-settled","value":{"type":"Checkbox","props":{"label":"Payment settled","name":"payment-settled","checked":{"$bindState":"/inputs/invoice/paid"}},"children":[]}}\n{"op":"add","path":"/elements/payment-cleared-at","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/settled_at"},"children":[]}}\n{"op":"add","path":"/elements/line-items-group","value":{"type":"FieldGroup","props":{"title":"Line items"},"children":["billable-lines","invoice-notes"]}}\n{"op":"add","path":"/elements/billable-lines","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/lines"},"children":[]}}\n{"op":"add","path":"/elements/invoice-notes","value":{"type":"Input","props":{"label":"Notes","name":"invoice-notes","value":{"$bindState":"/inputs/invoice/notes"}},"children":[]}}',
     spec: {
       root: 'invoice-composer',
       elements: {
         'invoice-composer': {
           type: 'Composer',
           props: {
-            headline: 'Describe your invoice',
-            lede: 'Invoice details, backed by the original document.',
+            headline: 'Describe an invoice',
+            lede: 'Pair the invoice details with the original document.',
             columns: '1',
             runLabel: 'Describe my invoice',
+            notes: ['A text result.'],
           },
-          children: ['invoice-grid', 'line-items-group'],
+          children: ['invoice-document-grid', 'billing-payment-grid', 'line-items-group'],
           on: {
             press: [
               {
@@ -417,28 +395,13 @@ export const SPECS: SpecFixture[] = [
             ],
           },
         },
-        'invoice-grid': {
+        'invoice-document-grid': {
           type: 'Grid',
           props: {
             columns: 2,
-            gap: 'md',
+            gap: 'lg',
           },
-          children: ['source-group', 'invoice-group', 'bill-to-group', 'payment-group'],
-        },
-        'source-group': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Source',
-          },
-          children: ['original-document'],
-        },
-        'original-document': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/source',
-            label: 'Original document',
-          },
-          children: [],
+          children: ['invoice-group', 'document-group'],
         },
         'invoice-group': {
           type: 'FieldGroup',
@@ -450,7 +413,7 @@ export const SPECS: SpecFixture[] = [
         'invoice-reference': {
           type: 'Input',
           props: {
-            label: 'Reference',
+            label: 'Invoice reference',
             name: 'invoice-reference',
             value: {
               $bindState: '/inputs/invoice/reference',
@@ -468,7 +431,6 @@ export const SPECS: SpecFixture[] = [
           type: 'MthdsField',
           props: {
             path: '/inputs/invoice/issued_on',
-            label: 'Issued on',
           },
           children: [],
         },
@@ -495,10 +457,32 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'bill-to-group': {
+        'document-group': {
           type: 'FieldGroup',
           props: {
-            title: 'Bill to',
+            title: 'Original document',
+          },
+          children: ['source-document'],
+        },
+        'source-document': {
+          type: 'MthdsField',
+          props: {
+            path: '/inputs/source',
+          },
+          children: [],
+        },
+        'billing-payment-grid': {
+          type: 'Grid',
+          props: {
+            columns: 2,
+            gap: 'lg',
+          },
+          children: ['billed-to-group', 'payment-group'],
+        },
+        'billed-to-group': {
+          type: 'FieldGroup',
+          props: {
+            title: 'Billed to',
           },
           children: ['billing-street', 'billing-city', 'billing-country'],
         },
@@ -570,7 +554,6 @@ export const SPECS: SpecFixture[] = [
           type: 'MthdsField',
           props: {
             path: '/inputs/invoice/settled_at',
-            label: 'Payment cleared at',
           },
           children: [],
         },
@@ -585,7 +568,6 @@ export const SPECS: SpecFixture[] = [
           type: 'MthdsField',
           props: {
             path: '/inputs/invoice/lines',
-            label: 'Billable lines',
           },
           children: [],
         },
@@ -604,919 +586,80 @@ export const SPECS: SpecFixture[] = [
     },
     plan: {
       purpose:
-        'Help someone handling an invoice turn its details and source document into a text description.',
-      title: 'Describe your invoice',
+        'Help someone handling an invoice describe its details alongside the original document and get a text result.',
+      title: 'Describe an invoice',
       composition:
-        'Use one centred Composer with a short, heavy headline and the line “Invoice details, backed by the original document.” Keep its raised panel compact: Composer columns="1" contains a two-column Grid with Source then Invoice in the first row, and Bill to then Payment in the second row; below the Grid, place a full-width Line items FieldGroup. The Grid becomes one column on narrow screens, preserving that order. Use small h2 group titles, no nested cards, no collapsed inputs and no repeated values. The Composer\'s sticky host action row is the only run location, with on.press bound to validateForm then run; add no notes or surrounding chrome.',
+        "Use one Composer in the host's centred column, with the headline and the line “Pair the invoice details with the original document.” above its input panel. Set Composer columns to 1; inside it, place a two-column Grid holding Invoice on the left and Original document on the right, followed by another two-column Grid holding Billed to on the left and Payment on the right. Both grids become single columns on narrow screens, preserving that order. Finish with a full-width Line items group containing the delegated list and optional notes. Keep all inputs visible, with no nested cards or folds. The Composer's persistent action row is the only place to run the method; leave timing to the host and appearance to the shell.",
       regions: [
         {
           title: null,
           purpose:
-            "Carry the page headline, the single input surface and the host's persistent run action.",
+            "Carry the single headline, the input panel and the host's persistent run action without adding surrounding chrome.",
           container: 'Composer',
           elements: [
-            'Composer: title="Describe your invoice"; description="Invoice details, backed by the original document."; columns="1"; contains the two-column Grid followed by the Line items FieldGroup; runLabel="Describe my invoice"; on.press=validateForm then run.',
-            'Grid: two columns, collapsing to one on narrow screens; holds Source, Invoice, Bill to and Payment FieldGroups in that order.',
-          ],
-        },
-        {
-          title: 'Source',
-          purpose: "Put the original document first, alongside the invoice's identifying details.",
-          container: 'FieldGroup',
-          elements: [
-            'MthdsField: /inputs/source; label="Original document"; required; delegated document control.',
+            'Composer — title “Describe an invoice”; lede “Pair the invoice details with the original document.”; columns 1; runLabel “Describe my invoice”; on.press: validateForm then run; notes: “A text result.”',
+            'Grid — two columns, holding the Invoice FieldGroup then the Original document FieldGroup; one column on narrow screens.',
+            'Grid — two columns, holding the Billed to FieldGroup then the Payment FieldGroup; one column on narrow screens.',
+            'FieldGroup — full-width Line items group.',
           ],
         },
         {
           title: 'Invoice',
           purpose:
-            'Keep identification, issue date, amount and current status together in the top-right group.',
+            "Start with the invoice's identity, date, amount and lifecycle status, beside its source document.",
           container: 'FieldGroup',
           elements: [
-            'Input: $bindState /inputs/invoice/reference; label="Reference"; required.',
-            'MthdsField: /inputs/invoice/issued_on; label="Issued on"; required; delegated date control.',
-            'NumberInput: $bindState /inputs/invoice/total; label="Total due"; required; no unit, min, max or step.',
-            'Segmented: $bindState /inputs/invoice/status; label="Status"; options exactly ["draft", "sent", "paid", "void"]; required.',
+            'Input — /inputs/invoice/reference; label “Invoice reference”; required validation.',
+            'MthdsField — /inputs/invoice/issued_on; label “Issue date”.',
+            'NumberInput — /inputs/invoice/total; label “Total due”; required validation; no unit, bounds or step.',
+            'Segmented — /inputs/invoice/status; label “Status”; options exactly ["draft", "sent", "paid", "void"]; required validation.',
           ],
         },
         {
-          title: 'Bill to',
-          purpose: "Collect the recipient's address in the second row's left column.",
+          title: 'Original document',
+          purpose:
+            'Make the required source document immediately visible alongside the first invoice details.',
+          container: 'FieldGroup',
+          elements: ['MthdsField — /inputs/source; label “Source document”.'],
+        },
+        {
+          title: 'Billed to',
+          purpose: 'Collect the billing address as a compact group below the invoice essentials.',
           container: 'FieldGroup',
           elements: [
-            'Input: $bindState /inputs/invoice/billed_to/street; label="Street and number"; required.',
-            'Input: $bindState /inputs/invoice/billed_to/city; label="City"; required.',
-            'Select: $bindState /inputs/invoice/billed_to/country; label="Country"; options exactly ["France", "Germany", "Spain", "United Kingdom"]; optional; use a dropdown because these labels do not fit one line in the half-width group.',
+            'Input — /inputs/invoice/billed_to/street; label “Street and number”; required validation.',
+            'Input — /inputs/invoice/billed_to/city; label “City”; required validation.',
+            'Select — /inputs/invoice/billed_to/country; label “Country”; options exactly ["France", "Germany", "Spain", "United Kingdom"]; optional; use a dropdown because the options do not fit comfortably on one line in this column.',
           ],
         },
         {
           title: 'Payment',
           purpose:
-            'Keep settlement details together opposite the address without hiding the optional timestamp.',
+            'Keep the optional settlement details together, separate from the required invoice status.',
           container: 'FieldGroup',
           elements: [
-            'Checkbox: $bindState /inputs/invoice/paid on checked; label="Payment settled"; optional; does not change visibility.',
-            'MthdsField: /inputs/invoice/settled_at; label="Payment cleared at"; optional; delegated date-with-time control; always visible.',
+            'Checkbox — /inputs/invoice/paid; label “Payment settled”; optional; no conditional visibility.',
+            'MthdsField — /inputs/invoice/settled_at; label “Payment cleared at”.',
           ],
         },
         {
           title: 'Line items',
           purpose:
-            "Give the billable-line editor the panel's full width, with optional notes immediately beneath it.",
+            'Give the structured billable lines the full panel width and leave room for optional invoice notes beneath them.',
           container: 'FieldGroup',
           elements: [
-            'MthdsField: /inputs/invoice/lines; label="Billable lines"; required; delegated list control.',
-            'Input: $bindState /inputs/invoice/notes; label="Notes"; optional.',
-          ],
-        },
-      ],
-      call_to_action: 'Describe my invoice',
-      defaults: null,
-      delegated: [
-        '/inputs/invoice/issued_on — brief delegates the date control.',
-        '/inputs/invoice/settled_at — brief delegates the date-with-time control.',
-        '/inputs/invoice/lines — brief delegates the structured line-item list.',
-        '/inputs/source — brief delegates the document upload.',
-      ],
-    },
-  },
-  {
-    pipeRef: 'structured.invoice_with_source',
-    producer: 'pipelex-method',
-    model: 'gpt-6.1-sol',
-    seed: 'C3QpGOlnZKRjxlLujNKlqQHNq6q1A15t',
-    frame: 'composer',
-    style: 'editorial',
-    promptHash: '30cf9bc059f6',
-    date: '2026-11-07',
-    brief: 'data/briefs/structured.invoice_with_source.composer.editorial.md',
-    jsonl:
-      '{"op":"add","path":"/root","value":"invoice-composer"}\n{"op":"add","path":"/elements/invoice-composer","value":{"type":"Composer","props":{"headline":"Put the invoice into words","lede":"Describe the invoice and attach its source document.","columns":"2","runLabel":"Describe the invoice","notes":["A text response."]},"children":["source-reference","billed-to","charges","payment"],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}\n{"op":"add","path":"/elements/source-reference","value":{"type":"FieldGroup","props":{"title":"Source & reference"},"children":["source-document","invoice-reference","issued-on"]}}\n{"op":"add","path":"/elements/source-document","value":{"type":"MthdsField","props":{"path":"/inputs/source"},"children":[]}}\n{"op":"add","path":"/elements/invoice-reference","value":{"type":"Input","props":{"label":"Invoice reference","name":"invoice-reference","value":{"$bindState":"/inputs/invoice/reference"},"checks":[{"type":"required","message":"Enter the invoice reference."}]},"children":[]}}\n{"op":"add","path":"/elements/issued-on","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/issued_on"},"children":[]}}\n{"op":"add","path":"/elements/billed-to","value":{"type":"FieldGroup","props":{"title":"Billed to"},"children":["billing-street","billing-city","billing-country"]}}\n{"op":"add","path":"/elements/billing-street","value":{"type":"Input","props":{"label":"Street and number","name":"billing-street","value":{"$bindState":"/inputs/invoice/billed_to/street"},"checks":[{"type":"required","message":"Enter the street and number."}]},"children":[]}}\n{"op":"add","path":"/elements/billing-city","value":{"type":"Input","props":{"label":"City","name":"billing-city","value":{"$bindState":"/inputs/invoice/billed_to/city"},"checks":[{"type":"required","message":"Enter the city."}]},"children":[]}}\n{"op":"add","path":"/elements/billing-country","value":{"type":"Segmented","props":{"label":"Country","name":"billing-country","options":["France","Germany","Spain","United Kingdom"],"value":{"$bindState":"/inputs/invoice/billed_to/country"}},"children":[]}}\n{"op":"add","path":"/elements/charges","value":{"type":"FieldGroup","props":{"title":"Charges"},"children":["total-amount","billable-lines","invoice-notes"]}}\n{"op":"add","path":"/elements/total-amount","value":{"type":"NumberInput","props":{"label":"Total amount due","name":"total-amount","value":{"$bindState":"/inputs/invoice/total"}},"children":[]}}\n{"op":"add","path":"/elements/billable-lines","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/lines"},"children":[]}}\n{"op":"add","path":"/elements/invoice-notes","value":{"type":"Input","props":{"label":"Notes","name":"invoice-notes","value":{"$bindState":"/inputs/invoice/notes"}},"children":[]}}\n{"op":"add","path":"/elements/payment","value":{"type":"FieldGroup","props":{"title":"Payment"},"children":["invoice-status","payment-settled","payment-cleared"]}}\n{"op":"add","path":"/elements/invoice-status","value":{"type":"Segmented","props":{"label":"Status","name":"invoice-status","options":["draft","sent","paid","void"],"value":{"$bindState":"/inputs/invoice/status"}},"children":[]}}\n{"op":"add","path":"/elements/payment-settled","value":{"type":"Checkbox","props":{"label":"Payment settled","name":"payment-settled","checked":{"$bindState":"/inputs/invoice/paid"}},"children":[]}}\n{"op":"add","path":"/elements/payment-cleared","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/settled_at"},"children":[]}}',
-    spec: {
-      root: 'invoice-composer',
-      elements: {
-        'invoice-composer': {
-          type: 'Composer',
-          props: {
-            headline: 'Put the invoice into words',
-            lede: 'Describe the invoice and attach its source document.',
-            columns: '2',
-            runLabel: 'Describe the invoice',
-            notes: ['A text response.'],
-          },
-          children: ['source-reference', 'billed-to', 'charges', 'payment'],
-          on: {
-            press: [
-              {
-                action: 'validateForm',
-              },
-              {
-                action: 'run',
-              },
-            ],
-          },
-        },
-        'source-reference': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Source & reference',
-          },
-          children: ['source-document', 'invoice-reference', 'issued-on'],
-        },
-        'source-document': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/source',
-          },
-          children: [],
-        },
-        'invoice-reference': {
-          type: 'Input',
-          props: {
-            label: 'Invoice reference',
-            name: 'invoice-reference',
-            value: {
-              $bindState: '/inputs/invoice/reference',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Enter the invoice reference.',
-              },
-            ],
-          },
-          children: [],
-        },
-        'issued-on': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/invoice/issued_on',
-          },
-          children: [],
-        },
-        'billed-to': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Billed to',
-          },
-          children: ['billing-street', 'billing-city', 'billing-country'],
-        },
-        'billing-street': {
-          type: 'Input',
-          props: {
-            label: 'Street and number',
-            name: 'billing-street',
-            value: {
-              $bindState: '/inputs/invoice/billed_to/street',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Enter the street and number.',
-              },
-            ],
-          },
-          children: [],
-        },
-        'billing-city': {
-          type: 'Input',
-          props: {
-            label: 'City',
-            name: 'billing-city',
-            value: {
-              $bindState: '/inputs/invoice/billed_to/city',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Enter the city.',
-              },
-            ],
-          },
-          children: [],
-        },
-        'billing-country': {
-          type: 'Segmented',
-          props: {
-            label: 'Country',
-            name: 'billing-country',
-            options: ['France', 'Germany', 'Spain', 'United Kingdom'],
-            value: {
-              $bindState: '/inputs/invoice/billed_to/country',
-            },
-          },
-          children: [],
-        },
-        charges: {
-          type: 'FieldGroup',
-          props: {
-            title: 'Charges',
-          },
-          children: ['total-amount', 'billable-lines', 'invoice-notes'],
-        },
-        'total-amount': {
-          type: 'NumberInput',
-          props: {
-            label: 'Total amount due',
-            name: 'total-amount',
-            value: {
-              $bindState: '/inputs/invoice/total',
-            },
-          },
-          children: [],
-        },
-        'billable-lines': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/invoice/lines',
-          },
-          children: [],
-        },
-        'invoice-notes': {
-          type: 'Input',
-          props: {
-            label: 'Notes',
-            name: 'invoice-notes',
-            value: {
-              $bindState: '/inputs/invoice/notes',
-            },
-          },
-          children: [],
-        },
-        payment: {
-          type: 'FieldGroup',
-          props: {
-            title: 'Payment',
-          },
-          children: ['invoice-status', 'payment-settled', 'payment-cleared'],
-        },
-        'invoice-status': {
-          type: 'Segmented',
-          props: {
-            label: 'Status',
-            name: 'invoice-status',
-            options: ['draft', 'sent', 'paid', 'void'],
-            value: {
-              $bindState: '/inputs/invoice/status',
-            },
-          },
-          children: [],
-        },
-        'payment-settled': {
-          type: 'Checkbox',
-          props: {
-            label: 'Payment settled',
-            name: 'payment-settled',
-            checked: {
-              $bindState: '/inputs/invoice/paid',
-            },
-          },
-          children: [],
-        },
-        'payment-cleared': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/invoice/settled_at',
-          },
-          children: [],
-        },
-      },
-    },
-    plan: {
-      purpose:
-        'Help someone documenting a commercial invoice describe its details alongside the original document and receive a text response.',
-      title: 'Put the invoice into words',
-      composition:
-        "Use one centred Composer with a short, prominent h1 and the muted line “Describe the invoice and attach its source document.” Its single raised panel has two columns: Source & reference beside Billed to, then Charges beside Payment, with generous space between the two rows of groups. On narrow screens, the groups stack in that reading order. All inputs remain visible; there are no tabs, folded sections, extra surfaces or input summaries. The Composer's persistent action row is the only place to run, with runLabel “Describe the invoice” and on.press bound to validateForm then run; leave timing to the host. Use only the components' theme styling.",
-      regions: [
-        {
-          title: null,
-          purpose:
-            "Carry the page title, brief instruction, input panel and sole run action within the host's frame.",
-          container: 'Composer',
-          elements: [
-            'Composer: title “Put the invoice into words”; description “Describe the invoice and attach its source document.”; columns “2”; contains the four FieldGroups in the order below; runLabel “Describe the invoice”; on.press: validateForm then run.',
-            'Composer notes: “A text response.”',
-          ],
-        },
-        {
-          title: 'Source & reference',
-          purpose: 'Start with the source document and the identifiers that locate the invoice.',
-          container: 'FieldGroup',
-          elements: [
-            'MthdsField — /inputs/source; label “Source document”; required; delegated document control.',
-            'Input — /inputs/invoice/reference; label “Invoice reference”; required validation.',
-            'MthdsField — /inputs/invoice/issued_on; label “Issued on”; required; delegated date control.',
-          ],
-        },
-        {
-          title: 'Billed to',
-          purpose:
-            "Keep the recipient's address together alongside the invoice's identifying details.",
-          container: 'FieldGroup',
-          elements: [
-            'Input — /inputs/invoice/billed_to/street; label “Street and number”; required validation.',
-            'Input — /inputs/invoice/billed_to/city; label “City”; required validation.',
-            'Segmented — /inputs/invoice/billed_to/country; label “Country”; options exactly “France”, “Germany”, “Spain”, “United Kingdom”; optional.',
-          ],
-        },
-        {
-          title: 'Charges',
-          purpose:
-            'Collect the amount and its billable lines together, followed by any additional notes.',
-          container: 'FieldGroup',
-          elements: [
-            'NumberInput — /inputs/invoice/total; label “Total amount due”; required validation; no unit or numeric bounds.',
-            'MthdsField — /inputs/invoice/lines; label “Billable lines”; required; delegated list control.',
+            'MthdsField — /inputs/invoice/lines; label “Billable lines”.',
             'Input — /inputs/invoice/notes; label “Notes”; optional.',
           ],
         },
-        {
-          title: 'Payment',
-          purpose:
-            'Keep invoice status, settlement and payment timing together without hiding optional details.',
-          container: 'FieldGroup',
-          elements: [
-            'Segmented — /inputs/invoice/status; label “Status”; options exactly “draft”, “sent”, “paid”, “void”; required validation.',
-            'Checkbox — /inputs/invoice/paid; label “Payment settled”; optional.',
-            'MthdsField — /inputs/invoice/settled_at; label “Payment cleared on”; optional; delegated date-with-time control; always visible.',
-          ],
-        },
       ],
-      call_to_action: 'Describe the invoice',
+      call_to_action: 'Describe my invoice',
       defaults: [],
       delegated: [
-        '/inputs/source — document; explicitly delegated to MthdsField.',
         '/inputs/invoice/issued_on — date; explicitly delegated to MthdsField.',
         '/inputs/invoice/settled_at — date with time; explicitly delegated to MthdsField.',
-        '/inputs/invoice/lines — list of line-item structures; explicitly delegated to MthdsField.',
-      ],
-    },
-  },
-  {
-    pipeRef: 'structured.invoice_with_source',
-    producer: 'pipelex-method',
-    model: 'gpt-6.1-sol',
-    seed: 'BhuAdoVbywdTT6HsajCoYvpkC0W51osH',
-    frame: 'composer',
-    style: 'soft',
-    promptHash: '30cf9bc059f6',
-    date: '2026-11-07',
-    brief: 'data/briefs/structured.invoice_with_source.composer.soft.md',
-    jsonl:
-      '{"op":"add","path":"/root","value":"invoice-composer"}\n{"op":"add","path":"/elements/invoice-composer","value":{"type":"Composer","props":{"headline":"Describe an invoice","lede":"Enter the invoice details and attach the document it came from.","columns":"1","runLabel":"Describe my invoice","notes":["A text response based on your invoice and source document."]},"children":["essentials-grid","line-items-payment"],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}\n{"op":"add","path":"/elements/essentials-grid","value":{"type":"Grid","props":{"columns":2,"gap":"xl"},"children":["invoice-details","source-recipient"]}}\n{"op":"add","path":"/elements/invoice-details","value":{"type":"FieldGroup","props":{"title":"Invoice"},"children":["invoice-reference","invoice-issued-on","invoice-total","invoice-status"]}}\n{"op":"add","path":"/elements/invoice-reference","value":{"type":"Input","props":{"label":"Reference","name":"invoice-reference","value":{"$bindState":"/inputs/invoice/reference"},"checks":[{"type":"required","message":"Enter the invoice reference."}]},"children":[]}}\n{"op":"add","path":"/elements/invoice-issued-on","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/issued_on"},"children":[]}}\n{"op":"add","path":"/elements/invoice-total","value":{"type":"NumberInput","props":{"label":"Total due","name":"invoice-total","value":{"$bindState":"/inputs/invoice/total"}},"children":[]}}\n{"op":"add","path":"/elements/invoice-status","value":{"type":"Segmented","props":{"label":"Status","name":"invoice-status","options":["draft","sent","paid","void"],"value":{"$bindState":"/inputs/invoice/status"}},"children":[]}}\n{"op":"add","path":"/elements/source-recipient","value":{"type":"FieldGroup","props":{"title":"Source & recipient"},"children":["source-document","billing-street","billing-city","billing-country"]}}\n{"op":"add","path":"/elements/source-document","value":{"type":"MthdsField","props":{"path":"/inputs/source"},"children":[]}}\n{"op":"add","path":"/elements/billing-street","value":{"type":"Input","props":{"label":"Billing street and number","name":"billing-street","value":{"$bindState":"/inputs/invoice/billed_to/street"},"checks":[{"type":"required","message":"Enter the billing street and number."}]},"children":[]}}\n{"op":"add","path":"/elements/billing-city","value":{"type":"Input","props":{"label":"City","name":"billing-city","value":{"$bindState":"/inputs/invoice/billed_to/city"},"checks":[{"type":"required","message":"Enter the billing city."}]},"children":[]}}\n{"op":"add","path":"/elements/billing-country","value":{"type":"Select","props":{"label":"Country","name":"billing-country","options":["France","Germany","Spain","United Kingdom"],"value":{"$bindState":"/inputs/invoice/billed_to/country"}},"children":[]}}\n{"op":"add","path":"/elements/line-items-payment","value":{"type":"FieldGroup","props":{"title":"Line items & payment"},"children":["invoice-lines","payment-grid","invoice-notes"]}}\n{"op":"add","path":"/elements/invoice-lines","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/lines"},"children":[]}}\n{"op":"add","path":"/elements/payment-grid","value":{"type":"Grid","props":{"columns":2,"gap":"xl"},"children":["payment-settled","payment-cleared-at"]}}\n{"op":"add","path":"/elements/payment-settled","value":{"type":"Checkbox","props":{"label":"Payment settled","name":"payment-settled","checked":{"$bindState":"/inputs/invoice/paid"}},"children":[]}}\n{"op":"add","path":"/elements/payment-cleared-at","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/settled_at"},"children":[]}}\n{"op":"add","path":"/elements/invoice-notes","value":{"type":"Textarea","props":{"label":"Notes","name":"invoice-notes","rows":3,"value":{"$bindState":"/inputs/invoice/notes"}},"children":[]}}',
-    spec: {
-      root: 'invoice-composer',
-      elements: {
-        'invoice-composer': {
-          type: 'Composer',
-          props: {
-            headline: 'Describe an invoice',
-            lede: 'Enter the invoice details and attach the document it came from.',
-            columns: '1',
-            runLabel: 'Describe my invoice',
-            notes: ['A text response based on your invoice and source document.'],
-          },
-          children: ['essentials-grid', 'line-items-payment'],
-          on: {
-            press: [
-              {
-                action: 'validateForm',
-              },
-              {
-                action: 'run',
-              },
-            ],
-          },
-        },
-        'essentials-grid': {
-          type: 'Grid',
-          props: {
-            columns: 2,
-            gap: 'xl',
-          },
-          children: ['invoice-details', 'source-recipient'],
-        },
-        'invoice-details': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Invoice',
-          },
-          children: ['invoice-reference', 'invoice-issued-on', 'invoice-total', 'invoice-status'],
-        },
-        'invoice-reference': {
-          type: 'Input',
-          props: {
-            label: 'Reference',
-            name: 'invoice-reference',
-            value: {
-              $bindState: '/inputs/invoice/reference',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Enter the invoice reference.',
-              },
-            ],
-          },
-          children: [],
-        },
-        'invoice-issued-on': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/invoice/issued_on',
-          },
-          children: [],
-        },
-        'invoice-total': {
-          type: 'NumberInput',
-          props: {
-            label: 'Total due',
-            name: 'invoice-total',
-            value: {
-              $bindState: '/inputs/invoice/total',
-            },
-          },
-          children: [],
-        },
-        'invoice-status': {
-          type: 'Segmented',
-          props: {
-            label: 'Status',
-            name: 'invoice-status',
-            options: ['draft', 'sent', 'paid', 'void'],
-            value: {
-              $bindState: '/inputs/invoice/status',
-            },
-          },
-          children: [],
-        },
-        'source-recipient': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Source & recipient',
-          },
-          children: ['source-document', 'billing-street', 'billing-city', 'billing-country'],
-        },
-        'source-document': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/source',
-          },
-          children: [],
-        },
-        'billing-street': {
-          type: 'Input',
-          props: {
-            label: 'Billing street and number',
-            name: 'billing-street',
-            value: {
-              $bindState: '/inputs/invoice/billed_to/street',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Enter the billing street and number.',
-              },
-            ],
-          },
-          children: [],
-        },
-        'billing-city': {
-          type: 'Input',
-          props: {
-            label: 'City',
-            name: 'billing-city',
-            value: {
-              $bindState: '/inputs/invoice/billed_to/city',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Enter the billing city.',
-              },
-            ],
-          },
-          children: [],
-        },
-        'billing-country': {
-          type: 'Select',
-          props: {
-            label: 'Country',
-            name: 'billing-country',
-            options: ['France', 'Germany', 'Spain', 'United Kingdom'],
-            value: {
-              $bindState: '/inputs/invoice/billed_to/country',
-            },
-          },
-          children: [],
-        },
-        'line-items-payment': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Line items & payment',
-          },
-          children: ['invoice-lines', 'payment-grid', 'invoice-notes'],
-        },
-        'invoice-lines': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/invoice/lines',
-          },
-          children: [],
-        },
-        'payment-grid': {
-          type: 'Grid',
-          props: {
-            columns: 2,
-            gap: 'xl',
-          },
-          children: ['payment-settled', 'payment-cleared-at'],
-        },
-        'payment-settled': {
-          type: 'Checkbox',
-          props: {
-            label: 'Payment settled',
-            name: 'payment-settled',
-            checked: {
-              $bindState: '/inputs/invoice/paid',
-            },
-          },
-          children: [],
-        },
-        'payment-cleared-at': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/invoice/settled_at',
-          },
-          children: [],
-        },
-        'invoice-notes': {
-          type: 'Textarea',
-          props: {
-            label: 'Notes',
-            name: 'invoice-notes',
-            rows: 3,
-            value: {
-              $bindState: '/inputs/invoice/notes',
-            },
-          },
-          children: [],
-        },
-      },
-    },
-    plan: {
-      purpose:
-        'Help someone handling a commercial invoice describe its details and attach its source document to receive a text response.',
-      title: 'Describe an invoice',
-      composition:
-        'Use one centred Composer with a short, warm h1 and generous space between three input groups. Set Composer columns to 1: its first child is a two-column Grid holding “Invoice” on the left and “Source & recipient” on the right; its second child is the full-width “Line items & payment” FieldGroup. Stack the Grid columns on narrow screens, left before right. Keep every input visible rather than using tabs or collapsibles, and use only the Composer’s raised surface. The Composer’s persistent action row contains the sole run control, with on.press calling validateForm then run; leave timing and run requirements to the host.',
-      regions: [
-        {
-          title: null,
-          purpose:
-            'Introduce the job and provide the single enclosing input panel and host action row.',
-          container: 'Composer',
-          elements: [
-            'Composer: title “Describe an invoice”; subtitle “Enter the invoice details and attach the document it came from.”; columns 1; runLabel “Describe my invoice”; on.press validateForm then run.',
-            'Grid: two columns, holding the “Invoice” and “Source & recipient” FieldGroups in that order; one column on narrow screens.',
-            'FieldGroup: “Line items & payment”, below the Grid at full width.',
-            'Composer notes: “A text response based on your invoice and source document.”',
-          ],
-        },
-        {
-          title: 'Invoice',
-          purpose:
-            'Put the identifying details and amount first, with status alongside the essentials.',
-          container: 'FieldGroup',
-          elements: [
-            'Input: $bindState /inputs/invoice/reference; label “Reference”; required validation.',
-            'MthdsField: path /inputs/invoice/issued_on; label “Issued on”; delegated date control.',
-            'NumberInput: $bindState /inputs/invoice/total; label “Total due”; required validation; no unit or numeric bounds.',
-            'Segmented: $bindState /inputs/invoice/status; label “Status”; options exactly "draft", "sent", "paid", "void"; required validation.',
-          ],
-        },
-        {
-          title: 'Source & recipient',
-          purpose:
-            'Keep the promised source document near the top, followed by the billing address in the same column.',
-          container: 'FieldGroup',
-          elements: [
-            'MthdsField: path /inputs/source; label “Source document”; delegated required document control.',
-            'Input: $bindState /inputs/invoice/billed_to/street; label “Billing street and number”; required validation.',
-            'Input: $bindState /inputs/invoice/billed_to/city; label “City”; required validation.',
-            'Select: $bindState /inputs/invoice/billed_to/country; label “Country”; options exactly "France", "Germany", "Spain", "United Kingdom"; optional.',
-          ],
-        },
-        {
-          title: 'Line items & payment',
-          purpose:
-            'Give the editable billable lines the full panel width, then collect settlement details and optional notes without another surface.',
-          container: 'FieldGroup',
-          elements: [
-            'MthdsField: path /inputs/invoice/lines; label “Line items”; delegated required list control.',
-            'Grid: two columns holding the paid Checkbox followed by the settled-at MthdsField; stack in that order on narrow screens.',
-            'Checkbox: $bindState /inputs/invoice/paid on checked; label “Payment settled”; optional; does not hide or reveal another input.',
-            'MthdsField: path /inputs/invoice/settled_at; label “Payment cleared at”; delegated optional date-with-time control; always visible.',
-            'Textarea: $bindState /inputs/invoice/notes; label “Notes”; optional; full width.',
-          ],
-        },
-      ],
-      call_to_action: 'Describe my invoice',
-      defaults: null,
-      delegated: [
-        '/inputs/invoice/issued_on — MthdsField; date explicitly delegated by the brief.',
-        '/inputs/invoice/settled_at — MthdsField; date with time explicitly delegated by the brief.',
-        '/inputs/invoice/lines — MthdsField; structured line-item list explicitly delegated by the brief.',
-        '/inputs/source — MthdsField; document file explicitly delegated by the brief.',
-      ],
-    },
-  },
-  {
-    pipeRef: 'structured.invoice_with_source',
-    producer: 'pipelex-method',
-    model: 'gpt-6.1-sol',
-    seed: 'BxmLlSwh5mH8FfGsDgxKzOX4OO6AfT2B',
-    frame: 'composer',
-    style: 'quiet',
-    promptHash: '30cf9bc059f6',
-    date: '2026-11-08',
-    brief: 'data/briefs/structured.invoice_with_source.composer.quiet.md',
-    jsonl:
-      '{"op":"add","path":"/root","value":"invoice-composer"}\n{"op":"add","path":"/elements/invoice-composer","value":{"type":"Composer","props":{"headline":"Describe an invoice","lede":"Turn invoice details and their source into text.","columns":"1","runLabel":"Describe my invoice"},"children":["invoice-workspace"],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}\n{"op":"add","path":"/elements/invoice-workspace","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl"},"children":["details-grid","items-payment-group"]}}\n{"op":"add","path":"/elements/details-grid","value":{"type":"Grid","props":{"columns":2,"gap":"xl"},"children":["invoice-group","source-billing-group"]}}\n{"op":"add","path":"/elements/invoice-group","value":{"type":"FieldGroup","props":{"title":"Invoice"},"children":["invoice-reference","invoice-issued-on","invoice-total","invoice-status"]}}\n{"op":"add","path":"/elements/invoice-reference","value":{"type":"Input","props":{"label":"Invoice reference","name":"invoice-reference","value":{"$bindState":"/inputs/invoice/reference"},"checks":[{"type":"required","message":"Enter an invoice reference."}]},"children":[]}}\n{"op":"add","path":"/elements/invoice-issued-on","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/issued_on","label":"Issued on"},"children":[]}}\n{"op":"add","path":"/elements/invoice-total","value":{"type":"NumberInput","props":{"label":"Total due","name":"invoice-total","value":{"$bindState":"/inputs/invoice/total"}},"children":[]}}\n{"op":"add","path":"/elements/invoice-status","value":{"type":"Segmented","props":{"label":"Status","name":"invoice-status","options":["draft","sent","paid","void"],"value":{"$bindState":"/inputs/invoice/status"}},"children":[]}}\n{"op":"add","path":"/elements/source-billing-group","value":{"type":"FieldGroup","props":{"title":"Source & billing"},"children":["source-document","billing-street","billing-city","billing-country"]}}\n{"op":"add","path":"/elements/source-document","value":{"type":"MthdsField","props":{"path":"/inputs/source","label":"Source document"},"children":[]}}\n{"op":"add","path":"/elements/billing-street","value":{"type":"Input","props":{"label":"Billing street and number","name":"billing-street","value":{"$bindState":"/inputs/invoice/billed_to/street"},"checks":[{"type":"required","message":"Enter the billing street and number."}]},"children":[]}}\n{"op":"add","path":"/elements/billing-city","value":{"type":"Input","props":{"label":"City","name":"billing-city","value":{"$bindState":"/inputs/invoice/billed_to/city"},"checks":[{"type":"required","message":"Enter the city."}]},"children":[]}}\n{"op":"add","path":"/elements/billing-country","value":{"type":"Segmented","props":{"label":"Country","name":"billing-country","options":["France","Germany","Spain","United Kingdom"],"value":{"$bindState":"/inputs/invoice/billed_to/country"}},"children":[]}}\n{"op":"add","path":"/elements/items-payment-group","value":{"type":"FieldGroup","props":{"title":"Items & payment"},"children":["invoice-lines","payment-grid","invoice-notes"]}}\n{"op":"add","path":"/elements/invoice-lines","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/lines","label":"Line items"},"children":[]}}\n{"op":"add","path":"/elements/payment-grid","value":{"type":"Grid","props":{"columns":2,"gap":"lg"},"children":["payment-settled","payment-cleared-at"]}}\n{"op":"add","path":"/elements/payment-settled","value":{"type":"Checkbox","props":{"label":"Payment settled","name":"payment-settled","checked":{"$bindState":"/inputs/invoice/paid"}},"children":[]}}\n{"op":"add","path":"/elements/payment-cleared-at","value":{"type":"MthdsField","props":{"path":"/inputs/invoice/settled_at","label":"Payment cleared at"},"children":[]}}\n{"op":"add","path":"/elements/invoice-notes","value":{"type":"Input","props":{"label":"Notes","name":"invoice-notes","value":{"$bindState":"/inputs/invoice/notes"}},"children":[]}}',
-    spec: {
-      root: 'invoice-composer',
-      elements: {
-        'invoice-composer': {
-          type: 'Composer',
-          props: {
-            headline: 'Describe an invoice',
-            lede: 'Turn invoice details and their source into text.',
-            columns: '1',
-            runLabel: 'Describe my invoice',
-          },
-          children: ['invoice-workspace'],
-          on: {
-            press: [
-              {
-                action: 'validateForm',
-              },
-              {
-                action: 'run',
-              },
-            ],
-          },
-        },
-        'invoice-workspace': {
-          type: 'Stack',
-          props: {
-            direction: 'vertical',
-            gap: 'xl',
-          },
-          children: ['details-grid', 'items-payment-group'],
-        },
-        'details-grid': {
-          type: 'Grid',
-          props: {
-            columns: 2,
-            gap: 'xl',
-          },
-          children: ['invoice-group', 'source-billing-group'],
-        },
-        'invoice-group': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Invoice',
-          },
-          children: ['invoice-reference', 'invoice-issued-on', 'invoice-total', 'invoice-status'],
-        },
-        'invoice-reference': {
-          type: 'Input',
-          props: {
-            label: 'Invoice reference',
-            name: 'invoice-reference',
-            value: {
-              $bindState: '/inputs/invoice/reference',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Enter an invoice reference.',
-              },
-            ],
-          },
-          children: [],
-        },
-        'invoice-issued-on': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/invoice/issued_on',
-            label: 'Issued on',
-          },
-          children: [],
-        },
-        'invoice-total': {
-          type: 'NumberInput',
-          props: {
-            label: 'Total due',
-            name: 'invoice-total',
-            value: {
-              $bindState: '/inputs/invoice/total',
-            },
-          },
-          children: [],
-        },
-        'invoice-status': {
-          type: 'Segmented',
-          props: {
-            label: 'Status',
-            name: 'invoice-status',
-            options: ['draft', 'sent', 'paid', 'void'],
-            value: {
-              $bindState: '/inputs/invoice/status',
-            },
-          },
-          children: [],
-        },
-        'source-billing-group': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Source & billing',
-          },
-          children: ['source-document', 'billing-street', 'billing-city', 'billing-country'],
-        },
-        'source-document': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/source',
-            label: 'Source document',
-          },
-          children: [],
-        },
-        'billing-street': {
-          type: 'Input',
-          props: {
-            label: 'Billing street and number',
-            name: 'billing-street',
-            value: {
-              $bindState: '/inputs/invoice/billed_to/street',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Enter the billing street and number.',
-              },
-            ],
-          },
-          children: [],
-        },
-        'billing-city': {
-          type: 'Input',
-          props: {
-            label: 'City',
-            name: 'billing-city',
-            value: {
-              $bindState: '/inputs/invoice/billed_to/city',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Enter the city.',
-              },
-            ],
-          },
-          children: [],
-        },
-        'billing-country': {
-          type: 'Segmented',
-          props: {
-            label: 'Country',
-            name: 'billing-country',
-            options: ['France', 'Germany', 'Spain', 'United Kingdom'],
-            value: {
-              $bindState: '/inputs/invoice/billed_to/country',
-            },
-          },
-          children: [],
-        },
-        'items-payment-group': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Items & payment',
-          },
-          children: ['invoice-lines', 'payment-grid', 'invoice-notes'],
-        },
-        'invoice-lines': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/invoice/lines',
-            label: 'Line items',
-          },
-          children: [],
-        },
-        'payment-grid': {
-          type: 'Grid',
-          props: {
-            columns: 2,
-            gap: 'lg',
-          },
-          children: ['payment-settled', 'payment-cleared-at'],
-        },
-        'payment-settled': {
-          type: 'Checkbox',
-          props: {
-            label: 'Payment settled',
-            name: 'payment-settled',
-            checked: {
-              $bindState: '/inputs/invoice/paid',
-            },
-          },
-          children: [],
-        },
-        'payment-cleared-at': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/invoice/settled_at',
-            label: 'Payment cleared at',
-          },
-          children: [],
-        },
-        'invoice-notes': {
-          type: 'Input',
-          props: {
-            label: 'Notes',
-            name: 'invoice-notes',
-            value: {
-              $bindState: '/inputs/invoice/notes',
-            },
-          },
-          children: [],
-        },
-      },
-    },
-    plan: {
-      purpose:
-        'Help someone handling an invoice turn its details and source document into a text description in one calm workspace.',
-      title: 'Describe an invoice',
-      composition:
-        'Use one centred Composer with the h1 “Describe an invoice” and the muted line “Turn invoice details and their source into text.” Set Composer columns to 1; inside its single raised panel, place a two-column Grid containing “Invoice” on the left and “Source & billing” on the right, stacking left before right on narrow screens. Follow the Grid with the full-width “Items & payment” group, giving the delegated line editor room to breathe. Keep all inputs visible, with generous spacing between the three groups and no added cards, decoration, summary, or notes. The Composer’s sticky host action row contains the only run control, labelled “Describe my invoice”, with on.press invoking validateForm then run.',
-      regions: [
-        {
-          title: null,
-          purpose:
-            'Carry the page headline, the input workspace, and the single host-managed action row without adding surrounding chrome.',
-          container: 'Composer',
-          elements: [
-            'Composer — title “Describe an invoice”; muted line “Turn invoice details and their source into text.”; columns 1; runLabel “Describe my invoice”; on.press: validateForm then run; no notes.',
-            'Grid — two columns containing the “Invoice” and “Source & billing” FieldGroups in that order; one column on narrow screens.',
-            'FieldGroup — “Items & payment”, below the Grid at full panel width.',
-          ],
-        },
-        {
-          title: 'Invoice',
-          purpose:
-            'Collect the invoice’s identifying details and amount first, in the left column of the opening Grid.',
-          container: 'FieldGroup',
-          elements: [
-            'Input — $bindState /inputs/invoice/reference; label “Invoice reference”; required.',
-            'MthdsField — path /inputs/invoice/issued_on; label “Issued on”.',
-            'NumberInput — $bindState /inputs/invoice/total; label “Total due”; required; no unit or numeric bounds.',
-            'Segmented — $bindState /inputs/invoice/status; label “Status”; options exactly ["draft", "sent", "paid", "void"]; required.',
-          ],
-        },
-        {
-          title: 'Source & billing',
-          purpose:
-            'Keep the source document near the top beside the invoice details, then collect the billing address beneath it.',
-          container: 'FieldGroup',
-          elements: [
-            'MthdsField — path /inputs/source; label “Source document”.',
-            'Input — $bindState /inputs/invoice/billed_to/street; label “Billing street and number”; required.',
-            'Input — $bindState /inputs/invoice/billed_to/city; label “City”; required.',
-            'Segmented — $bindState /inputs/invoice/billed_to/country; label “Country”; options exactly ["France", "Germany", "Spain", "United Kingdom"]; optional.',
-          ],
-        },
-        {
-          title: 'Items & payment',
-          purpose:
-            'Give billable lines the full panel width, followed by settlement details and an optional note.',
-          container: 'FieldGroup',
-          elements: [
-            'MthdsField — path /inputs/invoice/lines; label “Line items”.',
-            'Grid — two columns holding the paid Checkbox on the left and the settlement MthdsField on the right; stack in that order on narrow screens.',
-            'Checkbox — $bindState /inputs/invoice/paid on checked; label “Payment settled”; optional.',
-            'MthdsField — path /inputs/invoice/settled_at; label “Payment cleared at”.',
-            'Input — $bindState /inputs/invoice/notes; label “Notes”; optional; full width beneath the payment Grid.',
-          ],
-        },
-      ],
-      call_to_action: 'Describe my invoice',
-      defaults: null,
-      delegated: [
-        '/inputs/invoice/issued_on — required date; delegated by the brief.',
-        '/inputs/invoice/settled_at — optional date with time; delegated by the brief.',
-        '/inputs/invoice/lines — required list of structured line items; delegated by the brief.',
-        '/inputs/source — required source document; delegated by the brief.',
+        '/inputs/invoice/lines — structured line-item list; explicitly delegated to MthdsField.',
+        '/inputs/source — document file; explicitly delegated to MthdsField.',
       ],
     },
   },

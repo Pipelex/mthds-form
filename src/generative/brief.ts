@@ -5,8 +5,9 @@ import {
   isNativeHtmlNode,
   isNativeValueNode,
 } from '../core/native-content';
-import { STYLE_DIRECTIONS, type AppStyleId } from './style-direction';
-import type { Brief, PathEntry, Style } from '../generated/layout-design/types';
+import { effectiveRole, formHasRoles } from '../core/field-roles';
+import { intentOf, partOf } from '../core/hints';
+import type { Brief, OptionEntry, PathEntry } from '../generated/layout-design/types';
 import type { Frame } from './frame-definitions';
 import { INPUTS_ROOT, RESULT_ROOT, joinPath } from './paths';
 
@@ -44,8 +45,8 @@ import { INPUTS_ROOT, RESULT_ROOT, joinPath } from './paths';
 export type DesignerBrief = Brief;
 /** One path of the brief: where it is, what it holds, what constrains it, whether the kernel keeps it. */
 export type DesignerPathEntry = PathEntry;
-/** The style a brief carries: its name and its direction, as `STYLE_DIRECTIONS` states them. */
-export type DesignerStyle = Style;
+/** One option of a choice as the brief carries it: its value, and the words and the tone the method gives it. */
+export type DesignerOptionEntry = OptionEntry;
 
 /** The concept a run request names for the `brief` input: the method's own, domain-qualified. */
 export const DESIGNER_BRIEF_CONCEPT = 'generative.Brief';
@@ -71,8 +72,8 @@ export interface BriefSubject {
    * The method's name as a host lists it - an authored method's, since a host
    * has one for every method it lists; absent on a synthesized carrier, which
    * no host lists. The brief hands it to the layout as the one product name
-   * the page may carry, because the brand catalog's AppBar asks for a name
-   * and a brief that gives none gets one invented.
+   * the page may carry, because a page's headline wants one and a brief that
+   * gives none gets one invented.
    */
   name?: string;
 }
@@ -157,17 +158,30 @@ function kindLabel(field: RunField): string {
   }
 }
 
-/** The constraints and hints of a field, each one fact in words. */
+/** The hint keys the brief carries as facts of their own, so `notes` restates none of them. */
+const NAMED_HINTS: ReadonlySet<string> = new Set(['intent', 'role', 'part']);
+
+/**
+ * The constraints of a field, each one fact in words, and any hint the
+ * vocabulary does not name. The words the vocabulary does name (`intent`,
+ * `role`, `part`) and the facts the method's template explains (`unit`,
+ * `aggregate`, an option's words and tone) travel as fields of their own,
+ * so the template can say what each asks of a page.
+ */
 function constraints(field: RunField): string[] {
   const notes: string[] = [];
   if (field.kind === 'number') {
+    // The inclusive bound a control clamps to, else the exclusive one as written.
     if (field.min !== undefined) notes.push(`min ${field.min}`);
+    else if (field.exclusiveMin !== undefined) notes.push(`more than ${field.exclusiveMin}`);
     if (field.max !== undefined) notes.push(`max ${field.max}`);
+    else if (field.exclusiveMax !== undefined) notes.push(`less than ${field.exclusiveMax}`);
   }
   if (field.kind === 'text' || field.kind === 'prose') {
     if (field.minLength !== undefined) notes.push(`at least ${field.minLength} characters`);
     if (field.maxLength !== undefined) notes.push(`at most ${field.maxLength} characters`);
     if (field.format) notes.push(`format ${field.format}`);
+    if (field.pattern !== undefined) notes.push(`matches the pattern ${field.pattern}`);
   }
   if (field.kind === 'list') {
     if (field.itemCount !== undefined) notes.push(`at least ${field.itemCount} items`);
@@ -177,14 +191,56 @@ function constraints(field: RunField): string[] {
   if (field.examples && field.examples.length > 0) {
     notes.push(`examples ${field.examples.map((example) => JSON.stringify(example)).join(', ')}`);
   }
-  if (field.hints && Object.keys(field.hints).length > 0) {
-    notes.push(
-      `hints ${Object.entries(field.hints)
-        .map(([key, value]) => `${key}=${value}`)
-        .join(', ')}`,
-    );
+  const otherHints = Object.entries(field.hints ?? {}).filter(([key]) => !NAMED_HINTS.has(key));
+  if (otherHints.length > 0) {
+    notes.push(`hints ${otherHints.map(([key, value]) => `${key}=${value}`).join(', ')}`);
   }
   return notes;
+}
+
+/** A choice's options with what the method says of each, when it says anything of any. */
+function optionsOf(field: RunField): DesignerOptionEntry[] | undefined {
+  if (field.kind !== 'enum' || !field.optionDetails) return undefined;
+  const details = field.optionDetails;
+  if (!details.some((detail) => detail.label || detail.description || detail.tone))
+    return undefined;
+  return field.options.map((value, index) => {
+    const detail = details[index];
+    return {
+      value,
+      ...(detail?.label ? { label: detail.label } : {}),
+      ...(detail?.description ? { description: detail.description } : {}),
+      ...(detail?.tone ? { tone: detail.tone } : {}),
+    };
+  });
+}
+
+/**
+ * The meaning the method states for one field, as the brief's own fields: its
+ * unit and aggregate, its intent word, its part on a result page, its role on
+ * an input page (handed in, since a role's default depends on the whole form),
+ * and its options' words and tones. Every word is one the kernel reads, read
+ * the way the kernel reads it (`intentOf`, `partOf`), so the brief never names
+ * a meaning the plain page would not draw.
+ */
+function meaningOf(
+  field: RunField,
+  side: Side,
+  role: DesignerPathEntry['role'],
+): Partial<DesignerPathEntry> {
+  const unit = field.kind === 'number' ? field.unit : undefined;
+  const aggregate = field.kind === 'number' ? field.aggregate : undefined;
+  const intent = intentOf(field);
+  const part = side === 'result' ? partOf(field) : undefined;
+  const options = optionsOf(field);
+  return {
+    ...(unit ? { unit } : {}),
+    ...(aggregate ? { aggregate } : {}),
+    ...(intent ? { intent } : {}),
+    ...(role ? { role } : {}),
+    ...(part ? { part } : {}),
+    ...(options ? { options } : {}),
+  };
 }
 
 type Side = 'input' | 'result';
@@ -209,6 +265,7 @@ function entryOf(
   relative: boolean,
   seeded: boolean,
   frame: Frame = 'page',
+  role?: DesignerPathEntry['role'],
 ): DesignerPathEntry {
   const notes = constraints(field);
   return {
@@ -221,6 +278,7 @@ function entryOf(
     required: side === 'input' ? field.required : undefined,
     gating: side === 'input' && field.gating ? true : undefined,
     notes: notes.length > 0 ? notes : undefined,
+    ...meaningOf(field, side, role),
     default:
       seeded || field.defaultValue === undefined ? undefined : JSON.stringify(field.defaultValue),
     delegated: side === 'input' ? isDelegatedInput(field) : isDelegatedResult(field, frame),
@@ -242,8 +300,9 @@ function describe(
   entries: DesignerPathEntry[],
   seeded = false,
   frame: Frame = 'page',
+  role?: DesignerPathEntry['role'],
 ): void {
-  const entry = entryOf(field, path, depth, side, false, seeded, frame);
+  const entry = entryOf(field, path, depth, side, false, seeded, frame, role);
   entries.push(entry);
   if (entry.delegated) return;
   if (field.kind === 'object') {
@@ -323,45 +382,43 @@ function returnsOf(result: RunField): string[] {
   });
 }
 
-/** The style a brief carries, read off `STYLE_DIRECTIONS`: its name and its direction, as data. */
-function styleOf(style: AppStyleId | undefined): DesignerStyle | undefined {
-  if (!style) return undefined;
-  const { name, direction } = STYLE_DIRECTIONS[style];
-  return { name, direction };
-}
-
-/** How an input page's brief is built: the frame it is written for, the team's style, and what a run returns. */
+/** How an input page's brief is built: the frame it is written for, the host's shell, and what a run returns. */
 export interface InputBriefOptions {
   /** `page` (the default), a whole product page; `composer`, the inputs of a host's compose-then-result app. */
   frame?: Extract<Frame, 'page' | 'composer'>;
   /**
-   * The style the team's apps wear. The brief carries its name and its
-   * direction, which the composition follows; its faces, radii and panels are
-   * the components' to draw and never reach the brief. Absent, the brief
-   * names no style.
+   * The page shell the host draws the app in, by its name (`Workspace`,
+   * `Masthead`, ...): the host's own list, which this package does not keep.
+   * The brief carries the name alone, never the team's design system, which
+   * the shell and the components draw; the page decides its composition
+   * inside it. Absent, the brief names no shell.
    */
-  style?: AppStyleId;
+  shell?: string;
   /** The result's descriptor, from which a composer's brief says what one run gives back. */
   result?: RunField;
 }
 
-/** How a result page's brief is built: the frame it is written for and the team's style. */
+/** How a result page's brief is built: the frame it is written for and the host's shell. */
 export interface ResultBriefOptions {
   /** `page` (the default), a whole product page; `result`, the result page of a host's compose-then-result app. */
   frame?: Extract<Frame, 'page' | 'result'>;
-  /** The style the team's apps wear (see `InputBriefOptions.style`). */
-  style?: AppStyleId;
+  /** The page shell the host draws the app in (see `InputBriefOptions.shell`). */
+  shell?: string;
 }
 
 /** The brief for an INPUT page: the form a run is started from. */
 export function inputBrief(
   subject: BriefSubject,
   fields: readonly RunField[],
-  { frame = 'page', style, result }: InputBriefOptions = {},
+  { frame = 'page', shell, result }: InputBriefOptions = {},
 ): DesignerBrief {
   const paths: DesignerPathEntry[] = [];
+  // A role is the method's to state; once one input states one, every input
+  // takes the standard's default for it, as the kernel lays the form out.
+  const roles = formHasRoles(fields);
   for (const field of fields) {
-    describe(field, joinPath(INPUTS_ROOT, field.name), 0, 'input', paths, false, frame);
+    const role = roles ? effectiveRole(field, roles) : undefined;
+    describe(field, joinPath(INPUTS_ROOT, field.name), 0, 'input', paths, false, frame, role);
   }
   return {
     side: 'input',
@@ -372,7 +429,7 @@ export function inputBrief(
     paths,
     run_control: frame === 'composer' ? COMPOSER_RUN_COMPONENT : RUN_COMPONENT,
     ...(frame === 'composer' && result ? { returns: returnsOf(result) } : {}),
-    ...(style ? { style: styleOf(style) } : {}),
+    ...(shell ? { shell } : {}),
   };
 }
 
@@ -386,7 +443,7 @@ export function resultBrief(
   subject: BriefSubject,
   field: RunField,
   state: unknown,
-  { frame = 'page', style }: ResultBriefOptions = {},
+  { frame = 'page', shell }: ResultBriefOptions = {},
 ): DesignerBrief {
   const paths: DesignerPathEntry[] = [];
   if (field.kind === 'object' && !isDelegatedResult(field, frame)) {
@@ -411,7 +468,7 @@ export function resultBrief(
     pipe_ref: subject.pipeRef,
     description: subject.description,
     paths,
-    ...(style ? { style: styleOf(style) } : {}),
+    ...(shell ? { shell } : {}),
     ...(state === undefined ? {} : { sample_state: JSON.stringify(state, null, 2) }),
   };
 }

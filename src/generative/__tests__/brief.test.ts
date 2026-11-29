@@ -86,8 +86,9 @@ describe('the brief of an input page', () => {
     expect(entry('/inputs/request/city')).toMatchObject({
       kind: 'text',
       required: true,
-      notes: ['hints intent=label'],
+      intent: 'label',
     });
+    expect(entry('/inputs/request/city')?.notes).toBeUndefined();
     expect(entry('/inputs/request/budget')).toMatchObject({
       kind: 'number',
       required: false,
@@ -302,7 +303,7 @@ describe("the brief of a moment of a host's app", () => {
   it('names the Composer as the control that runs a composer, and says what one run returns', () => {
     const brief = inputBrief({ pipeRef: 'a.b' }, fields, {
       frame: 'composer',
-      style: 'soft',
+      shell: 'Workspace',
       result,
     });
     expect(brief.frame).toBe('composer');
@@ -311,14 +312,15 @@ describe("the brief of a moment of a host's app", () => {
     expect(brief.returns?.join('\n')).toContain('The headline');
   });
 
-  it('carries the style by its name and its direction, and nothing when none is chosen', () => {
-    const styled = inputBrief({ pipeRef: 'a.b' }, fields, {
+  it("carries the host's shell by its name, and nothing when none is named", () => {
+    const shelled = inputBrief({ pipeRef: 'a.b' }, fields, {
       frame: 'composer',
-      style: 'editorial',
+      shell: 'Masthead',
     });
-    expect(styled.style?.name).toBe('Editorial');
-    expect(styled.style?.direction.length).toBeGreaterThan(20);
-    expect(inputBrief({ pipeRef: 'a.b' }, fields).style).toBeUndefined();
+    expect(shelled.shell).toBe('Masthead');
+    expect(inputBrief({ pipeRef: 'a.b' }, fields).shell).toBeUndefined();
+    // The brief no longer carries a style: the host's design system is the shell's.
+    expect(shelled).not.toHaveProperty('style');
   });
 
   it('keeps a whole page as it was: a Cta, and no account of the result', () => {
@@ -332,12 +334,136 @@ describe("the brief of a moment of a host's app", () => {
     const page = resultBrief({ pipeRef: 'a.b' }, result, state);
     const framed = resultBrief({ pipeRef: 'a.b' }, result, state, {
       frame: 'result',
-      style: 'bold',
+      shell: 'Spotlight',
     });
     const cover = (brief: typeof page) =>
       brief.paths.find((candidate) => candidate.path === '/result/cover');
     expect(cover(page)?.delegated).toBe(true);
     expect(cover(framed)?.delegated).toBe(false);
-    expect(framed.style?.name).toBe('Bold');
+    expect(framed.shell).toBe('Spotlight');
+  });
+});
+
+describe('the meaning a method states, carried as facts the template words', () => {
+  const pace: RunField = {
+    kind: 'enum',
+    name: 'pace',
+    required: true,
+    options: ['slow', 'packed'],
+    optionDetails: [
+      { value: 'slow', label: 'Slow', description: 'One thing a day.', tone: 'positive' },
+      { value: 'packed' },
+    ],
+  };
+  const fields: RunField[] = [
+    { kind: 'document', name: 'contract', required: true, formats: [], hints: { role: 'subject' } },
+    {
+      kind: 'document',
+      name: 'playbook',
+      required: false,
+      formats: [],
+      hints: { role: 'reference' },
+    },
+    {
+      kind: 'number',
+      name: 'budget',
+      required: false,
+      integer: false,
+      unit: 'EUR',
+      exclusiveMin: 0,
+      max: 5000,
+      examples: [1200],
+      hints: { custom: 'kept' },
+    },
+    { ...pace, required: false },
+    {
+      kind: 'text',
+      name: 'reference_code',
+      required: false,
+      pattern: '^[A-Z]{3}$',
+      hints: { intent: 'identifier' },
+    },
+  ];
+  const brief = inputBrief({ pipeRef: 'nda.review' }, fields);
+  const entry = (path: string) => brief.paths.find((candidate) => candidate.path === path);
+
+  it("states each input's role, the standard's default where the method states none", () => {
+    expect(entry('/inputs/contract')?.role).toBe('subject');
+    expect(entry('/inputs/playbook')?.role).toBe('reference');
+    // An optional number in a form that states roles defaults to a setting.
+    expect(entry('/inputs/budget')?.role).toBe('setting');
+    expect(entry('/inputs/reference_code')?.role).toBe('context');
+  });
+
+  it('states no role at all where no input of the method states one', () => {
+    const plain = inputBrief({ pipeRef: 'a.b' }, [{ kind: 'text', name: 'topic', required: true }]);
+    expect(plain.paths[0]?.role).toBeUndefined();
+  });
+
+  it("states a number's unit, its exclusive bound and its examples, and a text's pattern", () => {
+    expect(entry('/inputs/budget')).toMatchObject({
+      unit: 'EUR',
+      notes: ['more than 0', 'max 5000', 'examples 1200', 'hints custom=kept'],
+    });
+    expect(entry('/inputs/reference_code')).toMatchObject({
+      intent: 'identifier',
+      notes: ['matches the pattern ^[A-Z]{3}$'],
+    });
+  });
+
+  it("states every option's words and tone, in the order of the choices", () => {
+    expect(entry('/inputs/pace')?.options).toEqual([
+      { value: 'slow', label: 'Slow', description: 'One thing a day.', tone: 'positive' },
+      { value: 'packed' },
+    ]);
+  });
+
+  it("states a result's parts and aggregates, and its options' tones", () => {
+    const result: RunField = {
+      kind: 'object',
+      name: 'review',
+      required: true,
+      fields: [
+        { kind: 'text', name: 'counterparty', required: true, hints: { part: 'title' } },
+        { ...pace, name: 'verdict', hints: { part: 'verdict' } },
+        {
+          kind: 'list',
+          name: 'clauses',
+          required: true,
+          item: {
+            kind: 'object',
+            name: 'item',
+            required: true,
+            fields: [
+              {
+                kind: 'number',
+                name: 'exposure',
+                required: true,
+                integer: false,
+                unit: 'EUR',
+                aggregate: 'sum',
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const page = resultBrief({ pipeRef: 'nda.review' }, result, undefined, { frame: 'result' });
+    const at = (path: string) => page.paths.find((candidate) => candidate.path === path);
+    expect(at('/result/counterparty')?.part).toBe('title');
+    expect(at('/result/verdict')).toMatchObject({ part: 'verdict', options: expect.any(Array) });
+    expect(at('exposure')).toMatchObject({ unit: 'EUR', aggregate: 'sum', relative: true });
+    // A word attached where it has no meaning reads as absent, as the kernel reads it.
+    const misplaced = resultBrief(
+      { pipeRef: 'a.b' },
+      {
+        kind: 'object',
+        name: 'r',
+        required: true,
+        fields: [{ kind: 'boolean', name: 'flag', required: true, hints: { part: 'title' } }],
+      },
+      undefined,
+    );
+    expect(misplaced.paths[1]?.part).toBeUndefined();
   });
 });

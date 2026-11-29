@@ -4,6 +4,7 @@ import { hasOwnProp } from '../core/own-property';
 import { isFilled } from '../core/readiness';
 import { catalog } from './catalog';
 import { condBranches, expressionForm, isExpression } from './expressions';
+import { meaningDelegations, meaningProblems } from './meaning-checks';
 import { shareAmount } from './share-amount';
 import { checksFailedLine, malformedLine, specMalformation } from './spec-shape';
 import { unwrapped } from './zod-definition';
@@ -60,7 +61,7 @@ const MAX_COND_DEPTH = 8;
  * `/inputs/document`, a structure of a url and a filename, is not stale - the
  * path exists - and it validates perfectly; it renders `[object Object]`,
  * because the renderer stringifies what it is handed and nothing anywhere said
- * the path was not a value. An `AppBar` whose `links` read that same structure
+ * the path was not a value. A `TextList` whose `items` read that same structure
  * is the mirror image: its renderer maps over what it is handed, renders
  * nothing for a structure and throws for a text. Only the descriptor knows
  * what kind a path is, so this is where that is said.
@@ -301,9 +302,8 @@ const NOT_A_VALUE: Partial<Record<RunFieldKind, { what: string; instead: string 
 
 /**
  * What the items of a list-taking prop may be: values alone, for a prop
- * declared as an array of strings or numbers (an `AppBar`'s links), or
- * anything, for one declared over structures or left open (a `DataTable`'s
- * rows). What a list of the wrong item kind is, in the words of the refusal,
+ * declared as an array of strings or numbers (a `TextList`'s items), or
+ * anything, for one declared over structures or left open. What a list of the wrong item kind is, in the words of the refusal,
  * is `NOT_VALUES`: a `Steps` handed a list of structures for its step names
  * renders `[object Object]` per step, and a renderer that maps a structure
  * into a React child throws.
@@ -319,17 +319,14 @@ const NOT_VALUES: Partial<Record<RunFieldKind, string>> = {
 /**
  * The props that take a list rather than a value, by component, and what their
  * items may be: every prop the catalog declares as an array, read from the
- * schemas so a new one is never a missing entry here, plus the rows a
- * `DataTable` lays out, declared `any` because their shape is the
- * descriptor's. A `$state` read into one of these must be the list it wants;
+ * schemas so a new one is never a missing entry here (a `DataTable` names its
+ * list literally, so it has none). A `$state` read into one of these must be the list it wants;
  * into any other prop it is shown as a value.
  */
 let listPropsCache: Map<string, Map<string, ListItems>> | undefined;
 function listProps(): Map<string, Map<string, ListItems>> {
   if (listPropsCache) return listPropsCache;
-  const found = new Map<string, Map<string, ListItems>>([
-    ['DataTable', new Map([['rows', 'anything']])],
-  ]);
+  const found = new Map<string, Map<string, ListItems>>([]);
   const components = catalog.data.components as Record<string, { props?: unknown }>;
   for (const [type, definition] of Object.entries(components)) {
     const shape = (definition.props as { shape?: Record<string, unknown> } | undefined)?.shape;
@@ -1017,6 +1014,7 @@ function collectLayoutProblems(descriptor: LayoutDescriptor, spec: Spec): string
       problems.push(`${path} is read, and no result has it`);
     }
     problems.push(...nonScalarReads(spec, parents, RESULT_ROOT, fieldAt));
+    problems.push(...meaningProblems(spec, parents, undefined, result));
     return problems;
   }
 
@@ -1028,11 +1026,12 @@ function collectLayoutProblems(descriptor: LayoutDescriptor, spec: Spec): string
     problems.push(`${path} is read, and no input has it`);
   }
   problems.push(...nonScalarReads(spec, parents, INPUTS_ROOT, fieldAt));
+  problems.push(...meaningProblems(spec, parents, inputs, undefined));
 
   const offered: Offered = {
     bound: new Set(bound),
     repeated: new Set(repeatPaths(spec)),
-    delegated,
+    delegated: [...delegated, ...meaningDelegations(spec, parents, inputs)],
   };
   for (const field of inputs) {
     if (!field.required) continue;
