@@ -261,6 +261,60 @@ describe('the result blocks', () => {
     expect(cells[1]).toBe('48.8566143');
   });
 
+  it("writes a yes or no in the kernel's words, as every other block does", () => {
+    const settled: RunField = {
+      kind: 'list',
+      name: 'invoices',
+      required: true,
+      item: {
+        kind: 'object',
+        name: 'invoice',
+        required: true,
+        fields: [
+          { kind: 'text', name: 'reference', required: true },
+          { kind: 'boolean', name: 'paid', required: true },
+          {
+            kind: 'list',
+            name: 'reminders',
+            required: true,
+            item: { kind: 'boolean', name: 'reminder', required: true },
+          },
+        ],
+      },
+    } as RunField;
+    const { container } = render(
+      <GenerativePage
+        spec={page(
+          {
+            t: {
+              type: 'DataTable',
+              props: {
+                path: '/result',
+                columns: [
+                  { path: 'reference', label: 'Reference', format: null },
+                  { path: 'paid', label: 'Paid', format: 'text' },
+                  { path: 'reminders', label: 'Reminders sent', format: null },
+                ],
+                caption: null,
+              },
+              children: [],
+            },
+          },
+          ['t'],
+        )}
+        store={createStateStore({
+          result: [
+            { reference: 'INV-1', paid: true, reminders: [] },
+            { reference: 'INV-2', paid: false, reminders: [true, false] },
+          ],
+        })}
+        scope={{ result: settled }}
+      />,
+    );
+    const cells = [...container.querySelectorAll('tbody td')].map((td) => td.textContent);
+    expect(cells).toEqual(['INV-1', 'Yes', '', 'INV-2', 'No', 'Yes, No']);
+  });
+
   it("writes a column that names a nested member by that member's meaning", () => {
     const priced: RunField = {
       kind: 'object',

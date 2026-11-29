@@ -431,13 +431,22 @@ export function valueAt(row: unknown, relativePath: string): unknown {
   return current;
 }
 
-/** A cell shows a number as it is: grouped, with the places it has, never padded. */
-function formatCell(value: unknown): string {
+/** The words a cell writes a yes or no in: the form's own, which the cell's renderer reads. */
+export interface YesNoWords {
+  yes: string;
+  no: string;
+}
+
+/**
+ * A cell shows a number as it is: grouped, with the places it has, never
+ * padded; and a yes or no in the form's words, each entry of a list included.
+ */
+function formatCell(value: unknown, words: YesNoWords): string {
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  if (typeof value === 'boolean') return value ? words.yes : words.no;
   if (typeof value === 'number') return formatNumber(value);
   if (typeof value === 'string') return value;
-  if (Array.isArray(value)) return value.map(formatCell).join(', ');
+  if (Array.isArray(value)) return value.map((entry) => formatCell(entry, words)).join(', ');
   return JSON.stringify(value);
 }
 
@@ -449,14 +458,35 @@ function formatCell(value: unknown): string {
  * number, and a text that writes one out too, as a payload's decimal may
  * arrive. With no format, a number is grouped and the rest written as it is.
  */
-export function formatColumnCell(value: unknown, format: string | null | undefined): string {
-  if (format === 'date') return formatDay(value, 'short') ?? formatCell(value);
+export function formatColumnCell(
+  value: unknown,
+  format: string | null | undefined,
+  words: YesNoWords,
+): string {
+  if (format === 'date') return formatDay(value, 'short') ?? formatCell(value, words);
   if (format === 'text' && typeof value === 'number') return formatNumber(value, 'plain');
   if (format === 'number') {
     const amount = shareAmount(value);
     if (Number.isFinite(amount)) return formatNumber(amount);
   }
-  return formatCell(value);
+  return formatCell(value, words);
+}
+
+/**
+ * What a value writes out as text: a yes or no in the kernel's own words, as
+ * the kernel's result view and a verdict write one, and anything else as
+ * `textOf` writes it. The blocks whose value is any value read it through
+ * this (a `Fact`'s and a `Detail`'s value, a `SummaryRow`'s two halves, a
+ * `Metric`'s value): a `Fact` over an unpaid invoice's `paid` read "false",
+ * and a `SummaryRow` or a `Metric` over it still did. A prop declared a text
+ * is not one of them: `conformProps` writes a value read into it as `String`
+ * does, and so does a `$template`, so a yes or no read there still writes
+ * "false".
+ */
+export function useValueText(value: unknown): string {
+  const s = useFieldStrings();
+  if (typeof value === 'boolean') return value ? s.yes : s.no;
+  return textOf(value);
 }
 
 type MetricFormat = (typeof METRIC_FORMATS)[number];
@@ -472,8 +502,9 @@ function Metric({ props }: BaseComponentProps<MetricProps>) {
   const value = props.value;
   // Anything but a number as it writes out, so a structure, which writes out
   // as nothing, shows the dash an absent value shows.
+  const written = useValueText(value);
   const text =
-    typeof value === 'number' ? formatNumber(value, props.format ?? 'plain') : textOf(value) || '—';
+    typeof value === 'number' ? formatNumber(value, props.format ?? 'plain') : written || '—';
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">

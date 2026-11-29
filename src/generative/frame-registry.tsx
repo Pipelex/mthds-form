@@ -23,7 +23,7 @@ import { useFrameHost } from './frame-host';
 import { formatAmount, formatDay } from './format';
 import { INPUTS_ROOT, inputFieldAtPath, joinPath, resultFieldAtPath } from './paths';
 import { type PlacedInput, usePlacedInputs } from './placed-inputs';
-import { Unresolved, useAbsolutePath, useDescriptorScope } from './registry';
+import { Unresolved, useAbsolutePath, useDescriptorScope, useValueText } from './registry';
 import { VerdictLine } from '../react/result-parts';
 
 /**
@@ -570,17 +570,6 @@ function Picture({
       )}
     />
   );
-}
-
-/**
- * What a value writes out as text: a yes or no in the kernel's own words, as
- * the kernel's result view and a verdict write one, and anything else as
- * `textOf` writes it. A `Fact` over an unpaid invoice's `paid` read "false".
- */
-function useValueText(value: unknown): string {
-  const s = useFieldStrings();
-  if (typeof value === 'boolean') return value ? s.yes : s.no;
-  return textOf(value);
 }
 
 function Fact({
