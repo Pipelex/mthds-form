@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { type BaseComponentProps, useStateStore, useStateValue } from '@json-render/react';
 import type { ObjectRunField, RunField } from '../core';
+import { intentOf } from '../core/hints';
+import { isNativeDateNode } from '../core/native-content';
 import { formatFieldNumber } from '../core/number-format';
 import { useFieldStrings } from '../react';
 import { ExampleChips as KernelExampleChips } from '../react/example-chips';
@@ -17,6 +19,7 @@ import {
   hasMeter,
 } from '../react/result-parts';
 import { unwrap } from '../react/result-unwrap';
+import { focusOutlineClass } from '../react/role-tokens';
 import { cn } from '../react/utils';
 import { RevealPanel } from './checked-fields';
 import { useFrameHost } from './frame-host';
@@ -201,7 +204,10 @@ export function ReferencePicker(
           }}
           disabled={disabled}
           title={last.label}
-          className="max-w-full self-start truncate rounded-full border border-border bg-input px-2.5 py-0.5 text-[12px] text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11"
+          className={cn(
+            'max-w-full self-start truncate rounded-full border border-border bg-input px-2.5 py-0.5 text-[12px] text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11',
+            focusOutlineClass,
+          )}
         >
           {last.label}
         </button>
@@ -266,8 +272,19 @@ function Cell({
 }) {
   const s = useFieldStrings();
   const value = field ? unwrap(field, raw) : raw;
-  if (field?.kind === 'number' && typeof value === 'number' && Number.isFinite(value)) {
+  // A number the method says something of (a unit, an intent) reads in it;
+  // one it says nothing of is written as the column's format says.
+  if (
+    field?.kind === 'number' &&
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    (field.unit !== undefined || intentOf(field) !== undefined)
+  ) {
     return <>{formatFieldNumber(field, value, s.numberLocale)}</>;
+  }
+  // A date reads as a day, whether written as text or as a native date's structure.
+  if (field?.kind === 'date' || (field && isNativeDateNode(field))) {
+    return <>{formatColumnCell(raw, 'date')}</>;
   }
   if (
     field?.kind === 'enum' &&
@@ -285,9 +302,11 @@ export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
   const item = field.item.kind === 'object' ? field.item : undefined;
   const rows = Array.isArray(value) ? value : [];
   const columns = props.columns ?? [];
-  const shown = new Set(columns.map((column) => column.path));
+  // The members the columns show, by the member each names, however its path
+  // is written; a total or an average is the kernel's, over the item's own members.
+  const shown = new Set(columns.map((column) => columnField(item, column.path)));
   const aggregates = item
-    ? columnAggregates(item, rows).filter((aggregate) => shown.has(aggregate.field.name))
+    ? columnAggregates(item, rows).filter((aggregate) => shown.has(aggregate.field))
     : [];
   return (
     <div className="flex flex-col gap-2" data-data-table="">

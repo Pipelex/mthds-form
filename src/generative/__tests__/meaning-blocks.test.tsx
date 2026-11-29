@@ -197,6 +197,70 @@ describe('the result blocks', () => {
     expect(foot?.textContent).toMatch(/1,250\.5/);
   });
 
+  it('writes the total of a column named with a leading slash', () => {
+    const { container } = resultPage(
+      page(
+        {
+          t: {
+            type: 'DataTable',
+            props: {
+              path: '/result/lines',
+              columns: [{ path: '/cost', label: 'Cost' }],
+              caption: null,
+            },
+            children: [],
+          },
+        },
+        ['t'],
+      ),
+    );
+    expect(container.querySelector('[data-aggregate="sum"]')?.textContent).toMatch(/1,250\.5/);
+  });
+
+  it("writes a date as a day, and a number the method says nothing of as its column's format says", () => {
+    const logged: RunField = {
+      kind: 'list',
+      name: 'stops',
+      required: true,
+      item: {
+        kind: 'object',
+        name: 'stop',
+        required: true,
+        fields: [
+          { kind: 'date', name: 'on', required: true, datetime: false },
+          { kind: 'number', integer: false, name: 'latitude', required: true },
+        ],
+      },
+    } as RunField;
+    const { container } = render(
+      <GenerativePage
+        spec={page(
+          {
+            t: {
+              type: 'DataTable',
+              props: {
+                path: '/result',
+                columns: [
+                  { path: 'on', label: 'On', format: null },
+                  { path: 'latitude', label: 'Latitude', format: 'text' },
+                ],
+                caption: null,
+              },
+              children: [],
+            },
+          },
+          ['t'],
+        )}
+        store={createStateStore({ result: [{ on: '2025-03-09', latitude: 48.8566143 }] })}
+        scope={{ result: logged }}
+      />,
+    );
+    const cells = [...container.querySelectorAll('tbody td')].map((td) => td.textContent);
+    expect(cells[0]).not.toBe('2025-03-09');
+    expect(cells[0]).toMatch(/2025/);
+    expect(cells[1]).toBe('48.8566143');
+  });
+
   it("writes a column that names a nested member by that member's meaning", () => {
     const priced: RunField = {
       kind: 'object',
