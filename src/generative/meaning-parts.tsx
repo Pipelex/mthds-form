@@ -7,6 +7,7 @@ import { formatFieldNumber } from '../core/number-format';
 import { useFieldStrings } from '../react';
 import { ExampleChips as KernelExampleChips } from '../react/example-chips';
 import { fieldLabel, useFieldPresentation } from '../react/field-presentation';
+import { numericExample } from '../react/number-field';
 import {
   AggregateRow,
   Meter as KernelMeter,
@@ -144,18 +145,34 @@ export function ExampleChips({ props }: BaseComponentProps<{ path: string }>) {
   const scope = useDescriptorScope();
   if (!field) return <Unresolved path={props.path} side="input" />;
   if (!field.examples || field.examples.length === 0) return null;
-  const label =
-    field.kind === 'number'
-      ? (example: string | number) =>
+  // A chip fills the field with a value it holds, as the kernel's own chips
+  // do: a number field takes only an example that is or writes a number, read
+  // as that number, and a text field takes the example as text.
+  if (field.kind === 'number') {
+    const numbers = field.examples.flatMap((example) => {
+      const n = numericExample(example);
+      return n === undefined ? [] : [n];
+    });
+    return (
+      <KernelExampleChips
+        examples={numbers}
+        label={(example) =>
           typeof example === 'number'
             ? formatFieldNumber(field, example, s.numberLocale)
             : String(example)
-      : undefined;
+        }
+        onPick={(example) => {
+          if (typeof example === 'number') set(path, example);
+        }}
+        disabled={scope.env?.disabled}
+      />
+    );
+  }
+  const asText = field.kind === 'text' || field.kind === 'prose';
   return (
     <KernelExampleChips
       examples={field.examples}
-      label={label}
-      onPick={(example) => set(path, example)}
+      onPick={(example) => set(path, asText ? String(example) : example)}
       disabled={scope.env?.disabled}
     />
   );
@@ -167,18 +184,24 @@ export function ReferencePicker(
   ctx: BaseComponentProps<{ path: string; label?: string | null; hint?: string | null }>,
 ) {
   const host = useFrameHost();
+  const scope = useDescriptorScope();
   const path = useAbsolutePath(ctx.props.path) ?? '';
   const { set } = useStateStore();
   const last = path && host.lastValue ? host.lastValue(path) : undefined;
+  // The host holds the page still during a run, and the last value with it.
+  const disabled = scope.env?.disabled === true;
   return (
     <div className="flex min-w-0 flex-col gap-1.5" data-reference-picker="">
       <MthdsField {...ctx} />
       {last ? (
         <button
           type="button"
-          onClick={() => set(path, last.value)}
+          onClick={() => {
+            if (!disabled) set(path, last.value);
+          }}
+          disabled={disabled}
           title={last.label}
-          className="max-w-full self-start truncate rounded-full border border-border bg-input px-2.5 py-0.5 text-[12px] text-foreground hover:bg-muted max-sm:min-h-11"
+          className="max-w-full self-start truncate rounded-full border border-border bg-input px-2.5 py-0.5 text-[12px] text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11"
         >
           {last.label}
         </button>
@@ -220,10 +243,15 @@ interface DataTableProps {
   caption?: string | null;
 }
 
-/** The member of a list's item a column names, when it names one by a single segment. */
+/** The member of a list's item a column names, by its relative path, through the structures it crosses, as the check reads it. */
 function columnField(item: ObjectRunField | undefined, path: string): RunField | undefined {
-  if (!item || path.includes('/')) return undefined;
-  return item.fields.find((field) => field.name === path);
+  const segments = path.split('/').filter((segment) => segment.length > 0);
+  if (!item || segments.length === 0) return undefined;
+  let at: RunField | undefined = item;
+  for (const segment of segments) {
+    at = at?.kind === 'object' ? at.fields.find((field) => field.name === segment) : undefined;
+  }
+  return at;
 }
 
 /** One cell as the method says it reads: a number in its unit, a toned choice in its tone, the rest as the column's format says. */

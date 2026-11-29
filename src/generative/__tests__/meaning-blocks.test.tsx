@@ -196,6 +196,65 @@ describe('the result blocks', () => {
     const foot = container.querySelector('[data-aggregate="sum"]');
     expect(foot?.textContent).toMatch(/1,250\.5/);
   });
+
+  it("writes a column that names a nested member by that member's meaning", () => {
+    const priced: RunField = {
+      kind: 'object',
+      name: 'order',
+      required: true,
+      fields: [
+        {
+          kind: 'list',
+          name: 'lines',
+          required: true,
+          item: {
+            kind: 'object',
+            name: 'line',
+            required: true,
+            fields: [
+              { kind: 'text', name: 'label', required: true },
+              {
+                kind: 'object',
+                name: 'price',
+                required: true,
+                fields: [
+                  { kind: 'number', integer: false, name: 'amount', required: true, unit: 'EUR' },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const { container } = render(
+      <GenerativePage
+        spec={page(
+          {
+            t: {
+              type: 'DataTable',
+              props: {
+                path: '/result/lines',
+                columns: [
+                  { path: 'label', label: 'Item' },
+                  { path: 'price/amount', label: 'Price' },
+                ],
+                caption: null,
+              },
+              children: [],
+            },
+          },
+          ['t'],
+        )}
+        store={createStateStore({
+          result: { lines: [{ label: 'Retainer', price: { amount: 1200 } }] },
+        })}
+        scope={{ result: priced }}
+      />,
+    );
+    const cells = [...container.querySelectorAll('tbody td')].map((td) => td.textContent);
+    expect(cells[1]).toMatch(/1,200/);
+    expect(cells[1]).toMatch(/€|EUR/);
+  });
 });
 
 const inputs: RunField[] = [
@@ -250,6 +309,67 @@ describe('the input blocks', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Use last: Q3 rules' }));
     expect(store.get('/inputs/playbook')).toBe('Q3 rules');
+  });
+
+  it('holds the last value back while the host has the page disabled', () => {
+    const store = createStateStore({ inputs: {} });
+    render(
+      <FrameHostProvider
+        host={{ lastValue: () => ({ value: 'Q3 rules', label: 'Use last: Q3 rules' }) }}
+      >
+        <GenerativePage
+          spec={page(
+            {
+              p: {
+                type: 'ReferencePicker',
+                props: { path: '/inputs/playbook', label: 'Playbook', hint: null },
+                children: [],
+              },
+            },
+            ['p'],
+          )}
+          store={store}
+          scope={{ inputs, env: { disabled: true } }}
+        />
+      </FrameHostProvider>,
+    );
+    const button = screen.getByRole('button', { name: 'Use last: Q3 rules' });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(store.get('/inputs/playbook')).toBeUndefined();
+  });
+
+  it('writes an example as the value its input holds: a number as a number, a text as a text', () => {
+    const typed: RunField[] = [
+      {
+        kind: 'number',
+        integer: true,
+        name: 'nights',
+        required: true,
+        examples: ['3', 'many'],
+      },
+      { kind: 'text', name: 'postcode', required: true, examples: [75001] },
+    ];
+    const store = createStateStore({ inputs: {} });
+    render(
+      <GenerativePage
+        spec={page(
+          {
+            n: { type: 'ExampleChips', props: { path: '/inputs/nights' }, children: [] },
+            c: { type: 'ExampleChips', props: { path: '/inputs/postcode' }, children: [] },
+          },
+          ['n', 'c'],
+        )}
+        store={store}
+        scope={{ inputs: typed }}
+      />,
+    );
+    // An example the number cannot hold draws no chip.
+    expect(screen.queryByRole('button', { name: /many/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /3/ }));
+    expect(store.get('/inputs/nights')).toBe(3);
+    fireEvent.click(screen.getByRole('button', { name: /75001/ }));
+    expect(store.get('/inputs/postcode')).toBe('75001');
   });
 
   it('folds the settings away until the person opens them', () => {
