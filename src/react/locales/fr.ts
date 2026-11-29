@@ -15,7 +15,6 @@
  * fails the build here until it is translated.
  */
 import type { FieldStrings } from '../field-strings';
-import { calendarDaysBefore, inCurrentYear } from './calendar';
 
 // Plurals and sizes come from the platform's `Intl`, not from hand-written rules: it knows French
 // (zero and one take the singular, `ko` and `Mo`, a decimal comma, a narrow no-break space before
@@ -35,26 +34,10 @@ const MEGABYTES = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1,
 });
 
-// Lists and dates come from `Intl` too: "PDF, JPG et PNG", "17 oct.", a time on the 24-hour clock.
+// Lists come from `Intl` too: "PDF, JPG et PNG".
 const AND = new Intl.ListFormat('fr', { type: 'conjunction' });
-const OR = new Intl.ListFormat('fr', { type: 'disjunction' });
-const TIME = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const DAY = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
-const DAY_YEAR = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
 /** A verdict's measure as a whole percentage, spaced as French writes it: « 96 % ». */
 const PERCENT = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 0 });
-
-/** « Aujourd’hui, 10:42 », « Hier », « 17 oct. », or « 17 oct. 2025 » for another year. */
-function formatFileDate(date: Date): string {
-  const days = calendarDaysBefore(date);
-  if (days === 0) return `Aujourd’hui, ${TIME.format(date)}`;
-  if (days === 1) return 'Hier';
-  return inCurrentYear(date) ? DAY.format(date) : DAY_YEAR.format(date);
-}
 
 /** The noun agreeing with `count`, by French plural rules. */
 function plural(count: number, one: string, other: string): string {
@@ -206,32 +189,7 @@ export const FR_FIELD_STRINGS: FieldStrings = {
     label
       ? `Choisir parmi les fichiers de l’équipe pour ${label}`
       : 'Choisir parmi les fichiers de l’équipe',
-  filePickerTitle: 'Les fichiers de l’équipe',
-  filePickerTakes: (formats) =>
-    `Fichiers ${AND.format(formats)} uniquement, ceux que cette entrée accepte`,
-  filePickerSearch: 'Rechercher des fichiers',
-  filePickerSearchPlaceholder: 'Rechercher par nom',
-  filePickerScope: 'Quels fichiers',
-  filePickerMine: 'Les miens',
-  filePickerEveryone: 'Toute l’équipe',
-  filePickerUse: (count, name) => {
-    if (count === 0) return 'Choisissez un fichier';
-    if (count === 1 && name) return `Utiliser ${name}`;
-    return `Utiliser ${count} ${plural(count, 'fichier', 'fichiers')}`;
-  },
-  filePickerLoading: 'Chargement de vos fichiers…',
-  filePickerFailed: 'Impossible de charger vos fichiers.',
-  filePickerNoMatch: 'Aucun fichier ne correspond.',
-  filePickerClearSearch: 'Effacer la recherche',
-  filePickerNoneTeam: (formats) => `L’équipe n’a encore aucun fichier ${OR.format(formats)}.`,
-  filePickerNoneMine: (formats) =>
-    `Vous n’avez encore ni ajouté ni créé de fichier ${OR.format(formats)}.`,
-  filePickerShowEveryone: 'Voir ceux de l’équipe',
-  filePickerUpload: 'Envoyer un fichier',
-  filePickerShown: (count) => `${count} ${plural(count, 'fichier', 'fichiers')}`,
-  testFile: 'Fichier de test',
   fileSize: formatBytes,
-  fileDate: formatFileDate,
   fillWithExample: 'Remplir avec un exemple',
   examplesTitle: 'Exemples',
   examplesHint: 'En choisir un remplit le formulaire. Rien ne s’exécute avant que vous le lanciez.',

@@ -60,10 +60,6 @@ export const selectedFillClass =
 export const selectedStateFillClass =
   'data-[state=on]:bg-[color:var(--selected,color-mix(in_oklab,var(--primary,hsl(240_5.9%_10%))_10%,transparent))]';
 
-/** The same fill on a chosen row (`aria-checked="true"`), so it outranks the row's neutral hover fill as a pressed item's does. */
-export const selectedCheckedFillClass =
-  'aria-checked:bg-[color:var(--selected,color-mix(in_oklab,var(--primary,hsl(240_5.9%_10%))_10%,transparent))]';
-
 /** The pale accent fill of a completed step, falling back to `bg-primary/15`. */
 export const selectedFillStrongClass =
   'bg-[color:var(--selected,color-mix(in_oklab,var(--primary,hsl(240_5.9%_10%))_15%,transparent))]';

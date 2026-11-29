@@ -19,7 +19,8 @@ import userEvent from '@testing-library/user-event';
 // drags the gate and its validator into a suite that tests the control set.
 import { getPipeIOContract } from '../../core/contracts';
 import { getPipeInputForm } from '../../core/derive';
-import type { FileSource, SourceFile } from '../../core/sources';
+import type { SourceFile } from '../../core/sources';
+import type { FilePickerSource } from '../file-picker';
 import { MethodForm, useMethodForm, type UseMethodFormOptions } from '../method-form';
 import { EN_FIELD_STRINGS as S } from '../locales/en';
 import { CONTRACTS, INPUT_FORM } from '../../__stories__/_generated/files';
@@ -40,9 +41,15 @@ const INVOICE: SourceFile = {
   name: 'INV-2291.pdf',
   mediaType: 'application/pdf',
 };
-const SOURCE: FileSource = {
-  initialScope: 'everyone',
-  list: async () => ({ files: [INVOICE] }),
+/** A host's picker offering the invoice alone, chosen with Use. */
+const SOURCE: FilePickerSource = {
+  renderPicker: (request) => (
+    <div role="dialog" aria-label="Team files">
+      <button type="button" onClick={() => request.onUse([INVOICE])}>
+        Use INV-2291.pdf
+      </button>
+    </div>
+  ),
 };
 const HOST_FILE = { url: 'https://example.com/host.pdf', filename: 'host.pdf' };
 
@@ -142,8 +149,7 @@ describe('a file put in place of a failed upload ends its failure in the form', 
     await failTheUpload(user, container);
 
     await user.click(screen.getByRole('button', { name: S.chooseFromSourceAria('Attachment') }));
-    const dialog = await screen.findByRole('dialog', { name: S.filePickerTitle });
-    await user.click(await within(dialog).findByRole('radio', { name: /INV-2291\.pdf/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Team files' });
     await user.click(within(dialog).getByRole('button', { name: 'Use INV-2291.pdf' }));
     expect(state().values.attachment).toEqual({ url: INVOICE.url, filename: 'INV-2291.pdf' });
     expect(failed()).toEqual([]);
@@ -203,8 +209,7 @@ describe('a file put in place of a failed upload ends its failure in the form', 
     expect(failed()).toEqual(['attachments.0']);
 
     await user.click(screen.getAllByRole('button', { name: S.addMoreFiles })[0]!);
-    const dialog = await screen.findByRole('dialog', { name: S.filePickerTitle });
-    await user.click(await within(dialog).findByRole('checkbox', { name: /INV-2291\.pdf/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Team files' });
     await user.click(within(dialog).getByRole('button', { name: 'Use INV-2291.pdf' }));
     expect(failed()).toEqual([]);
 

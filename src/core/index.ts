@@ -266,10 +266,6 @@ export type {
   ExampleSource,
   ExampleSourcePage,
   ExampleSourceQuery,
-  FileSource,
-  FileSourcePage,
-  FileSourceQuery,
-  FileSourceScope,
   FormExample,
   SourceFile,
 } from './sources';

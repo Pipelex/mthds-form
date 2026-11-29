@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 import { atWidth, pinnedTo } from '../../touch-target';
 import { AppForm, FIFTY_MB, picture } from '../../app-form';
-import { fileSourceOf } from '../../host-sources';
+import { fileSourceOf } from '../../story-file-picker';
 
 /**
  * The inputs of one app on `MethodForm`'s grid: two big inputs share a row,
@@ -18,7 +18,7 @@ const meta = {
     pipeCode: 'app_inputs',
     maxFileBytes: FIFTY_MB,
     upgradeHref: '#plans',
-    fileSource: fileSourceOf('team', 'everyone'),
+    fileSource: fileSourceOf('team'),
   },
 } satisfies Meta<typeof AppForm>;
 

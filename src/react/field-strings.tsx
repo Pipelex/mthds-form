@@ -324,7 +324,7 @@ export interface FieldStrings {
   photoChip: (name: string) => string;
 
   // The file source (docs/sources.md): the row under a file field's controls
-  // and the sheet it opens.
+  // that opens the host's picker.
   /** The row under a file field's own controls that opens the team's files. */
   chooseFromSource: string;
   /**
@@ -333,45 +333,8 @@ export interface FieldStrings {
    * row's visible words, which a voice-control user says to press it.
    */
   chooseFromSourceAria: (label: string) => string;
-  /** The sheet's title. */
-  filePickerTitle: string;
-  /** The line under the title, given the field's formats as the hint names them (`PDF`, `JPG`). */
-  filePickerTakes: (formats: readonly string[]) => string;
-  /** The search's visually hidden label, and its placeholder. */
-  filePickerSearch: string;
-  filePickerSearchPlaceholder: string;
-  /** The Mine and Everyone switch: its accessible name and its two choices. */
-  filePickerScope: string;
-  filePickerMine: string;
-  filePickerEveryone: string;
-  /**
-   * The sheet's one primary button, given how many files are chosen and, when
-   * one is, its name: "Use INV-2291.pdf", "Use 3 files", and with none chosen,
-   * the words it shows while it is disabled.
-   */
-  filePickerUse: (count: number, name: string | undefined) => string;
-  /** Announced while the first page is read. */
-  filePickerLoading: string;
-  /** The first page could not be read. Try again follows it. */
-  filePickerFailed: string;
-  /** The search matched nothing, said once the list has ended. Clear search follows it. */
-  filePickerNoMatch: string;
-  filePickerClearSearch: string;
-  /** The whole team holds no file of the field's formats. */
-  filePickerNoneTeam: (formats: readonly string[]) => string;
-  /** The person holds no file of the field's formats. Show everyone's follows it. */
-  filePickerNoneMine: (formats: readonly string[]) => string;
-  filePickerShowEveryone: string;
-  /** Closes the picker on the field's own upload, from an empty list. */
-  filePickerUpload: string;
-  /** Announced once rows are shown: how many. */
-  filePickerShown: (count: number) => string;
-  /** What leads a test file's second line, in place of a chip. */
-  testFile: string;
-  /** A file's size on its row: `340 KB`. */
+  /** A file's size: `340 KB`. */
   fileSize: (bytes: number) => string;
-  /** When a file was stored, on its row: "Today, 10:42", "Yesterday", "17 Oct". */
-  fileDate: (date: Date) => string;
 
   // The example source (docs/sources.md): "Fill with an example" and its list.
   /** The control that opens the method's examples. */

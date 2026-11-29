@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { FileImage } from 'lucide-react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { FormExample, InputForm, PipeIOContracts, RunField } from '../../core';
 import {
@@ -20,20 +19,16 @@ import {
   CONTRACTS as STRUCTURED_CONTRACTS,
   INPUT_FORM as STRUCTURED_INPUT_FORM,
 } from '../_generated/structured';
-import {
-  exampleSourceOf,
-  fileSourceOf,
-  type ExamplesAnswer,
-  type FilesAnswer,
-  type TeamFile,
-} from '../host-sources';
+import { exampleSourceOf, type ExamplesAnswer } from '../host-sources';
+import { fileSourceOf } from '../story-file-picker';
 import { atWidth, pinnedTo } from '../touch-target';
 
 /**
  * The two host seams beside the upload: a team's files, which every empty file
- * field offers under "Choose from your team's files", and a method's examples,
- * which the form offers as "Fill with an example". Each story names the one
- * state it shows.
+ * field offers under "Choose from your team's files" and which a host's own
+ * picker lists (the kernel draws none; `../story-file-picker.tsx` stands in for
+ * a host's), and a method's examples, which the form offers as "Fill with an
+ * example". Each story names the one state it shows.
  *
  * The descriptors and contracts are the corpus's, as everywhere. The rows the
  * sources answer with are not a fixture of the standard: they are a host's own
@@ -46,44 +41,16 @@ interface SourcesStoryProps {
   inputForm: InputForm;
   domain: string;
   pipeCode: string;
-  /** The file source's answer; no file source when absent. */
-  files?: FilesAnswer;
-  /** Where the file source opens. */
-  initialScope?: 'mine' | 'everyone';
+  /** The host's files its picker offers; no file source when absent. */
+  files?: 'team' | 'none';
   /** The media types a host narrows the form's files to. */
   narrowTo?: string[];
-  /**
-   * How the team's files' rows read: the kernel's own type label and glyph,
-   * or the host's type word and its 40px tile.
-   */
-  rows?: 'kernel' | 'host';
   /** The example source's answer; no example source when absent. */
   examples?: ExamplesAnswer;
   /** Whether the example source opens an example, in the host's own panel under the form. */
   opens?: boolean;
   /** Whether each example's row says what it holds, or that it no longer fits. */
   describes?: boolean;
-}
-
-/**
- * A host's own glyph for a row, as a host's list of files draws it: a 40px
- * tile holding the format's short name for a document and a picture outline
- * for a picture. Chosen by the host's own key on the row (`format`), which the
- * kernel never reads and hands back to `renderGlyph` with the row.
- */
-function HostGlyph({ format }: { format: TeamFile['format'] }) {
-  return (
-    <span
-      data-host-glyph
-      className="inline-flex size-10 items-center justify-center rounded-md bg-muted text-foreground"
-    >
-      {format === 'image' ? (
-        <FileImage className="size-5" />
-      ) : (
-        <span className="text-[12px] font-semibold">PDF</span>
-      )}
-    </span>
-  );
 }
 
 /** What a host keeps of a row's own words: each piece of text a value holds, in order. */
@@ -127,9 +94,7 @@ function SourcesStory({
   domain,
   pipeCode,
   files,
-  initialScope = 'everyone',
   narrowTo,
-  rows = 'kernel',
   examples,
   opens = false,
   describes = false,
@@ -148,13 +113,7 @@ function SourcesStory({
     prepareFields: narrowTo
       ? (fields: RunField[]) => narrowFileFormats(fields, narrowTo)
       : undefined,
-    fileSource: files
-      ? {
-          ...fileSourceOf(files, initialScope, rows),
-          renderGlyph:
-            rows === 'host' ? (file: TeamFile) => <HostGlyph format={file.format} /> : undefined,
-        }
-      : undefined,
+    fileSource: files ? fileSourceOf(files) : undefined,
     exampleSource: examples
       ? {
           ...exampleSourceOf(examples),
@@ -213,20 +172,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The light pane's demo: a sheet opens over the whole page, so the stories open one. */
+/** The light pane's demo: the stories act in one of the two theme panes. */
 function pane(canvasElement: HTMLElement) {
   const demo = canvasElement.querySelector<HTMLElement>('[data-sources-demo]');
   if (!demo) throw new Error('No sources demo rendered');
   return within(demo);
 }
 
-/** Opens the sheet of the light pane's field or list named `label`. */
+/** Opens the host's picker of the light pane's field or list named `label`. */
 async function openTeamFiles(canvasElement: HTMLElement, label: string) {
   await userEvent.click(
     pane(canvasElement).getByRole('button', { name: S.chooseFromSourceAria(label) }),
   );
-  return within(canvasElement.ownerDocument.body).findByRole('dialog', {
-    name: S.filePickerTitle,
+  return pane(canvasElement).findByRole('dialog', {
+    name: `Pick from your team’s files for ${label}`,
   });
 }
 
@@ -257,50 +216,24 @@ export const FileFieldWithTeamFiles: Story = {
 };
 
 /**
- * **The team's files, open on a PDF-only field, one file chosen.** The line
- * under the title names what the field takes, so the list holds no image. The
- * chosen row has the selected fill and a check, and the button names the file.
- * Left open so the accessibility check reads the sheet.
+ * **The host's picker, open on a PDF-only field.** The kernel asked it for the
+ * field's label and the types the field takes, so it lists no image. Left open
+ * so the accessibility check reads it.
  */
 export const TeamFilesOpen: Story = {
-  name: 'The team’s files, one chosen',
+  name: 'The host’s picker, open',
   args: { pipeCode: 'one_document', files: 'team', narrowTo: ['application/pdf'] },
   play: async ({ canvasElement }) => {
     const dialog = within(await openTeamFiles(canvasElement, 'Attachment'));
-    await expect(dialog.getByText(S.filePickerTakes(['PDF']))).toBeVisible();
-    const row = await dialog.findByRole('radio', { name: /INV-2291\.pdf/ });
+    await expect(dialog.getByText(/your team has added, for “Attachment”/)).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /INV-2291\.pdf/ })).toBeVisible();
     await expect(dialog.queryByText('receipt-scan.png')).toBeNull();
-    await userEvent.click(row);
-    await expect(row).toHaveAttribute('aria-checked', 'true');
-    await expect(dialog.getByRole('button', { name: 'Use INV-2291.pdf' })).toBeEnabled();
   },
 };
 
 /**
- * **The team's files in the host's words and glyphs.** The host says each
- * row's type in its own words (`typeLabel`: "PDF document", "Picture") where
- * the kernel says the format's label, and draws each row's glyph
- * (`renderGlyph`) as its own list of files does, a 40px tile, where the kernel
- * draws a 24px outline. The glyph is hidden from assistive technology, so a
- * row is still named by its file. Left open so the accessibility check reads
- * the sheet.
- */
-export const TeamFilesInTheHostsLook: Story = {
-  name: 'The team’s files, in the host’s words and glyphs',
-  args: { pipeCode: 'one_document', files: 'team', narrowTo: ['application/pdf'], rows: 'host' },
-  play: async ({ canvasElement }) => {
-    const dialog = within(await openTeamFiles(canvasElement, 'Attachment'));
-    const row = await dialog.findByRole('radio', { name: /^INV-2291\.pdf/ });
-    await expect(row).toHaveTextContent('PDF document · 340 KB');
-    const glyph = row.querySelector<HTMLElement>('[data-host-glyph]');
-    await expect(glyph).not.toBeNull();
-    await expect(Math.round(glyph?.getBoundingClientRect().width ?? 0)).toBe(40);
-  },
-};
-
-/**
- * **Using a file.** The sheet closes and the field holds the file, written as
- * `{url, filename}` exactly as an upload writes it; the row goes with the
+ * **Using a file.** The picker closes and the field holds the file, written
+ * as `{url, filename}` exactly as an upload writes it; the row goes with the
  * empty state, as the dropzone does.
  */
 export const UseATeamFile: Story = {
@@ -308,8 +241,7 @@ export const UseATeamFile: Story = {
   args: { pipeCode: 'one_document', files: 'team' },
   play: async ({ canvasElement }) => {
     const dialog = within(await openTeamFiles(canvasElement, 'Attachment'));
-    await userEvent.click(await dialog.findByRole('radio', { name: /contract-acme-draft\.pdf/ }));
-    await userEvent.click(dialog.getByRole('button', { name: 'Use contract-acme-draft.pdf' }));
+    await userEvent.click(dialog.getByRole('button', { name: /contract-acme-draft\.pdf/ }));
     await waitFor(() =>
       expect(pane(canvasElement).getByTestId('sources-values').textContent).toContain(
         'pipelex-storage://team/assets/contract-acme-draft.pdf',
@@ -322,116 +254,33 @@ export const UseATeamFile: Story = {
 };
 
 /**
- * **A list of files takes several at once.** The list's own row sits under
- * Add item; its sheet has check boxes and a button counting the choice, and
- * Use adds one row per file after what the list holds.
+ * **A list of files takes several at once.** The kernel asks the host for
+ * several; the host's Add hands them back, and the list adds one row per file
+ * after what it holds.
  */
 export const ListOfFiles: Story = {
   name: 'A list of files, several chosen',
   args: { pipeCode: 'many_files', files: 'team' },
   play: async ({ canvasElement }) => {
     const dialog = within(await openTeamFiles(canvasElement, 'Attachments'));
-    await userEvent.click(await dialog.findByRole('checkbox', { name: /INV-2291\.pdf/ }));
-    await userEvent.click(dialog.getByRole('checkbox', { name: /summary-q3\.pdf/ }));
-    await expect(dialog.getByRole('button', { name: S.filePickerUse(2, undefined) })).toBeEnabled();
+    await userEvent.click(dialog.getByRole('button', { name: /INV-2291\.pdf/ }));
+    await userEvent.click(dialog.getByRole('button', { name: /summary-q3\.pdf/ }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Add 2 files' }));
+    await waitFor(() =>
+      expect(pane(canvasElement).getByTestId('sources-values').textContent).toContain(
+        'pipelex-storage://team/assets/summary-q3.pdf',
+      ),
+    );
   },
 };
 
-/**
- * **Mine, when the person has added or made none of the field's files**, on a
- * PNG-only field and a team holding one PNG. "Show everyone's" moves the
- * switch; the field's own upload is offered beside it.
- */
-export const NoneOfMine: Story = {
-  name: 'None of mine yet',
-  args: { pipeCode: 'one_image', files: 'team', initialScope: 'mine', narrowTo: ['image/png'] },
-  play: async ({ canvasElement }) => {
-    const dialog = within(await openTeamFiles(canvasElement, 'Picture'));
-    await expect(
-      await dialog.findByRole('button', { name: S.filePickerShowEveryone }),
-    ).toBeVisible();
-    await expect(dialog.getByRole('button', { name: S.filePickerUpload })).toBeVisible();
-  },
-};
-
-/** **A team with no file of the field's formats**, and the field's own upload offered instead. */
+/** **A team with no file of the field's types**, as the host's picker says it. */
 export const TeamHasNone: Story = {
   name: 'The team has none',
-  args: { pipeCode: 'one_document', files: 'none', narrowTo: ['application/pdf'] },
+  args: { pipeCode: 'one_image', files: 'none' },
   play: async ({ canvasElement }) => {
-    const dialog = within(await openTeamFiles(canvasElement, 'Attachment'));
-    await expect(
-      await dialog.findByText(S.filePickerNoneTeam(['PDF']), { ignore: '[role="status"]' }),
-    ).toBeVisible();
-    await expect(dialog.getByRole('button', { name: S.filePickerUpload })).toBeVisible();
-  },
-};
-
-/** **A search that matches nothing**, with the way back. */
-export const NoMatch: Story = {
-  name: 'No files match',
-  args: { pipeCode: 'one_document', files: 'team' },
-  play: async ({ canvasElement }) => {
-    const dialog = within(await openTeamFiles(canvasElement, 'Attachment'));
-    await dialog.findByRole('radio', { name: /INV-2291\.pdf/ });
-    await userEvent.type(dialog.getByLabelText(S.filePickerSearch), 'zzz');
-    await expect(
-      await dialog.findByRole('button', { name: S.filePickerClearSearch }),
-    ).toBeVisible();
-  },
-};
-
-/** **The list could not be read.** */
-export const FilesFailed: Story = {
-  name: 'The team’s files could not be read',
-  args: { pipeCode: 'one_document', files: 'failure' },
-  play: async ({ canvasElement }) => {
-    const dialog = within(await openTeamFiles(canvasElement, 'Attachment'));
-    await expect(await dialog.findByRole('button', { name: S.tryAgain })).toBeVisible();
-  },
-};
-
-/** **The first page is on its way**: dim rows, and the wait announced. */
-export const FilesLoading: Story = {
-  name: 'The team’s files loading',
-  args: { pipeCode: 'one_document', files: 'waiting' },
-  play: async ({ canvasElement }) => {
-    const dialog = await openTeamFiles(canvasElement, 'Attachment');
-    await expect(dialog.querySelector('[data-dim-rows]')).not.toBeNull();
-    await expect(within(dialog).getByRole('status')).toHaveTextContent(S.filePickerLoading);
-  },
-};
-
-/**
- * **On a phone, a bottom sheet.** Below 1280px the sheet spans the width and
- * rises from the bottom edge, with a handle to swipe it down by.
- */
-export const SheetOnAPhone: Story = {
-  name: 'The team’s files, phone',
-  ...pinnedTo('phone'),
-  args: { pipeCode: 'one_document', files: 'team' },
-  play: async ({ canvasElement }) => {
-    await atWidth('phone');
-    const dialog = await openTeamFiles(canvasElement, 'Attachment');
-    const box = dialog.getBoundingClientRect();
-    await expect(Math.round(box.left)).toBe(0);
-    await expect(Math.round(box.width)).toBe(window.innerWidth);
-    await expect(Math.round(box.bottom)).toBe(window.innerHeight);
-  },
-};
-
-/** **From 1280px, a dialog** in the middle of the page, at most 560px wide. */
-export const DialogOnADesktop: Story = {
-  name: 'The team’s files, desktop',
-  ...pinnedTo('desktop'),
-  args: { pipeCode: 'one_document', files: 'team' },
-  play: async ({ canvasElement }) => {
-    await atWidth('desktop');
-    const dialog = await openTeamFiles(canvasElement, 'Attachment');
-    const box = dialog.getBoundingClientRect();
-    await expect(box.width).toBeLessThanOrEqual(560);
-    await expect(Math.abs(box.left - (window.innerWidth - box.right))).toBeLessThan(2);
-    await expect(box.bottom).toBeLessThan(window.innerHeight);
+    const dialog = within(await openTeamFiles(canvasElement, 'Picture'));
+    await expect(dialog.getByText('Your team has no images yet')).toBeVisible();
   },
 };
 

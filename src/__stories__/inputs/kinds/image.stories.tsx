@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { AppForm, FIFTY_MB, fileOfSize, pickFiles, picture } from '../../app-form';
-import { fileSourceOf } from '../../host-sources';
+import { fileSourceOf } from '../../story-file-picker';
 
 /**
  * Image: the same big drop zone, for pictures. One image fills the card,
@@ -19,7 +19,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const OneEmpty: Story = {
-  args: { only: ['logo'], fileSource: fileSourceOf('team', 'everyone') },
+  args: { only: ['logo'], fileSource: fileSourceOf('team') },
 };
 
 export const OneGiven: Story = {

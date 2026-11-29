@@ -1050,6 +1050,7 @@ function FileField({
       {fileSource && (
         <FilePicker
           source={fileSource}
+          label={label}
           formats={formats}
           open={pickerOpen}
           onOpenChange={setPickerOpen}

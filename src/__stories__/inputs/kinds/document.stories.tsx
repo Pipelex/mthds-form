@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { AppForm, FIFTY_MB, documentValue, fileOfSize, pickFiles } from '../../app-form';
-import { fileSourceOf } from '../../host-sources';
+import { fileSourceOf } from '../../story-file-picker';
 
 /**
  * Document: a big dashed drop zone that fills its card, its upload icon, the
@@ -25,7 +25,7 @@ export const OneEmpty: Story = { args: { only: ['nda'] } };
 
 /** With the team's files: Pick from your team's files sits inside the zone. */
 export const OneEmptyWithTeamFiles: Story = {
-  args: { only: ['nda'], fileSource: fileSourceOf('team', 'everyone') },
+  args: { only: ['nda'], fileSource: fileSourceOf('team') },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const [entry] = canvas.getAllByRole('button', { name: /team's files/ });

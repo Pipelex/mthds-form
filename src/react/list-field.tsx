@@ -382,6 +382,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   const pickerSheet = fileSource && fileItem && (
     <FilePicker
       source={fileSource}
+      label={label}
       formats={fileItem.formats}
       multiple
       maxChoices={room}
@@ -869,6 +870,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             />
             <FilePicker
               source={fileSource}
+              label={label}
               formats={fileItem.formats}
               multiple
               maxChoices={room}
