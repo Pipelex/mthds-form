@@ -17,6 +17,7 @@ import { ownProp } from '../core/own-property';
 import { optionLabeler } from './enum-field';
 import { fieldLabel, useFieldPresentation } from './field-presentation';
 import { useFieldStrings } from './field-strings';
+import { useTableLayout } from './result-env';
 import { unwrap } from './result-unwrap';
 import { ToneBadge } from './tone-badge';
 import { cn } from './utils';
@@ -101,11 +102,20 @@ export function Meter({
  * words (`optionLabeler`); an option the method gave no tone reads neutral,
  * as the standard rules. A value that is not one of the options is shown as
  * written, neutral.
+ *
+ * Under `tableLayout="stack"` the badge may sit in a cell of a table that fits
+ * its box, which lets its label wrap above a floor of its longest word, so it
+ * hands the badge its words for that floor (`fit`).
  */
 export function ToneValue({ field, value }: { field: EnumRunField; value: string }) {
   const presentation = useFieldPresentation();
   const label = optionLabeler(field, presentation)(value);
-  return <ToneBadge tone={optionTone(field, value)}>{label}</ToneBadge>;
+  const fits = useTableLayout() === 'stack';
+  return (
+    <ToneBadge tone={optionTone(field, value)} {...(fits ? { fit: label } : {})}>
+      {label}
+    </ToneBadge>
+  );
 }
 
 /**

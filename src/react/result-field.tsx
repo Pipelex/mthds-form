@@ -2058,6 +2058,9 @@ function chipWords(
   numberLocale: string,
 ): { 'data-fit'?: string } {
   if (field.kind !== 'text' && field.kind !== 'number' && field.kind !== 'enum') return {};
+  // A toned choice is a badge, which carries its own floor on its label
+  // (`TONE_FLOOR`), its padding, border and dot counted.
+  if (field.kind === 'enum' && hasTones(field)) return {};
   const value = unwrap(field, item);
   return typeof value === 'string' || typeof value === 'number'
     ? { 'data-fit': cellTitle(field, value, presentation, numberLocale) }
@@ -2344,7 +2347,7 @@ const STACKED: Record<'phone' | 'narrow' | 'always', StackClasses> = {
  *
  * Only a chip that carries a copy (`[data-fit]`) wraps anywhere: a date or a
  * yes or no has none, and keeps `break-word`, which holds `2026-11-28` whole.
- * A toned choice is a badge whose label stays on one line, here as in a cell.
+ * A toned choice is a badge, whose label carries its own copy (`TONE_FLOOR`).
  *
  * Reached from the cell rather than set on the chip, because only the cell
  * knows it is one of a table that fits: a chip in a record's grid, or in a
@@ -2352,6 +2355,36 @@ const STACKED: Record<'phone' | 'narrow' | 'always', StackClasses> = {
  */
 const CHIP_FLOOR =
   '[&_[data-chips]>[data-fit]]:wrap-anywhere [&_[data-chips]>[data-fit]]:after:block [&_[data-chips]>[data-fit]]:after:h-0 [&_[data-chips]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1rem_-_2px))] [&_[data-chips]>[data-fit]]:after:overflow-hidden [&_[data-chips]>[data-fit]]:after:invisible [&_[data-chips]>[data-fit]]:after:wrap-normal [&_[data-chips]>[data-fit]]:after:whitespace-normal [&_[data-chips]>[data-fit]]:after:text-[13px] [&_[data-chips]>[data-fit]]:after:tabular-nums [&_[data-chips]>[data-fit]]:after:content-[attr(data-fit)]';
+
+/**
+ * A toned badge's floor at its longest word, in a cell of a table that fits
+ * its box: the badge's half of `WORD_FLOOR`, alone or in a chip.
+ *
+ * A badge holds its label on one line and cuts it short with an ellipsis
+ * (`truncate`), and a label held on one line is a minimum of its whole width:
+ * a cell's `overflow-wrap: anywhere` and a chip's floor could not lower it, so
+ * "Unit price differs from purchase order" set its column to the whole label
+ * and a table in a 309px box was half as wide again as the box. So in a fitted
+ * cell the label wraps anywhere instead, and carries its own invisible,
+ * zero-height copy of its words (`data-fit`, which `ToneValue` hands the badge
+ * under `tableLayout="stack"`) laid out where words do not break, which puts
+ * its longest word back into the column's minimum. The copy inherits the
+ * label's own type, so it measures exactly the label's words: set at the
+ * value's 13px over the badge's 12.5px, it made every badge that keeps one
+ * line wider than its words by the difference. The
+ * copy is capped at the column's share (`--fit-share`) less what the badge
+ * draws beside its words: its padding (`1rem`), its border (`2px`), its dot
+ * (`0.5rem`) and the gap after it (`0.375rem`), and in a chip the chip's
+ * padding and border as well, so the badge never asks for more than the
+ * share and a word wider than that still breaks. A badge that may wrap takes
+ * a radius a line tall rather than a pill's, which on two lines would cut
+ * into its words.
+ *
+ * Reached from the cell, like `CHIP_FLOOR`: a badge anywhere else, a record's
+ * grid or a table that scrolls, keeps its one truncated line.
+ */
+const TONE_FLOOR =
+  '[&_[data-tone]]:rounded-xl [&_[data-tone]>[data-fit]]:whitespace-normal [&_[data-tone]>[data-fit]]:wrap-anywhere [&_[data-tone]>[data-fit]]:after:block [&_[data-tone]>[data-fit]]:after:h-0 [&_[data-tone]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1.875rem_-_2px))] [&_[data-chips]_[data-tone]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_2.875rem_-_4px))] [&_[data-tone]>[data-fit]]:after:overflow-hidden [&_[data-tone]>[data-fit]]:after:invisible [&_[data-tone]>[data-fit]]:after:wrap-normal [&_[data-tone]>[data-fit]]:after:whitespace-normal [&_[data-tone]>[data-fit]]:after:content-[attr(data-fit)]';
 
 /**
  * A cell under `tableLayout="stack"`, as a table or as a line of a block.
@@ -2379,7 +2412,11 @@ const CHIP_FLOOR =
  *
  * `[&>span]` reaches the value's own span, which is one line in every cell.
  */
-const FIT_CELL = cn('min-w-[min(8ch,14cqw)] wrap-anywhere [&>span]:whitespace-normal', CHIP_FLOOR);
+const FIT_CELL = cn(
+  'min-w-[min(8ch,14cqw)] wrap-anywhere [&>span]:whitespace-normal',
+  CHIP_FLOOR,
+  TONE_FLOOR,
+);
 const FIT_NAME = 'min-w-[min(16ch,28cqw)] wrap-anywhere [&>span]:whitespace-normal';
 
 /**

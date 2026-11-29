@@ -572,12 +572,23 @@ function Picture({
   );
 }
 
+/**
+ * What a value writes out as text: a yes or no in the kernel's own words, as
+ * the kernel's result view and a verdict write one, and anything else as
+ * `textOf` writes it. A `Fact` over an unpaid invoice's `paid` read "false".
+ */
+function useValueText(value: unknown): string {
+  const s = useFieldStrings();
+  if (typeof value === 'boolean') return value ? s.yes : s.no;
+  return textOf(value);
+}
+
 function Fact({
   props,
 }: BaseComponentProps<{ label: string; value?: unknown; detail?: string | null }>) {
   // What the value writes out, so a structure, which writes out as nothing,
   // shows the dash an absent value shows.
-  const text = textOf(props.value);
+  const text = useValueText(props.value);
   return (
     <div className="flex flex-col gap-1 rounded-[var(--radius,0.5rem)] border border-border bg-background px-4 py-3">
       <span className="text-[13px] text-muted-foreground">{props.label}</span>
@@ -592,7 +603,7 @@ function Fact({
 }
 
 function Detail({ props }: BaseComponentProps<{ label: string; value?: unknown }>) {
-  const text = textOf(props.value);
+  const text = useValueText(props.value);
   if (text === '') return null;
   return (
     // A rule between the rows of a list of details, never under one set in a

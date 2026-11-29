@@ -606,7 +606,7 @@ export const SPECS: SpecFixture[] = [
     pipeRef: 'results.nested_result',
     producer: 'pipelex-method',
     model: 'gpt-6.1-sol',
-    seed: 'SEfaDbCElsZAfltVLgEe1ROGusAyAj1k',
+    seed: '0mN1cnyMXtjGz4Now8Lqb2Rvl1ZR3mzu',
     frame: 'result',
     shell: 'Workspace',
     repairs: 1,
@@ -614,7 +614,7 @@ export const SPECS: SpecFixture[] = [
     date: '2026-11-29',
     brief: 'data/briefs/results.nested_result.result.md',
     jsonl:
-      '{"op":"add","path":"/root","value":"invoice-page"}\n{"op":"add","path":"/elements/invoice-page","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["identity-region","invoice-overview","billable-lines"]}}\n{"op":"add","path":"/elements/identity-region","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["invoice-header"]}}\n{"op":"add","path":"/elements/invoice-header","value":{"type":"ResultHeader","props":{"eyebrow":"Paid","title":{"$template":"Invoice ${/result/reference}"}},"children":[]}}\n{"op":"add","path":"/elements/invoice-overview","value":{"type":"Stack","props":{"direction":"horizontal","gap":"lg","align":"start","justify":"between"},"children":["total-metric","issue-date"]}}\n{"op":"add","path":"/elements/total-metric","value":{"type":"Metric","props":{"label":"Invoice total","value":{"$state":"/result/total"},"format":"decimal"},"children":[]}}\n{"op":"add","path":"/elements/issue-date","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["issued-label","issued-date"]}}\n{"op":"add","path":"/elements/issued-label","value":{"type":"Text","props":{"text":"Issued","variant":"muted"},"children":[]}}\n{"op":"add","path":"/elements/issued-date","value":{"type":"DateText","props":{"value":{"$state":"/result/issued_on"},"style":"long"},"children":[]}}\n{"op":"add","path":"/elements/billable-lines","value":{"type":"Section","props":{"title":"Billable lines"},"children":["lines-table"]}}\n{"op":"add","path":"/elements/lines-table","value":{"type":"DataTable","props":{"path":"/result/lines","columns":[{"path":"label","label":"Item","format":"text"},{"path":"quantity","label":"Quantity","format":"number"},{"path":"unit_price","label":"Unit price","format":"number"}]},"children":[]}}',
+      '{"op":"add","path":"/root","value":"invoice-page"}\n{"op":"add","path":"/elements/invoice-page","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["invoice-identity","invoice-summary","billable-lines"]}}\n{"op":"add","path":"/elements/invoice-identity","value":{"type":"Stack","props":{"direction":"vertical"},"children":["invoice-header","invoice-paid"]}}\n{"op":"add","path":"/elements/invoice-header","value":{"type":"ResultHeader","props":{"title":{"$template":"Invoice · ${/result/reference}"}},"children":[]}}\n{"op":"add","path":"/elements/invoice-paid","value":{"type":"Fact","props":{"label":"Paid","value":{"$state":"/result/paid"}},"children":[]}}\n{"op":"add","path":"/elements/invoice-summary","value":{"type":"Stack","props":{"direction":"horizontal","gap":"lg","align":"start"},"children":["total-metric","issue-date"]}}\n{"op":"add","path":"/elements/total-metric","value":{"type":"Metric","props":{"label":"Total","value":{"$state":"/result/total"},"format":"decimal"},"children":[]}}\n{"op":"add","path":"/elements/issue-date","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["issued-label","issued-date"]}}\n{"op":"add","path":"/elements/issued-label","value":{"type":"Text","props":{"text":"Issued"},"children":[]}}\n{"op":"add","path":"/elements/issued-date","value":{"type":"DateText","props":{"value":{"$state":"/result/issued_on"},"style":"long"},"children":[]}}\n{"op":"add","path":"/elements/billable-lines","value":{"type":"Section","props":{"title":"Billable lines"},"children":["lines-table"]}}\n{"op":"add","path":"/elements/lines-table","value":{"type":"DataTable","props":{"path":"/result/lines","columns":[{"path":"label","label":"Item","format":"text"},{"path":"quantity","label":"Quantity","format":"number"},{"path":"unit_price","label":"Unit price","format":"number"}]},"children":[]}}',
     spec: {
       root: 'invoice-page',
       elements: {
@@ -624,40 +624,47 @@ export const SPECS: SpecFixture[] = [
             direction: 'vertical',
             gap: 'lg',
           },
-          children: ['identity-region', 'invoice-overview', 'billable-lines'],
+          children: ['invoice-identity', 'invoice-summary', 'billable-lines'],
         },
-        'identity-region': {
+        'invoice-identity': {
           type: 'Stack',
           props: {
             direction: 'vertical',
-            gap: 'sm',
           },
-          children: ['invoice-header'],
+          children: ['invoice-header', 'invoice-paid'],
         },
         'invoice-header': {
           type: 'ResultHeader',
           props: {
-            eyebrow: 'Paid',
             title: {
-              $template: 'Invoice ${/result/reference}',
+              $template: 'Invoice · ${/result/reference}',
             },
           },
           children: [],
         },
-        'invoice-overview': {
+        'invoice-paid': {
+          type: 'Fact',
+          props: {
+            label: 'Paid',
+            value: {
+              $state: '/result/paid',
+            },
+          },
+          children: [],
+        },
+        'invoice-summary': {
           type: 'Stack',
           props: {
             direction: 'horizontal',
             gap: 'lg',
             align: 'start',
-            justify: 'between',
           },
           children: ['total-metric', 'issue-date'],
         },
         'total-metric': {
           type: 'Metric',
           props: {
-            label: 'Invoice total',
+            label: 'Total',
             value: {
               $state: '/result/total',
             },
@@ -677,7 +684,6 @@ export const SPECS: SpecFixture[] = [
           type: 'Text',
           props: {
             text: 'Issued',
-            variant: 'muted',
           },
           children: [],
         },
@@ -726,38 +732,38 @@ export const SPECS: SpecFixture[] = [
     },
     plan: {
       purpose:
-        'Help the person reviewing an extracted invoice confirm its identity, settlement status, total and billable lines at a glance.',
-      title: 'Review the invoice',
+        'Help the person checking an extracted invoice confirm whether it is paid, see the total, and inspect the billable lines at a glance.',
+      title: 'Invoice · {reference}',
       composition:
-        "Use a compact, full-width record layout: a verdict header identifies the invoice and immediately answers whether it is paid, with the host's result actions in the header. Below, a horizontal Stack pairs a large total with the issue date; it stacks vertically on narrow screens. A single flat Section then holds the full-width line-item table. Keep everything visible, show each value once, and leave all styling to the Workspace shell; add no surrounding navigation, request summary or run control.",
+        "Use a compact, full-width invoice layout with three flat regions and no enclosing card. Open with a VerdictHeader: the invoice reference forms the title and the paid verdict appears beside it, with the host's result actions in their header slot. Follow with a horizontal Stack containing the prominent total and the issue date, stacking vertically on narrow screens. Finish with a full-width billable-lines table; keep every value visible once, with no tabs, folded sections, invented currency, calculated line totals, or repeated invoice total. Leave all visual styling to the Workspace shell.",
       regions: [
         {
           title: null,
           purpose:
-            'Identify the invoice and make its settlement status unambiguous before any other result values.',
+            'Identify the invoice and show whether it has been settled before any other result value.',
           container: 'Stack',
           elements: [
-            'VerdictHeader: path /result/paid; eyebrow "Paid"; h1 title uses $template to prefix "Invoice " to the $state value at /result/reference; the boolean verdict reads as Yes or No. Omit the summary line; retain the host\'s result actions.',
+            'VerdictHeader — title template "Invoice · {reference}", with reference read using $state at /result/reference; path /result/paid; verdict label "Paid", rendered as the component\'s boolean Yes or No; host result actions occupy the header\'s action slot.',
           ],
         },
         {
           title: null,
           purpose:
-            'Make the total the dominant figure and place the issue date alongside it without repeating the reference or paid status.',
+            'Put the total first and keep the issue date alongside it as supporting context.',
           container: 'Stack',
           elements: [
-            'Metric: label "Invoice total"; value { "$state": "/result/total" }; format decimal; no unit or currency suffix.',
-            'Stack: holds Text "Issued" followed by DateText.',
-            'DateText: value { "$state": "/result/issued_on" }; format long.',
+            'Metric — label "Total"; value { "$state": "/result/total" }; format decimal; no unit or currency suffix.',
+            'Stack — holds Text "Issued" and DateText reading /result/issued_on.',
+            'DateText — value { "$state": "/result/issued_on" }; format long.',
           ],
         },
         {
           title: 'Billable lines',
           purpose:
-            'Let the reviewer check what was sold, how many units were billed and the price of each unit.',
+            'Let the reader check what was sold, how many units, and the price of each unit without derived amounts.',
           container: 'Section',
           elements: [
-            'DataTable: path /result/lines; columns in order: label → "Item", format text; quantity → "Quantity", format number; unit_price → "Unit price", format number. Left-align Item and right-align numeric columns. No calculated line amounts, currency symbols or table totals.',
+            'DataTable — path /result/lines; columns in order: label, header "Item", format text; quantity, header "Quantity", format number; unit_price, header "Unit price", format number. No footer totals, currency suffixes, or calculated columns.',
           ],
         },
       ],

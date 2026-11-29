@@ -268,6 +268,77 @@ describe('tableLayout="stack"', () => {
     expect(container.querySelector('[data-fit]')).toBeNull();
   });
 
+  it('lets a toned badge’s label wrap above its longest word, in a cell and in a chip', () => {
+    // A line, and what the check found: a choice whose options carry tones,
+    // once as a column and once as a list of chips.
+    const finding: RunField = {
+      kind: 'enum',
+      name: 'finding',
+      conceptRef: 'native.Text',
+      required: true,
+      options: ['matches', 'price_differs'],
+      optionDetails: [
+        { value: 'matches', label: 'Matches the purchase order', tone: 'positive' },
+        {
+          value: 'price_differs',
+          label: 'Unit price differs from purchase order',
+          tone: 'caution',
+        },
+      ],
+    };
+    const fields: RunField[] = [
+      text('item'),
+      finding,
+      { kind: 'list', name: 'findings', conceptRef: 'native.Text', required: true, item: finding },
+    ];
+    const { container } = render(
+      <StuffViewer
+        field={list(record(fields))}
+        value={[{ item: 'Desks', finding: 'price_differs', findings: ['matches'] }]}
+        tableLayout="stack"
+      />,
+    );
+    // Each badge's label carries its words for its floor; the chip around a
+    // badge carries none, so the badge's own floor, its chrome counted, is the
+    // only one.
+    const labels = [...container.querySelectorAll('[data-tone] > [data-fit]')];
+    expect(labels.map((label) => label.getAttribute('data-fit'))).toEqual([
+      'Unit price differs from purchase order',
+      'Matches the purchase order',
+    ]);
+    expect(container.querySelector('[data-chips] > [data-fit]')).toBeNull();
+    // The cell holding each lets the label wrap, and caps its floor at the
+    // share less the badge's chrome, and in a chip the chip's as well.
+    const holder = labels[0]!.closest('td')!.lastElementChild!;
+    expect(holder.className).toContain('[&_[data-tone]>[data-fit]]:whitespace-normal');
+    expect(holder.className).toContain('[&_[data-tone]>[data-fit]]:after:content-[attr(data-fit)]');
+    expect(holder.className).toContain(
+      '[&_[data-tone]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1.875rem_-_2px))]',
+    );
+    expect(holder.className).toContain(
+      '[&_[data-chips]_[data-tone]>[data-fit]]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_2.875rem_-_4px))]',
+    );
+  });
+
+  it('keeps a toned badge on one truncated line outside a table that fits its box', () => {
+    const finding: RunField = {
+      kind: 'enum',
+      name: 'finding',
+      conceptRef: 'native.Text',
+      required: true,
+      options: ['matches'],
+      optionDetails: [{ value: 'matches', label: 'Matches the purchase order', tone: 'positive' }],
+    };
+    const { container } = render(
+      <StuffViewer
+        field={list(record([text('item'), finding]))}
+        value={[{ item: 'Desks', finding: 'matches' }]}
+      />,
+    );
+    expect(container.querySelector('[data-tone]')).not.toBeNull();
+    expect(container.querySelector('[data-tone] > [data-fit]')).toBeNull();
+  });
+
   it('gives a table inside an open row none of the outer chevron', async () => {
     // An order's lines are a list of records, which no cell holds, so the
     // orders open; the lines are a name and a number, so they do not.
