@@ -2046,6 +2046,25 @@ function LoadingImage({
 }
 
 /**
+ * The text a chip's word floor is laid out from, as `data-fit`: what a text,
+ * number or choice chip shows, the same string a cell's floor would carry.
+ * Anything else a chip can hold (a date, a yes or no) gets none, since its chip
+ * writes it otherwise than its value reads.
+ */
+function chipWords(
+  field: RunField,
+  item: unknown,
+  presentation: FieldPresentation,
+  numberLocale: string,
+): { 'data-fit'?: string } {
+  if (field.kind !== 'text' && field.kind !== 'number' && field.kind !== 'enum') return {};
+  const value = unwrap(field, item);
+  return typeof value === 'string' || typeof value === 'number'
+    ? { 'data-fit': cellTitle(field, value, presentation, numberLocale) }
+    : {};
+}
+
+/**
  * A list of SCALARS, inline.
  *
  * Rendering `["optics", "calibration"]` as two bordered cards with index numbers
@@ -2054,6 +2073,11 @@ function LoadingImage({
  * a scalar list are the values, and they identify themselves.
  */
 function ScalarChips({ field, items }: { field: RunField; items: readonly unknown[] }) {
+  const s = useFieldStrings();
+  const presentation = useFieldPresentation();
+  // Under `tableLayout="stack"` a chip may sit in a table that fits its box,
+  // whose cell draws the chip's own word floor from this text (`CHIP_FLOOR`).
+  const floors = useTableLayout() === 'stack';
   return (
     // `data-chips` is the hook the definition grid's value cell reaches through:
     // the cell ends its VALUE at the right edge, and a row of tags long enough
@@ -2071,6 +2095,7 @@ function ScalarChips({ field, items }: { field: RunField; items: readonly unknow
         // breaks a text entry holds, which `whitespace-normal` folded away.
         <span
           key={index}
+          {...(floors ? chipWords(field, item, presentation, s.numberLocale) : {})}
           className="max-w-full min-w-0 rounded-md border border-border bg-card/40 px-2 py-0.5 text-[12.5px] text-foreground wrap-break-word *:whitespace-pre-wrap"
         >
           {/* Compact: a chip is one short line, so a bounded number in it is
@@ -2298,6 +2323,31 @@ const STACKED: Record<'phone' | 'narrow' | 'always', StackClasses> = {
 };
 
 /**
+ * A chip's floor at its longest word, in a cell of a table that fits its box:
+ * the chip's half of `WORD_FLOOR`, which a chip needs since its cell carries no
+ * copy of its own (`cellWords`).
+ *
+ * A chip keeps `overflow-wrap: break-word` everywhere, so a long entry wraps
+ * inside its chip rather than running out of its row, and under `break-word`
+ * the browser measures a word whole: the chip's longest word became its
+ * column's minimum however long it was, and a table of a name, a record and a
+ * list of plain text whose rows open, in a 309px box, was about ten pixels
+ * wider than the box. So in a fitted cell a chip wraps anywhere, as the cell
+ * does, and carries its own invisible, zero-height copy of its text
+ * (`data-fit`, `chipWords`) laid out where words do not break, which puts its
+ * longest word back into the column's minimum. The copy is capped at the
+ * column's share (`--fit-share`) less the chip's padding and border (`1rem`
+ * and `2px`), so a chip's border box never asks for more than the share, and a
+ * word wider than that still breaks.
+ *
+ * Reached from the cell rather than set on the chip, because only the cell
+ * knows it is one of a table that fits: a chip in a record's grid, or in a
+ * table that scrolls, keeps its `break-word` and has no floor.
+ */
+const CHIP_FLOOR =
+  '[&_[data-chips]>*]:wrap-anywhere [&_[data-chips]>*]:after:block [&_[data-chips]>*]:after:h-0 [&_[data-chips]>*]:after:max-w-[max(0px,calc(var(--fit-share,0px)_-_1rem_-_2px))] [&_[data-chips]>*]:after:overflow-hidden [&_[data-chips]>*]:after:invisible [&_[data-chips]>*]:after:wrap-normal [&_[data-chips]>*]:after:whitespace-normal [&_[data-chips]>*]:after:content-[attr(data-fit)]';
+
+/**
  * A cell under `tableLayout="stack"`, as a table or as a line of a block.
  *
  * It wraps anywhere, so no value can widen the table past its box: under
@@ -2323,7 +2373,7 @@ const STACKED: Record<'phone' | 'narrow' | 'always', StackClasses> = {
  *
  * `[&>span]` reaches the value's own span, which is one line in every cell.
  */
-const FIT_CELL = 'min-w-[min(8ch,14cqw)] wrap-anywhere [&>span]:whitespace-normal';
+const FIT_CELL = cn('min-w-[min(8ch,14cqw)] wrap-anywhere [&>span]:whitespace-normal', CHIP_FLOOR);
 const FIT_NAME = 'min-w-[min(16ch,28cqw)] wrap-anywhere [&>span]:whitespace-normal';
 
 /**
@@ -2415,7 +2465,8 @@ function identifierWords(label: string): React.ReactNode {
 /**
  * The text a cell's word floor is laid out from: what a text or number cell
  * shows, the same string its tooltip carries. Anything else - a date, a yes or
- * no, a count, chips, a file - gets no floor beyond the cell's own.
+ * no, a count, chips, a file - gets no copy on the cell; chips carry their own,
+ * one per chip (`CHIP_FLOOR`).
  */
 function cellWords(
   column: RunField,
