@@ -6,7 +6,7 @@ import {
   isNativeValueNode,
 } from '../core/native-content';
 import { effectiveRole, formHasRoles } from '../core/field-roles';
-import { intentOf, partOf } from '../core/hints';
+import { intentOf, partOf, toneWord } from '../core/hints';
 import type { Brief, OptionEntry, PathEntry } from '../generated/layout-design/types';
 import type { Frame } from './frame-definitions';
 import { INPUTS_ROOT, RESULT_ROOT, joinPath } from './paths';
@@ -202,15 +202,18 @@ function constraints(field: RunField): string[] {
 function optionsOf(field: RunField): DesignerOptionEntry[] | undefined {
   if (field.kind !== 'enum' || !field.optionDetails) return undefined;
   const details = field.optionDetails;
-  if (!details.some((detail) => detail.label || detail.description || detail.tone))
+  // A tone word this build does not know is no tone, as every renderer reads
+  // it, and the brief's tone is a closed set its schema refuses any other in.
+  if (!details.some((detail) => detail.label || detail.description || toneWord(detail.tone)))
     return undefined;
   return field.options.map((value, index) => {
     const detail = details[index];
+    const tone = toneWord(detail?.tone);
     return {
       value,
       ...(detail?.label ? { label: detail.label } : {}),
       ...(detail?.description ? { description: detail.description } : {}),
-      ...(detail?.tone ? { tone: detail.tone } : {}),
+      ...(tone ? { tone } : {}),
     };
   });
 }

@@ -418,6 +418,23 @@ describe('the meaning a method states, carried as facts the template words', () 
     ]);
   });
 
+  it('leaves out a tone word this build does not know, as every renderer reads it', () => {
+    const later = inputBrief({ pipeRef: 'a.b' }, [
+      {
+        ...pace,
+        optionDetails: [{ value: 'slow', label: 'Slow', tone: 'info' }, { value: 'packed' }],
+      } as unknown as RunField,
+    ]);
+    expect(later.paths[0]?.options).toEqual([
+      { value: 'slow', label: 'Slow' },
+      { value: 'packed' },
+    ]);
+    const toneOnly = inputBrief({ pipeRef: 'a.b' }, [
+      { ...pace, optionDetails: [{ value: 'slow', tone: 'info' }] } as unknown as RunField,
+    ]);
+    expect(toneOnly.paths[0]?.options).toBeUndefined();
+  });
+
   it("states a result's parts and aggregates, and its options' tones", () => {
     const result: RunField = {
       kind: 'object',

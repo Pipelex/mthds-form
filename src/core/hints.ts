@@ -152,7 +152,7 @@ export function optionTone(field: EnumRunField, value: string): OptionTone {
  * descriptor, can send another word, and a renderer keys its icons and
  * colours by the tone: an unknown word reads as no tone at all.
  */
-function toneWord(tone: unknown): OptionTone | undefined {
+export function toneWord(tone: unknown): OptionTone | undefined {
   return typeof tone === 'string' && (OPTION_TONES as readonly string[]).includes(tone)
     ? (tone as OptionTone)
     : undefined;
