@@ -24,7 +24,12 @@
  */
 
 /** Every pipe_ref that was run for this case, in sorted order. */
-export const RUN_PIPE_REFS = ['tables.clauses', 'tables.clauses_fr', 'tables.links'] as const;
+export const RUN_PIPE_REFS = [
+  'tables.clauses',
+  'tables.clauses_fr',
+  'tables.line_checks',
+  'tables.links',
+] as const;
 
 export const PAYLOADS: Record<string, unknown> = {
   'tables.links': [
@@ -145,6 +150,28 @@ export const PAYLOADS: Record<string, unknown> = {
       exception:
         'Pendant les six premiers mois du contrat, la résiliation n’est possible qu’en cas d’inexécution grave.',
       remedy: '',
+    },
+  ],
+  'tables.line_checks': [
+    {
+      item: 'Office chairs',
+      amount: 756,
+      finding: 'matches',
+    },
+    {
+      item: 'Standing desks',
+      amount: 1280,
+      finding: 'price_differs',
+    },
+    {
+      item: 'Monitor arms',
+      amount: 435,
+      finding: 'matches',
+    },
+    {
+      item: 'Express delivery',
+      amount: 95,
+      finding: 'not_ordered',
     },
   ],
 };

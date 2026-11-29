@@ -1,5 +1,5 @@
 {
-  "description": "Record lists whose values press on the table's own rules rather than on the choice of a table. A link checker's report is a table whose name column holds web addresses: each one a single token, and some of them longer than any panel is wide, which is the value the name cell has to wrap without widening the table. A services contract's clauses are a table of four columns of full sentences, run once in English and once in French, whose long words are what a column that wraps must still fit. Every pipe runs for real.",
+  "description": "Record lists whose values press on the table's own rules rather than on the choice of a table. A link checker's report is a table whose name column holds web addresses: each one a single token, and some of them longer than any panel is wide, which is the value the name cell has to wrap without widening the table. A services contract's clauses are a table of four columns of full sentences, run once in English and once in French, whose long words are what a column that wraps must still fit. Every pipe runs for real. An invoice's lines checked against their purchase order are a table whose finding is a toned choice, each option drawn as a badge in its tone, and the longest option's words are wider than the column a narrow panel leaves it.",
   "pipes": [
     {
       "code": "links",
@@ -38,6 +38,19 @@
       ],
       "run": {
         "note": "Résume les clauses de ce contrat de prestation de services pour le client, une fiche par clause, chaque partie en une ou deux phrases complètes, en français.\nConfidentialité : les parties s'engagent réciproquement à préserver la confidentialité des informations commerciales échangées pendant toute la durée du contrat et pendant cinq ans après son terme, sauf pour les informations déjà publiques ou dont la communication est ordonnée par une juridiction ; tout manquement ouvre droit à des dommages-intérêts et à la résiliation immédiate du contrat.\nCalendrier de livraison : le prestataire livre chaque jalon à la date prévue au calendrier contractuel, sauf si le client tarde à fournir les données nécessaires à sa réalisation ; pour chaque semaine de retard, le client peut retenir deux pour cent du prix du jalon concerné, dans la limite de vingt pour cent.\nRecette : le client procède à la recette de chaque livraison dans un délai de dix jours ouvrés et l'accepte ou notifie par écrit les anomalies constatées, sauf pour une livraison déjà mise en production, qui est réputée acceptée ; les anomalies notifiées dans les délais sont corrigées gratuitement sous quinze jours ouvrés.\nResponsabilité : la responsabilité de chaque partie au titre du contrat est plafonnée au montant total des honoraires versés au cours des douze mois précédant la réclamation, sauf en cas de fraude, de faute intentionnelle ou de violation de la confidentialité ; toute réclamation excédant ce plafond est irrecevable.\nRésiliation : chaque partie peut résilier le contrat moyennant un préavis écrit de trois mois, sauf pendant les six premiers mois, où seule une inexécution grave le permet ; en cas de résiliation, le client règle les prestations livrées et recettées jusqu'à la date d'effet."
+      }
+    },
+    {
+      "code": "line_checks",
+      "output": "LineCheck[]",
+      "slots": [
+        {
+          "name": "note",
+          "concept": "Text"
+        }
+      ],
+      "run": {
+        "note": "Check the four lines of supplier invoice INV-2207 against purchase order PO-5512, one record per line, in the order below, with the finding each line calls for.\nOffice chairs, 4 at 189.00 EUR: 756.00 EUR. The purchase order orders 4 at 189.00 EUR.\nStanding desks, 2 at 640.00 EUR: 1280.00 EUR. The purchase order orders 2 at 590.00 EUR.\nMonitor arms, 6 at 72.50 EUR: 435.00 EUR. The purchase order orders 6 at 72.50 EUR.\nExpress delivery: 95.00 EUR. The purchase order has no such line."
       }
     }
   ]

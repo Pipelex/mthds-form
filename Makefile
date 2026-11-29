@@ -107,8 +107,9 @@ briefs:
 # methods/layout-design.mthds for a comparative run; SEED=1 gives the run a
 # fresh creative seed, recorded on the fixture. A spec another producer wrote is
 # taken in the same way, with `--capture` - see scripts/generate-fixtures.mjs.
+# DRY=1 checks every variant, lists what would be designed, and runs nothing.
 fixtures-specs:
-	MODEL="$(MODEL)" npx tsx scripts/generate-fixtures.mjs --specs $(if $(ONLY),--only $(ONLY))
+	MODEL="$(MODEL)" npx tsx scripts/generate-fixtures.mjs --specs $(if $(ONLY),--only $(ONLY)) $(if $(DRY),--dry-run)
 
 # The PROMPT PIN: move `PROMPT_HASH` to what the method and the catalog hash to
 # now. Free and offline; it runs under tsx only because it builds the catalog

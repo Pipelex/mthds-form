@@ -302,6 +302,31 @@ describe('a structure where a value is shown', () => {
 });
 
 /**
+ * A yes or no a renderer writes out is a word, as the kernel writes one: a
+ * `Fact` over an unpaid invoice's `paid` used to read "false".
+ */
+describe('a yes or no where a value is shown', () => {
+  it.each([
+    ['Fact', { label: 'Paid', value: { $state: '/ui/paid' }, detail: null }],
+    ['Detail', { label: 'Paid', value: { $state: '/ui/paid' } }],
+  ])('is the word in a %s', (type, props) => {
+    const spec: Spec = { root: 'only', elements: { only: { type, props, children: [] } } };
+    const shown = (paid: boolean) => {
+      const { container, unmount } = render(
+        <GenerativePage spec={spec} store={createStateStore({ ui: { paid } })} scope={{}} />,
+      );
+      const text = container.textContent ?? '';
+      unmount();
+      return text;
+    };
+    expect(shown(false)).toContain('No');
+    expect(shown(false)).not.toContain('false');
+    expect(shown(true)).toContain('Yes');
+    expect(shown(true)).not.toContain('true');
+  });
+});
+
+/**
  * A hatch's `path` is relative inside a repeat, so one a layout rendered past
  * the checks read as a number from scratch state must not be written out as
  * text: `0` would bind the field to the item's first entry.
