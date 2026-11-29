@@ -401,7 +401,7 @@ describe('the verdict first', () => {
         ['head'],
       );
     expect(layoutProblems({ result: review }, header('/result/confidence'))).toContain(
-      'head: VerdictHeader reads /result/confidence, which is not the verdict the result states, /result/verdict; head the page with ResultHeader',
+      'head: VerdictHeader reads /result/confidence, which is not the verdict the result states, /result/verdict; head the page with ResultHeader, and show /result/confidence itself on the page, as a Fact or an MthdsResult at it, rather than drop it or state it in an eyebrow',
     );
     const unstated: RunField = {
       ...review,
@@ -410,7 +410,7 @@ describe('the verdict first', () => {
       ),
     } as RunField;
     expect(layoutProblems({ result: unstated }, header('/result/verdict'))).toContain(
-      'head: VerdictHeader reads /result/verdict, and the result states no verdict; head the page with ResultHeader',
+      'head: VerdictHeader reads /result/verdict, and the result states no verdict; head the page with ResultHeader, and show /result/verdict itself on the page, as a Fact or an MthdsResult at it, rather than drop it or state it in an eyebrow',
     );
   });
 
@@ -629,7 +629,7 @@ describe('a literal that states a value', () => {
 
   it('refuses a header eyebrow naming a yes or no the layout never reads', () => {
     expect(layoutProblems({ result: invoice }, header('Paid'))).toContain(
-      'head: ResultHeader writes "Paid", which names /result/paid, a yes or no the layout never reads, so it states the same whatever the run returned; show the value itself (an MthdsResult at /result/paid, or a ToneBadge for a choice), or write the word from it with a $cond on it',
+      'head: ResultHeader writes "Paid", which names /result/paid, a yes or no the layout never reads, so it states the same whatever the run returned; show the value itself (an MthdsResult at /result/paid), or write the word from it as { "$cond": { "$state": "/result/paid" }, "$then": "<the word when it holds>", "$else": "<the word when it does not>" }',
     );
   });
 

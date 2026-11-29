@@ -177,15 +177,18 @@ function blockProblem(context: Context, key: string, type: string): string | und
     case 'VerdictHeader': {
       // The verdict is the method's to state: a header that drew some other
       // member large and toned would invent one the plain page never shows.
+      // The value it read still belongs on the page: a repair told only to
+      // swap the header dropped the read and kept an eyebrow naming it, which
+      // stated "Paid" over an unpaid invoice.
       const result = context.result;
       const stated =
         result?.kind === 'object' ? memberWithPart(result.fields, 'verdict') : undefined;
       if (!stated) {
-        return `${key}: VerdictHeader reads ${path}, and the result states no verdict; head the page with ResultHeader`;
+        return `${key}: VerdictHeader reads ${path}, and the result states no verdict; head the page with ResultHeader, and show ${path} itself on the page, as a Fact or an MthdsResult at it, rather than drop it or state it in an eyebrow`;
       }
       const verdictPath = `${RESULT_ROOT}/${stated.name}`;
       if (path !== verdictPath) {
-        return `${key}: VerdictHeader reads ${path}, which is not the verdict the result states, ${verdictPath}; head the page with ResultHeader`;
+        return `${key}: VerdictHeader reads ${path}, which is not the verdict the result states, ${verdictPath}; head the page with ResultHeader, and show ${path} itself on the page, as a Fact or an MthdsResult at it, rather than drop it or state it in an eyebrow`;
       }
       return field.kind === 'enum' || field.kind === 'boolean' || field.kind === 'number'
         ? undefined
@@ -614,6 +617,27 @@ function wordedLiterals(props: unknown): string[] {
 }
 
 /**
+ * The refusal of one literal, with both remedies spelled out: the block that
+ * shows the value, and the `$cond` json-render reads, written in full because
+ * a repair that guessed its form (`{ "$cond": { "if": ... } }`) wrote a
+ * literal object the prop's schema refused.
+ */
+function literalProblem(
+  key: string,
+  type: string,
+  literal: string,
+  member: { path: string; field: RunField },
+): string {
+  const boolean = member.field.kind === 'boolean';
+  const what = boolean ? 'a yes or no' : 'a choice';
+  const show = boolean ? `an MthdsResult at ${member.path}` : `a ToneBadge at ${member.path}`;
+  const condition = boolean
+    ? `{ "$state": "${member.path}" }`
+    : `{ "$state": "${member.path}", "eq": "<option>" }`;
+  return `${key}: ${type} writes "${literal}", which names ${member.path}, ${what} the layout never reads, so it states the same whatever the run returned; show the value itself (${show}), or write the word from it as { "$cond": ${condition}, "$then": "<the word when it holds>", "$else": "<the word when it does not>" }`;
+}
+
+/**
  * A literal that states a value of the record without reading it: a word
  * such as "Paid" written as a header's eyebrow, the name of a yes or no or a
  * choice of the result (or one of its options) that the layout reads nowhere.
@@ -647,10 +671,7 @@ function literalProblems(context: Context): string[] {
       if (named.some((candidate) => reaches(own, candidate.path))) continue;
       const member = named.find((candidate) => unread.includes(candidate));
       if (!member) continue;
-      const what = member.field.kind === 'boolean' ? 'a yes or no' : 'a choice';
-      problems.push(
-        `${key}: ${element.type} writes "${literal}", which names ${member.path}, ${what} the layout never reads, so it states the same whatever the run returned; show the value itself (an MthdsResult at ${member.path}, or a ToneBadge for a choice), or write the word from it with a $cond on it`,
-      );
+      problems.push(literalProblem(key, element.type, literal, member));
     }
   }
   return problems;
