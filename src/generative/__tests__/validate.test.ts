@@ -908,21 +908,40 @@ describe('a host catalog of its own', () => {
 });
 
 describe('a component a page has one of', () => {
-  it("refuses a second ResultHeader or VerdictHeader, which both render the result's header", () => {
-    const verdict = validateAgainstCatalog({
-      root: 'page',
-      elements: {
-        page: { type: 'Stack', props: {}, children: ['head', 'verdict'] },
-        head: { type: 'ResultHeader', props: { title: 'Trip' }, children: [] },
-        verdict: {
-          type: 'VerdictHeader',
-          props: { path: '/result/verdict', title: 'Trip' },
-          children: [],
+  it("refuses a ResultHeader beside a VerdictHeader, or a second VerdictHeader: each renders the result's header", () => {
+    const head = { type: 'ResultHeader', props: { title: 'Trip' }, children: [] };
+    const verdictHeader = {
+      type: 'VerdictHeader',
+      props: { path: '/result/verdict', title: 'Trip', eyebrow: null, subtitle: null },
+      children: [],
+    };
+    const both = validateAgainstCatalog(
+      {
+        root: 'page',
+        elements: {
+          page: { type: 'Stack', props: {}, children: ['head', 'verdict'] },
+          head,
+          verdict: verdictHeader,
         },
       },
-    });
-    expect(verdict.ok).toBe(false);
-    expect(formatProblems(verdict.problems)).toContain('a second VerdictHeader');
+      frameCatalog('result'),
+    );
+    expect(both.ok).toBe(false);
+    expect(formatProblems(both.problems)).toContain(
+      "[verdict] a second h1 (VerdictHeader's h1, after ResultHeader's h1 at [head])",
+    );
+    const twice = validateAgainstCatalog(
+      {
+        root: 'page',
+        elements: {
+          page: { type: 'Stack', props: {}, children: ['one', 'two'] },
+          one: verdictHeader,
+          two: verdictHeader,
+        },
+      },
+      frameCatalog('result'),
+    );
+    expect(formatProblems(twice.problems)).toContain('[two] a second VerdictHeader (after [one])');
   });
 
   it("refuses an AppBar or a Footer, whose chrome is the host shell's own now", () => {

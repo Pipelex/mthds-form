@@ -80,7 +80,13 @@ describe('settings are never the hero', () => {
       ['c', 'q', 'fold'],
     );
     expect(layoutProblems({ inputs }, spec)).toEqual([]);
-    expect(validateAgainstCatalog(spec).ok).toBe(true);
+    // The blocks' own props pass; the page-level rules (one h1) are a whole page's.
+    const blocks = new Set(['fold', 'p', 'b']);
+    expect(
+      validateAgainstCatalog(spec).problems.filter((problem) =>
+        blocks.has(problem.elementKey ?? ''),
+      ),
+    ).toEqual([]);
   });
 
   it('refuses a setting or a reference placed before the subject', () => {
@@ -289,9 +295,9 @@ describe('the verdict first', () => {
 
   it('refuses a result page that never shows the verdict', () => {
     const spec = page({ ...field('a', '/result/exposure', 'Amount') }, ['a']);
-    expect(layoutProblems({ result: review }, spec)).toContain(
+    expect(layoutProblems({ result: review }, spec)).toEqual([
       'the result states a verdict, verdict, and the layout never shows it',
-    );
+    ]);
   });
 
   it('lets the whole record through to the kernel, which draws the verdict first itself', () => {

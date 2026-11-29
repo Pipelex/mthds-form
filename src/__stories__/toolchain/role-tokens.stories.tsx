@@ -245,16 +245,15 @@ function exampleOf(name: string): Record<string, unknown> {
   return example;
 }
 
-const APP_BAR = exampleOf('AppBar');
 const STEPS = exampleOf('Steps') as { steps: string[] };
 
 /**
- * The two components that draw a chip, each with the props the catalog's own
- * example gives it: the app bar's tag, and a journey's numbered steps, whose
- * first panel holds the trip's name, so a field's focus border is read beside
- * them. The corpus's captured layouts are a model's choice of components, and
- * none of them has to use either, so the chips are drawn here rather than
- * looked for there.
+ * The component that draws a chip, with the props the catalog's own example
+ * gives it: a journey's numbered steps, whose first panel holds the trip's
+ * name, so a field's focus border is read beside them. The app bar's tag was
+ * the other until the page's chrome became the host shell's. The corpus's
+ * captured layouts are a model's choice of components, and none of them has
+ * to use it, so the chips are drawn here rather than looked for there.
  */
 const CHIPS: Spec = {
   root: 'page',
@@ -262,9 +261,8 @@ const CHIPS: Spec = {
     page: {
       type: 'Stack',
       props: { direction: 'vertical', gap: 'lg', align: 'stretch', justify: null },
-      children: ['bar', 'journey'],
+      children: ['journey'],
     },
-    bar: { type: 'AppBar', props: { links: null, tag: null, ...APP_BAR }, children: [] },
     journey: {
       type: 'Steps',
       props: { nextLabel: null, backLabel: null, ...STEPS },
@@ -303,14 +301,6 @@ function ChipsPage() {
   );
 }
 
-function tags(canvasElement: HTMLElement): HTMLElement[] {
-  const found = [...canvasElement.querySelectorAll<HTMLElement>('header span')].filter(
-    (span) => span.textContent === APP_BAR.tag,
-  );
-  expect(found.length).toBeGreaterThan(0);
-  return found;
-}
-
 /** Each pane's first completed step's chip, after moving each Steps one step on. */
 async function completedSteps(canvasElement: HTMLElement): Promise<HTMLElement[]> {
   const nexts = [...canvasElement.querySelectorAll<HTMLElement>('[data-testid="steps-next"]')];
@@ -344,9 +334,8 @@ async function tabTo(field: HTMLElement) {
 }
 
 /**
- * No tokens: the tag and the completed step paint what `bg-primary/10`,
- * `bg-primary/15`, `text-primary` and the tag's `border-primary/40` did, and a
- * field's focus border is `--ring`'s.
+ * No tokens: the completed step paints what `bg-primary/15` and
+ * `text-primary` did, and a field's focus border is `--ring`'s.
  */
 export const ChipsWithoutBrand: Story = {
   parameters: GENERATIVE_STORY_PARAMETERS,
@@ -355,13 +344,6 @@ export const ChipsWithoutBrand: Story = {
     for (const field of titleFields(canvasElement)) {
       await tabTo(field);
       expect(getComputedStyle(field).borderTopColor).toBe(computed(field, 'color', RING));
-    }
-    for (const tag of tags(canvasElement)) {
-      expect(getComputedStyle(tag).backgroundColor).toBe(
-        computed(tag, 'backgroundColor', tint(10)),
-      );
-      expect(getComputedStyle(tag).color).toBe(computed(tag, 'color', PRIMARY));
-      expect(getComputedStyle(tag).borderTopColor).toBe(computed(tag, 'color', tint(40)));
     }
     for (const chip of await completedSteps(canvasElement)) {
       expect(chip.textContent).toBe('1');
@@ -374,9 +356,8 @@ export const ChipsWithoutBrand: Story = {
 };
 
 /**
- * A host's tokens: the tag and the completed step take the selected fill and
- * the link ink on it, the tag's edge the link ink at 40%, and a focused field's
- * border takes the ring.
+ * A host's tokens: the completed step takes the selected fill and the link
+ * ink on it, and a focused field's border takes the ring.
  */
 export const ChipsWithBrand: Story = {
   parameters: GENERATIVE_STORY_PARAMETERS,
@@ -389,11 +370,6 @@ export const ChipsWithBrand: Story = {
     for (const field of titleFields(canvasElement)) {
       await tabTo(field);
       expect(getComputedStyle(field).borderTopColor).toBe(RGB.ring);
-    }
-    for (const tag of tags(canvasElement)) {
-      expect(getComputedStyle(tag).backgroundColor).toBe(RGB.selected);
-      expect(getComputedStyle(tag).color).toBe(RGB.link);
-      expect(getComputedStyle(tag).borderTopColor).toBe(computed(tag, 'color', LINK_EDGE));
     }
     for (const chip of await completedSteps(canvasElement)) {
       expect(getComputedStyle(chip).backgroundColor).toBe(RGB.selected);

@@ -304,20 +304,26 @@ function verdictProblems(context: Context): string[] {
     const member = memberWithPart(result.fields, part);
     if (member) before.add(`${RESULT_ROOT}/${member.name}`);
   }
-  for (const key of readingOrder(context.spec)) {
+  const shows = (path: string) =>
+    // The whole record, handed to the kernel, draws its verdict first itself.
+    path === RESULT_ROOT || path === verdictPath || path.startsWith(`${verdictPath}/`);
+  const order = readingOrder(context.spec);
+  // A layout that never shows the verdict is told so, rather than that some
+  // other read came before a verdict it never reaches.
+  if (!order.some((key) => pathsOf(context, key).some(shows))) {
+    return [`the result states a verdict, ${verdict.name}, and the layout never shows it`];
+  }
+  for (const key of order) {
     for (const path of pathsOf(context, key)) {
       if (!segmentsUnder(RESULT_ROOT, path)) continue;
-      // The whole record, handed to the kernel, draws its verdict first itself.
-      if (path === RESULT_ROOT || path === verdictPath || path.startsWith(`${verdictPath}/`)) {
-        return [];
-      }
+      if (shows(path)) return [];
       if ([...before].some((at) => path === at || path.startsWith(`${at}/`))) continue;
       return [
         `${key}: reads ${path} before the verdict ${verdict.name}; a result that states a verdict shows it first, after only its title and summary`,
       ];
     }
   }
-  return [`the result states a verdict, ${verdict.name}, and the layout never shows it`];
+  return [];
 }
 
 /** A toned choice through a Badge, and a number in its unit through a component that writes it without. */

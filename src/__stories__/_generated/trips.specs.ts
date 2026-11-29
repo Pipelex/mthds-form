@@ -28,390 +28,58 @@ export const SPECS: SpecFixture[] = [
     pipeRef: 'trips.plan_trip',
     producer: 'pipelex-method',
     model: 'gpt-6.1-sol',
-    seed: 'yGm1y3OtUIXH0W6Il7g2NXSMp5Be3W6r',
-    frame: 'composer',
-    shell: 'Workspace',
-    promptHash: '0ea0e645839c',
-    date: '2026-11-29',
-    brief: 'data/briefs/trips.plan_trip.composer.md',
-    jsonl:
-      '{"op":"add","path":"/root","value":"trip-composer"}\n{"op":"add","path":"/elements/trip-composer","value":{"type":"Composer","props":{"headline":"Plan your trip","lede":"Where you’re going, who’s coming and how you want to spend your days.","runLabel":"Plan my trip","columns":"2","notes":["A written itinerary for your trip."]},"children":["where-when","who-coming","budget-pace","make-yours"],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}\n{"op":"add","path":"/elements/where-when","value":{"type":"FieldGroup","props":{"title":"Where & when"},"children":["trip-name","city","country","trip-dates"]}}\n{"op":"add","path":"/elements/trip-name","value":{"type":"Input","props":{"label":"Trip name","name":"trip-title","value":{"$bindState":"/inputs/request/title"},"checks":[{"type":"required","message":"Name your trip."}]},"children":[]}}\n{"op":"add","path":"/elements/city","value":{"type":"Input","props":{"label":"City","name":"trip-city","value":{"$bindState":"/inputs/request/stay/city"},"checks":[{"type":"required","message":"Enter a city."}]},"children":[]}}\n{"op":"add","path":"/elements/country","value":{"type":"Select","props":{"label":"Country","name":"trip-country","options":["France","Italy","Japan","Portugal","Spain","United States"],"value":{"$bindState":"/inputs/request/stay/country"},"checks":[{"type":"required","message":"Choose a country."}]},"children":[]}}\n{"op":"add","path":"/elements/trip-dates","value":{"type":"Grid","props":{"columns":2},"children":["arrival","departure"]}}\n{"op":"add","path":"/elements/arrival","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/arriving_on","label":"Arrive"},"children":[]}}\n{"op":"add","path":"/elements/departure","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/leaving_on","label":"Leave"},"children":[]}}\n{"op":"add","path":"/elements/who-coming","value":{"type":"FieldGroup","props":{"title":"Who’s coming"},"children":["travellers","children-coming","accessibility","accessibility-hint"]}}\n{"op":"add","path":"/elements/travellers","value":{"type":"MthdsField","props":{"path":"/inputs/request/travellers","label":"Travellers"},"children":[]}}\n{"op":"add","path":"/elements/children-coming","value":{"type":"Checkbox","props":{"label":"Children are coming","name":"with-children","checked":{"$bindState":"/inputs/request/with_children"}},"children":[]}}\n{"op":"add","path":"/elements/accessibility","value":{"type":"Input","props":{"label":"Accessibility needs","name":"accessibility","value":{"$bindState":"/inputs/request/accessibility"}},"children":[]}}\n{"op":"add","path":"/elements/accessibility-hint","value":{"type":"Text","props":{"text":"Mobility or accessibility needs the plan should respect.","variant":"caption"},"children":[]}}\n{"op":"add","path":"/elements/budget-pace","value":{"type":"FieldGroup","props":{"title":"Budget & pace"},"children":["budget","currency","pace","trip-focus"]}}\n{"op":"add","path":"/elements/budget","value":{"type":"NumberInput","props":{"label":"Total trip budget","name":"trip-budget","value":{"$bindState":"/inputs/request/budget"}},"children":[]}}\n{"op":"add","path":"/elements/currency","value":{"type":"Segmented","props":{"label":"Currency","name":"trip-currency","options":["EUR","USD","GBP","JPY"],"value":{"$bindState":"/inputs/request/currency"}},"children":[]}}\n{"op":"add","path":"/elements/pace","value":{"type":"Segmented","props":{"label":"Pace","name":"trip-pace","options":["slow","balanced","packed"],"value":{"$bindState":"/inputs/request/pace"}},"children":[]}}\n{"op":"add","path":"/elements/trip-focus","value":{"type":"Segmented","props":{"label":"Trip focus","name":"trip-style","options":["culture","food","nature","nightlife","family"],"value":{"$bindState":"/inputs/request/style"}},"children":[]}}\n{"op":"add","path":"/elements/make-yours","value":{"type":"FieldGroup","props":{"title":"Make it yours"},"children":["must-see","notes","mood-photo"]}}\n{"op":"add","path":"/elements/must-see","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/must_see","label":"Must-see places"},"children":[]}}\n{"op":"add","path":"/elements/notes","value":{"type":"Textarea","props":{"label":"Anything else?","name":"trip-notes","value":{"$bindState":"/inputs/request/notes"}},"children":[]}}\n{"op":"add","path":"/elements/mood-photo","value":{"type":"MthdsField","props":{"path":"/inputs/inspiration","label":"Mood photo","hint":"An optional image to inspire the trip."},"children":[]}}',
-    spec: {
-      root: 'trip-composer',
-      elements: {
-        'trip-composer': {
-          type: 'Composer',
-          props: {
-            headline: 'Plan your trip',
-            lede: 'Where you’re going, who’s coming and how you want to spend your days.',
-            runLabel: 'Plan my trip',
-            columns: '2',
-            notes: ['A written itinerary for your trip.'],
-          },
-          children: ['where-when', 'who-coming', 'budget-pace', 'make-yours'],
-          on: {
-            press: [
-              {
-                action: 'validateForm',
-              },
-              {
-                action: 'run',
-              },
-            ],
-          },
-        },
-        'where-when': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Where & when',
-          },
-          children: ['trip-name', 'city', 'country', 'trip-dates'],
-        },
-        'trip-name': {
-          type: 'Input',
-          props: {
-            label: 'Trip name',
-            name: 'trip-title',
-            value: {
-              $bindState: '/inputs/request/title',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Name your trip.',
-              },
-            ],
-          },
-          children: [],
-        },
-        city: {
-          type: 'Input',
-          props: {
-            label: 'City',
-            name: 'trip-city',
-            value: {
-              $bindState: '/inputs/request/stay/city',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Enter a city.',
-              },
-            ],
-          },
-          children: [],
-        },
-        country: {
-          type: 'Select',
-          props: {
-            label: 'Country',
-            name: 'trip-country',
-            options: ['France', 'Italy', 'Japan', 'Portugal', 'Spain', 'United States'],
-            value: {
-              $bindState: '/inputs/request/stay/country',
-            },
-            checks: [
-              {
-                type: 'required',
-                message: 'Choose a country.',
-              },
-            ],
-          },
-          children: [],
-        },
-        'trip-dates': {
-          type: 'Grid',
-          props: {
-            columns: 2,
-          },
-          children: ['arrival', 'departure'],
-        },
-        arrival: {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/request/stay/arriving_on',
-            label: 'Arrive',
-          },
-          children: [],
-        },
-        departure: {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/request/stay/leaving_on',
-            label: 'Leave',
-          },
-          children: [],
-        },
-        'who-coming': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Who’s coming',
-          },
-          children: ['travellers', 'children-coming', 'accessibility', 'accessibility-hint'],
-        },
-        travellers: {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/request/travellers',
-            label: 'Travellers',
-          },
-          children: [],
-        },
-        'children-coming': {
-          type: 'Checkbox',
-          props: {
-            label: 'Children are coming',
-            name: 'with-children',
-            checked: {
-              $bindState: '/inputs/request/with_children',
-            },
-          },
-          children: [],
-        },
-        accessibility: {
-          type: 'Input',
-          props: {
-            label: 'Accessibility needs',
-            name: 'accessibility',
-            value: {
-              $bindState: '/inputs/request/accessibility',
-            },
-          },
-          children: [],
-        },
-        'accessibility-hint': {
-          type: 'Text',
-          props: {
-            text: 'Mobility or accessibility needs the plan should respect.',
-            variant: 'caption',
-          },
-          children: [],
-        },
-        'budget-pace': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Budget & pace',
-          },
-          children: ['budget', 'currency', 'pace', 'trip-focus'],
-        },
-        budget: {
-          type: 'NumberInput',
-          props: {
-            label: 'Total trip budget',
-            name: 'trip-budget',
-            value: {
-              $bindState: '/inputs/request/budget',
-            },
-          },
-          children: [],
-        },
-        currency: {
-          type: 'Segmented',
-          props: {
-            label: 'Currency',
-            name: 'trip-currency',
-            options: ['EUR', 'USD', 'GBP', 'JPY'],
-            value: {
-              $bindState: '/inputs/request/currency',
-            },
-          },
-          children: [],
-        },
-        pace: {
-          type: 'Segmented',
-          props: {
-            label: 'Pace',
-            name: 'trip-pace',
-            options: ['slow', 'balanced', 'packed'],
-            value: {
-              $bindState: '/inputs/request/pace',
-            },
-          },
-          children: [],
-        },
-        'trip-focus': {
-          type: 'Segmented',
-          props: {
-            label: 'Trip focus',
-            name: 'trip-style',
-            options: ['culture', 'food', 'nature', 'nightlife', 'family'],
-            value: {
-              $bindState: '/inputs/request/style',
-            },
-          },
-          children: [],
-        },
-        'make-yours': {
-          type: 'FieldGroup',
-          props: {
-            title: 'Make it yours',
-          },
-          children: ['must-see', 'notes', 'mood-photo'],
-        },
-        'must-see': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/request/stay/must_see',
-            label: 'Must-see places',
-          },
-          children: [],
-        },
-        notes: {
-          type: 'Textarea',
-          props: {
-            label: 'Anything else?',
-            name: 'trip-notes',
-            value: {
-              $bindState: '/inputs/request/notes',
-            },
-          },
-          children: [],
-        },
-        'mood-photo': {
-          type: 'MthdsField',
-          props: {
-            path: '/inputs/inspiration',
-            label: 'Mood photo',
-            hint: 'An optional image to inspire the trip.',
-          },
-          children: [],
-        },
-      },
-    },
-    plan: {
-      purpose:
-        'Help the person organising a trip turn a destination, travel party, budget and preferred rhythm into a written itinerary.',
-      title: 'Plan your trip',
-      composition:
-        'Use one centred Composer with the h1 and the line “Where you’re going, who’s coming and how you want to spend your days.” above its single input panel. Set columns to 2: four FieldGroups appear in row-major order, with “Where & when” beside “Who’s coming”, then “Budget & pace” beside “Make it yours”; on narrow screens they stack in that order. Keep all inputs visible, with no tabs, folds, extra surfaces or input summary. The Composer alone runs the method through its persistent host action row; leave all visual styling and duration information to the shell. Below the panel, use one Composer note: “A written itinerary for your trip.”',
-      regions: [
-        {
-          title: null,
-          purpose:
-            'Frame the request and carry the single panel and its run action without adding host-owned chrome.',
-          container: 'Composer',
-          elements: [
-            'Composer: title “Plan your trip”; lede “Where you’re going, who’s coming and how you want to spend your days.”; columns 2; holds the four FieldGroups below in their listed order.',
-            'Composer: runLabel “Plan my trip”; on.press validates with validateForm, then invokes run.',
-            'Composer: notes [“A written itinerary for your trip.”].',
-          ],
-        },
-        {
-          title: 'Where & when',
-          purpose: 'Start with the trip’s identity and destination, then establish its dates.',
-          container: 'FieldGroup',
-          elements: [
-            'Input — /inputs/request/title; label “Trip name”; required.',
-            'Input — /inputs/request/stay/city; label “City”; required.',
-            'Select — /inputs/request/stay/country; label “Country”; options exactly ["France", "Italy", "Japan", "Portugal", "Spain", "United States"]; required. Use Select because the country names do not fit comfortably on one line in a half-width group.',
-            'Grid: two columns holding the arrival and departure controls; stack on narrow screens.',
-            'MthdsField — /inputs/request/stay/arriving_on; label “Arrive”; inside the date Grid.',
-            'MthdsField — /inputs/request/stay/leaving_on; label “Leave”; inside the date Grid.',
-          ],
-        },
-        {
-          title: 'Who’s coming',
-          purpose:
-            'Keep the travel party and their practical needs together beside the destination.',
-          container: 'FieldGroup',
-          elements: [
-            'MthdsField — /inputs/request/travellers; label “Travellers”.',
-            'Checkbox — /inputs/request/with_children; label “Children are coming”; optional.',
-            'Input — /inputs/request/accessibility; label “Accessibility needs”; hint “Mobility or accessibility needs the plan should respect.”; optional.',
-          ],
-        },
-        {
-          title: 'Budget & pace',
-          purpose:
-            'Set the spending envelope and how full the days should feel, without hiding required choices.',
-          container: 'FieldGroup',
-          elements: [
-            'NumberInput — /inputs/request/budget; label “Total trip budget”; required; no unit, min, max or step specified.',
-            'Segmented — /inputs/request/currency; label “Currency”; options exactly ["EUR", "USD", "GBP", "JPY"]; required.',
-            'Segmented — /inputs/request/pace; label “Pace”; options exactly ["slow", "balanced", "packed"]; required.',
-            'Segmented — /inputs/request/style; label “Trip focus”; options exactly ["culture", "food", "nature", "nightlife", "family"]; required.',
-          ],
-        },
-        {
-          title: 'Make it yours',
-          purpose:
-            'Collect the places, context and optional image that make this itinerary personal.',
-          container: 'FieldGroup',
-          elements: [
-            'MthdsField — /inputs/request/stay/must_see; label “Must-see places”.',
-            'Textarea — /inputs/request/notes; label “Anything else?”; optional; binds the markdown prose as editable text.',
-            'MthdsField — /inputs/inspiration; label “Mood photo”; hint “An optional image to inspire the trip.”.',
-          ],
-        },
-      ],
-      call_to_action: 'Plan my trip',
-      defaults: [],
-      delegated: [
-        '/inputs/request/stay/arriving_on — delegated date control, as required by the brief.',
-        '/inputs/request/stay/leaving_on — delegated date control, as required by the brief.',
-        '/inputs/request/stay/must_see — delegated list of places, as required by the brief.',
-        '/inputs/request/travellers — delegated traveller records, as required by the brief.',
-        '/inputs/inspiration — delegated image upload, as required by the brief.',
-      ],
-    },
-  },
-  {
-    pipeRef: 'trips.plan_trip',
-    producer: 'pipelex-method',
-    model: 'gpt-6.1-sol',
-    seed: 'ocPD9cK3sRX5qcvkKPwrarxOKx1c5Gwy',
-    promptHash: '0ea0e645839c',
+    promptHash: '4fbdecc0fc6d',
     date: '2026-11-29',
     brief: 'data/briefs/trips.plan_trip.md',
     jsonl:
-      '{"op":"add","path":"/root","value":"trip-page"}\n{"op":"add","path":"/elements/trip-page","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl","align":"stretch"},"children":["trip-hero","trip-steps"]}}\n{"op":"add","path":"/elements/trip-hero","value":{"type":"Hero","props":{"headline":"Plan the trip"},"children":[]}}\n{"op":"add","path":"/elements/trip-steps","value":{"type":"Steps","props":{"steps":["Where & when","Who & how much","Shape the days"]},"children":["destination-panel","people-panel","style-panel"]}}\n{"op":"add","path":"/elements/destination-panel","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["destination-heading","trip-name","destination-grid","dates-grid"]}}\n{"op":"add","path":"/elements/destination-heading","value":{"type":"Heading","props":{"text":"Pick your destination","level":"h2"},"children":[]}}\n{"op":"add","path":"/elements/trip-name","value":{"type":"Input","props":{"label":"Trip name","name":"/inputs/request/title","value":{"$bindState":"/inputs/request/title"},"checks":[{"type":"required","message":"Give your trip a name."}]},"children":[]}}\n{"op":"add","path":"/elements/destination-grid","value":{"type":"Grid","props":{"columns":2,"gap":"lg"},"children":["city","country"]}}\n{"op":"add","path":"/elements/city","value":{"type":"Input","props":{"label":"City","name":"/inputs/request/stay/city","value":{"$bindState":"/inputs/request/stay/city"},"checks":[{"type":"required","message":"Enter your destination city."}]},"children":[]}}\n{"op":"add","path":"/elements/country","value":{"type":"Select","props":{"label":"Country","name":"/inputs/request/stay/country","options":["France","Italy","Japan","Portugal","Spain","United States"],"value":{"$bindState":"/inputs/request/stay/country"},"checks":[{"type":"required","message":"Choose a country."}]},"children":[]}}\n{"op":"add","path":"/elements/dates-grid","value":{"type":"Grid","props":{"columns":2,"gap":"lg"},"children":["arrival","departure"]}}\n{"op":"add","path":"/elements/arrival","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/arriving_on","label":"Arrive"},"children":[]}}\n{"op":"add","path":"/elements/departure","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/leaving_on","label":"Leave"},"children":[]}}\n{"op":"add","path":"/elements/people-panel","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["people-heading","travellers","children-travelling","accessibility-group","budget-separator","budget-grid"]}}\n{"op":"add","path":"/elements/people-heading","value":{"type":"Heading","props":{"text":"Bring your people","level":"h2"},"children":[]}}\n{"op":"add","path":"/elements/travellers","value":{"type":"MthdsField","props":{"path":"/inputs/request/travellers","label":"Who\'s going?"},"children":[]}}\n{"op":"add","path":"/elements/children-travelling","value":{"type":"Checkbox","props":{"label":"Children are travelling","name":"/inputs/request/with_children","checked":{"$bindState":"/inputs/request/with_children"}},"children":[]}}\n{"op":"add","path":"/elements/accessibility-group","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["accessibility","accessibility-hint"]}}\n{"op":"add","path":"/elements/accessibility","value":{"type":"Input","props":{"label":"Accessibility needs","name":"/inputs/request/accessibility","value":{"$bindState":"/inputs/request/accessibility"}},"children":[]}}\n{"op":"add","path":"/elements/accessibility-hint","value":{"type":"Text","props":{"text":"Tell us what the plan needs to accommodate.","variant":"muted"},"children":[]}}\n{"op":"add","path":"/elements/budget-separator","value":{"type":"Separator","props":{"orientation":"horizontal"},"children":[]}}\n{"op":"add","path":"/elements/budget-grid","value":{"type":"Grid","props":{"columns":2,"gap":"lg"},"children":["budget","currency"]}}\n{"op":"add","path":"/elements/budget","value":{"type":"NumberInput","props":{"label":"Total trip budget","name":"/inputs/request/budget","value":{"$bindState":"/inputs/request/budget"}},"children":[]}}\n{"op":"add","path":"/elements/currency","value":{"type":"Segmented","props":{"label":"Currency","name":"/inputs/request/currency","options":["EUR","USD","GBP","JPY"],"value":{"$bindState":"/inputs/request/currency"}},"children":[]}}\n{"op":"add","path":"/elements/style-panel","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["style-heading","pace","trip-style","finishing-details","plan-trip-cta"]}}\n{"op":"add","path":"/elements/style-heading","value":{"type":"Heading","props":{"text":"Make it your kind of trip","level":"h2"},"children":[]}}\n{"op":"add","path":"/elements/pace","value":{"type":"Segmented","props":{"label":"Pace","name":"/inputs/request/pace","options":["slow","balanced","packed"],"value":{"$bindState":"/inputs/request/pace"}},"children":[]}}\n{"op":"add","path":"/elements/trip-style","value":{"type":"Segmented","props":{"label":"Mostly about","name":"/inputs/request/style","options":["culture","food","nature","nightlife","family"],"value":{"$bindState":"/inputs/request/style"}},"children":[]}}\n{"op":"add","path":"/elements/finishing-details","value":{"type":"Collapsible","props":{"title":"Add places, notes or a mood photo","defaultOpen":false},"children":["finishing-stack"]}}\n{"op":"add","path":"/elements/finishing-stack","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["must-see","notes","inspiration"]}}\n{"op":"add","path":"/elements/must-see","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/must_see","label":"Places not to miss"},"children":[]}}\n{"op":"add","path":"/elements/notes","value":{"type":"Textarea","props":{"label":"Anything else?","name":"/inputs/request/notes","value":{"$bindState":"/inputs/request/notes"}},"children":[]}}\n{"op":"add","path":"/elements/inspiration","value":{"type":"MthdsField","props":{"path":"/inputs/inspiration","label":"Mood photo"},"children":[]}}\n{"op":"add","path":"/elements/plan-trip-cta","value":{"type":"Cta","props":{"label":"Plan my trip","hint":"Complete the required trip details before we can plan."},"children":[],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}',
+      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl","align":"stretch"},"children":["intro","where-when","travelling-party","trip-preferences","more-details","planning-action"]}}\n{"op":"add","path":"/elements/intro","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["hero"]}}\n{"op":"add","path":"/elements/hero","value":{"type":"Hero","props":{"headline":"Plan the trip","lede":"A place, your people, and the kind of days you want."},"children":[]}}\n{"op":"add","path":"/elements/where-when","value":{"type":"Section","props":{"title":"Where and when"},"children":["trip-name","destination-grid","dates-grid"]}}\n{"op":"add","path":"/elements/trip-name","value":{"type":"Input","props":{"label":"Trip name","name":"trip-title","value":{"$bindState":"/inputs/request/title"},"checks":[{"type":"required","message":"Give your trip a name."}]},"children":[]}}\n{"op":"add","path":"/elements/destination-grid","value":{"type":"Grid","props":{"columns":2,"gap":"lg"},"children":["city","country"]}}\n{"op":"add","path":"/elements/city","value":{"type":"Input","props":{"label":"City","name":"city","value":{"$bindState":"/inputs/request/stay/city"},"checks":[{"type":"required","message":"Enter the city you’re visiting."}]},"children":[]}}\n{"op":"add","path":"/elements/country","value":{"type":"Select","props":{"label":"Country","name":"country","options":["France","Italy","Japan","Portugal","Spain","United States"],"value":{"$bindState":"/inputs/request/stay/country"},"checks":[{"type":"required","message":"Choose a country."}]},"children":[]}}\n{"op":"add","path":"/elements/dates-grid","value":{"type":"Grid","props":{"columns":2,"gap":"lg"},"children":["arrival","departure"]}}\n{"op":"add","path":"/elements/arrival","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/arriving_on","label":"Arrive"},"children":[]}}\n{"op":"add","path":"/elements/departure","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/leaving_on","label":"Leave"},"children":[]}}\n{"op":"add","path":"/elements/travelling-party","value":{"type":"Section","props":{"title":"Who is coming"},"children":["travellers","with-children"]}}\n{"op":"add","path":"/elements/travellers","value":{"type":"MthdsField","props":{"path":"/inputs/request/travellers","label":"Travellers"},"children":[]}}\n{"op":"add","path":"/elements/with-children","value":{"type":"Checkbox","props":{"label":"Children are coming","name":"with-children","checked":{"$bindState":"/inputs/request/with_children"}},"children":[]}}\n{"op":"add","path":"/elements/trip-preferences","value":{"type":"Section","props":{"title":"Make it your kind of trip"},"children":["budget-grid","pace","style","mood-image"]}}\n{"op":"add","path":"/elements/budget-grid","value":{"type":"Grid","props":{"columns":2,"gap":"lg"},"children":["budget","currency"]}}\n{"op":"add","path":"/elements/budget","value":{"type":"NumberInput","props":{"label":"Total trip budget","name":"budget","value":{"$bindState":"/inputs/request/budget"}},"children":[]}}\n{"op":"add","path":"/elements/currency","value":{"type":"Segmented","props":{"label":"Currency","name":"currency","options":["EUR","USD","GBP","JPY"],"value":{"$bindState":"/inputs/request/currency"}},"children":[]}}\n{"op":"add","path":"/elements/pace","value":{"type":"Segmented","props":{"label":"How full should the days be?","name":"pace","options":["slow","balanced","packed"],"value":{"$bindState":"/inputs/request/pace"}},"children":[]}}\n{"op":"add","path":"/elements/style","value":{"type":"Segmented","props":{"label":"What is the trip about?","name":"style","options":["culture","food","nature","nightlife","family"],"value":{"$bindState":"/inputs/request/style"}},"children":[]}}\n{"op":"add","path":"/elements/mood-image","value":{"type":"MthdsField","props":{"path":"/inputs/inspiration","label":"A photo for the mood","hint":"Optional."},"children":[]}}\n{"op":"add","path":"/elements/more-details","value":{"type":"Collapsible","props":{"title":"More to plan around","defaultOpen":false},"children":["optional-details"]}}\n{"op":"add","path":"/elements/optional-details","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["must-see","accessibility","notes"]}}\n{"op":"add","path":"/elements/must-see","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/must_see","label":"Places not to miss"},"children":[]}}\n{"op":"add","path":"/elements/accessibility","value":{"type":"Input","props":{"label":"Mobility or accessibility needs","name":"accessibility","value":{"$bindState":"/inputs/request/accessibility"}},"children":[]}}\n{"op":"add","path":"/elements/notes","value":{"type":"Textarea","props":{"label":"Anything else?","name":"notes","rows":4,"value":{"$bindState":"/inputs/request/notes"}},"children":[]}}\n{"op":"add","path":"/elements/planning-action","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["plan-trip"]}}\n{"op":"add","path":"/elements/plan-trip","value":{"type":"Cta","props":{"label":"Plan my trip","hint":"Complete the required trip details before planning."},"children":[],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}',
     spec: {
-      root: 'trip-page',
+      root: 'page',
       elements: {
-        'trip-page': {
+        page: {
           type: 'Stack',
           props: {
             direction: 'vertical',
             gap: 'xl',
             align: 'stretch',
           },
-          children: ['trip-hero', 'trip-steps'],
+          children: [
+            'intro',
+            'where-when',
+            'travelling-party',
+            'trip-preferences',
+            'more-details',
+            'planning-action',
+          ],
         },
-        'trip-hero': {
-          type: 'Hero',
-          props: {
-            headline: 'Plan the trip',
-          },
-          children: [],
-        },
-        'trip-steps': {
-          type: 'Steps',
-          props: {
-            steps: ['Where & when', 'Who & how much', 'Shape the days'],
-          },
-          children: ['destination-panel', 'people-panel', 'style-panel'],
-        },
-        'destination-panel': {
+        intro: {
           type: 'Stack',
           props: {
             direction: 'vertical',
-            gap: 'lg',
+            gap: 'sm',
           },
-          children: ['destination-heading', 'trip-name', 'destination-grid', 'dates-grid'],
+          children: ['hero'],
         },
-        'destination-heading': {
-          type: 'Heading',
+        hero: {
+          type: 'Hero',
           props: {
-            text: 'Pick your destination',
-            level: 'h2',
+            headline: 'Plan the trip',
+            lede: 'A place, your people, and the kind of days you want.',
           },
           children: [],
+        },
+        'where-when': {
+          type: 'Section',
+          props: {
+            title: 'Where and when',
+          },
+          children: ['trip-name', 'destination-grid', 'dates-grid'],
         },
         'trip-name': {
           type: 'Input',
           props: {
             label: 'Trip name',
-            name: '/inputs/request/title',
+            name: 'trip-title',
             value: {
               $bindState: '/inputs/request/title',
             },
@@ -436,14 +104,14 @@ export const SPECS: SpecFixture[] = [
           type: 'Input',
           props: {
             label: 'City',
-            name: '/inputs/request/stay/city',
+            name: 'city',
             value: {
               $bindState: '/inputs/request/stay/city',
             },
             checks: [
               {
                 type: 'required',
-                message: 'Enter your destination city.',
+                message: 'Enter the city you’re visiting.',
               },
             ],
           },
@@ -453,7 +121,7 @@ export const SPECS: SpecFixture[] = [
           type: 'Select',
           props: {
             label: 'Country',
-            name: '/inputs/request/stay/country',
+            name: 'country',
             options: ['France', 'Italy', 'Japan', 'Portugal', 'Spain', 'United States'],
             value: {
               $bindState: '/inputs/request/stay/country',
@@ -491,81 +159,38 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'people-panel': {
-          type: 'Stack',
+        'travelling-party': {
+          type: 'Section',
           props: {
-            direction: 'vertical',
-            gap: 'lg',
+            title: 'Who is coming',
           },
-          children: [
-            'people-heading',
-            'travellers',
-            'children-travelling',
-            'accessibility-group',
-            'budget-separator',
-            'budget-grid',
-          ],
-        },
-        'people-heading': {
-          type: 'Heading',
-          props: {
-            text: 'Bring your people',
-            level: 'h2',
-          },
-          children: [],
+          children: ['travellers', 'with-children'],
         },
         travellers: {
           type: 'MthdsField',
           props: {
             path: '/inputs/request/travellers',
-            label: "Who's going?",
+            label: 'Travellers',
           },
           children: [],
         },
-        'children-travelling': {
+        'with-children': {
           type: 'Checkbox',
           props: {
-            label: 'Children are travelling',
-            name: '/inputs/request/with_children',
+            label: 'Children are coming',
+            name: 'with-children',
             checked: {
               $bindState: '/inputs/request/with_children',
             },
           },
           children: [],
         },
-        'accessibility-group': {
-          type: 'Stack',
+        'trip-preferences': {
+          type: 'Section',
           props: {
-            direction: 'vertical',
-            gap: 'sm',
+            title: 'Make it your kind of trip',
           },
-          children: ['accessibility', 'accessibility-hint'],
-        },
-        accessibility: {
-          type: 'Input',
-          props: {
-            label: 'Accessibility needs',
-            name: '/inputs/request/accessibility',
-            value: {
-              $bindState: '/inputs/request/accessibility',
-            },
-          },
-          children: [],
-        },
-        'accessibility-hint': {
-          type: 'Text',
-          props: {
-            text: 'Tell us what the plan needs to accommodate.',
-            variant: 'muted',
-          },
-          children: [],
-        },
-        'budget-separator': {
-          type: 'Separator',
-          props: {
-            orientation: 'horizontal',
-          },
-          children: [],
+          children: ['budget-grid', 'pace', 'style', 'mood-image'],
         },
         'budget-grid': {
           type: 'Grid',
@@ -579,7 +204,7 @@ export const SPECS: SpecFixture[] = [
           type: 'NumberInput',
           props: {
             label: 'Total trip budget',
-            name: '/inputs/request/budget',
+            name: 'budget',
             value: {
               $bindState: '/inputs/request/budget',
             },
@@ -590,7 +215,7 @@ export const SPECS: SpecFixture[] = [
           type: 'Segmented',
           props: {
             label: 'Currency',
-            name: '/inputs/request/currency',
+            name: 'currency',
             options: ['EUR', 'USD', 'GBP', 'JPY'],
             value: {
               $bindState: '/inputs/request/currency',
@@ -598,27 +223,11 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'style-panel': {
-          type: 'Stack',
-          props: {
-            direction: 'vertical',
-            gap: 'lg',
-          },
-          children: ['style-heading', 'pace', 'trip-style', 'finishing-details', 'plan-trip-cta'],
-        },
-        'style-heading': {
-          type: 'Heading',
-          props: {
-            text: 'Make it your kind of trip',
-            level: 'h2',
-          },
-          children: [],
-        },
         pace: {
           type: 'Segmented',
           props: {
-            label: 'Pace',
-            name: '/inputs/request/pace',
+            label: 'How full should the days be?',
+            name: 'pace',
             options: ['slow', 'balanced', 'packed'],
             value: {
               $bindState: '/inputs/request/pace',
@@ -626,11 +235,11 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'trip-style': {
+        style: {
           type: 'Segmented',
           props: {
-            label: 'Mostly about',
-            name: '/inputs/request/style',
+            label: 'What is the trip about?',
+            name: 'style',
             options: ['culture', 'food', 'nature', 'nightlife', 'family'],
             value: {
               $bindState: '/inputs/request/style',
@@ -638,21 +247,30 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'finishing-details': {
+        'mood-image': {
+          type: 'MthdsField',
+          props: {
+            path: '/inputs/inspiration',
+            label: 'A photo for the mood',
+            hint: 'Optional.',
+          },
+          children: [],
+        },
+        'more-details': {
           type: 'Collapsible',
           props: {
-            title: 'Add places, notes or a mood photo',
+            title: 'More to plan around',
             defaultOpen: false,
           },
-          children: ['finishing-stack'],
+          children: ['optional-details'],
         },
-        'finishing-stack': {
+        'optional-details': {
           type: 'Stack',
           props: {
             direction: 'vertical',
             gap: 'lg',
           },
-          children: ['must-see', 'notes', 'inspiration'],
+          children: ['must-see', 'accessibility', 'notes'],
         },
         'must-see': {
           type: 'MthdsField',
@@ -662,30 +280,42 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
+        accessibility: {
+          type: 'Input',
+          props: {
+            label: 'Mobility or accessibility needs',
+            name: 'accessibility',
+            value: {
+              $bindState: '/inputs/request/accessibility',
+            },
+          },
+          children: [],
+        },
         notes: {
           type: 'Textarea',
           props: {
             label: 'Anything else?',
-            name: '/inputs/request/notes',
+            name: 'notes',
+            rows: 4,
             value: {
               $bindState: '/inputs/request/notes',
             },
           },
           children: [],
         },
-        inspiration: {
-          type: 'MthdsField',
+        'planning-action': {
+          type: 'Stack',
           props: {
-            path: '/inputs/inspiration',
-            label: 'Mood photo',
+            direction: 'vertical',
+            gap: 'sm',
           },
-          children: [],
+          children: ['plan-trip'],
         },
-        'plan-trip-cta': {
+        'plan-trip': {
           type: 'Cta',
           props: {
             label: 'Plan my trip',
-            hint: 'Complete the required trip details before we can plan.',
+            hint: 'Complete the required trip details before planning.',
           },
           children: [],
           on: {
@@ -703,76 +333,434 @@ export const SPECS: SpecFixture[] = [
     },
     plan: {
       purpose:
-        'Help someone organising a trip turn a destination, a travelling party and a sense of adventure into a clear itinerary request, without facing everything at once.',
+        'Help the person organising a trip turn the destination, travelling party, budget and mood into a clear itinerary request.',
       title: 'Plan the trip',
       composition:
-        'Use a compact, centred journey with a Hero followed by Steps labelled "Where & when", "Who & how much", and "Shape the days". Steps holds exactly three Stack panels, corresponding to the three work regions below; the first opens, and navigation belongs to Steps. Each panel has one h2, generous spacing and short two-column groups that stack on narrow screens; there are no cards or sidebars. Keep required choices visible within their panels, place optional finishing details in a Collapsible in the last panel, and put the only Cta at the bottom of that panel. Use restrained, theme-aware text and separators, with emphasis on the trip name and the short rows of choices.',
+        'Use a centred, spacious single column: a short Hero followed by three flat Sections, with no cards or side rail. Start with the trip name and destination, pair the dates, then introduce the travellers before asking for budget and the spirit of the trip. Keep every required input visible; fold only optional planning details into a Collapsible. Place the optional mood image after the preference controls and the single Cta at the bottom. Two-column Grids pair related controls on wide screens and stack in reading order on narrow screens; use theme-native surfaces and text contrast.',
       regions: [
         {
           title: null,
-          purpose: 'Introduce the job without a preamble before the staged work.',
+          purpose: 'Give the page one clear job without a long introduction.',
           container: 'Stack',
           elements: [
-            'Hero — headline "Plan the trip"; no eyebrow or supporting paragraph; the page\'s only h1.',
-            'Steps — labels "Where & when", "Who & how much", "Shape the days"; holds exactly the next three regions as Stack panels, in that order; active step is component-owned state.',
+            'Hero — headline "Plan the trip"; lede "A place, your people, and the kind of days you want."',
           ],
         },
         {
-          title: 'Pick your destination',
-          purpose: 'Establish the trip itself first, then its place and dates.',
-          container: 'Stack',
+          title: 'Where and when',
+          purpose:
+            'Ground the request in a named trip, a destination and its dates before collecting preferences.',
+          container: 'Section',
           elements: [
-            'Heading — h2 "Pick your destination".',
             'Input — $bindState /inputs/request/title; label "Trip name"; required.',
-            'Grid — two columns, stacking on narrow screens; holds the city Input and country Select.',
+            'Grid — two columns holding the city and country controls; one column on narrow screens.',
             'Input — $bindState /inputs/request/stay/city; label "City"; required.',
-            'Select — $bindState /inputs/request/stay/country; label "Country"; choices exactly "France", "Italy", "Japan", "Portugal", "Spain", "United States"; required; use a dropdown because these labels do not fit a compact row.',
-            'Grid — two columns, stacking on narrow screens; holds the arrival and departure MthdsField controls.',
+            'Select — $bindState /inputs/request/stay/country; label "Country"; choices exactly "France", "Italy", "Japan", "Portugal", "Spain", "United States"; required.',
+            'Grid — two columns holding the arrival and departure controls; one column on narrow screens.',
             'MthdsField — path /inputs/request/stay/arriving_on; label "Arrive".',
             'MthdsField — path /inputs/request/stay/leaving_on; label "Leave".',
           ],
         },
         {
-          title: 'Bring your people',
+          title: 'Who is coming',
           purpose:
-            'Collect the travelling party and the shared budget together, with practical needs close to the people they concern.',
-          container: 'Stack',
+            'Collect the travelling party and whether children are joining, without duplicating the delegated traveller editor.',
+          container: 'Section',
           elements: [
-            'Heading — h2 "Bring your people".',
-            'MthdsField — path /inputs/request/travellers; label "Who\'s going?".',
-            'Checkbox — $bindState /inputs/request/with_children on checked; label "Children are travelling"; optional; does not reveal or hide other inputs.',
-            'Input — $bindState /inputs/request/accessibility; label "Accessibility needs"; optional; hint "Tell us what the plan needs to accommodate.".',
-            'Separator — separates the travelling party from the budget.',
-            'Grid — two columns, stacking on narrow screens; holds the budget NumberInput and currency Segmented.',
-            'NumberInput — $bindState /inputs/request/budget; label "Total trip budget"; required; no unit, minimum, maximum or step supplied.',
-            'Segmented — $bindState /inputs/request/currency; label "Currency"; choices exactly "EUR", "USD", "GBP", "JPY"; required.',
+            'MthdsField — path /inputs/request/travellers; label "Travellers".',
+            'Checkbox — $bindState /inputs/request/with_children on checked; label "Children are coming".',
           ],
         },
         {
           title: 'Make it your kind of trip',
           purpose:
-            'Set the rhythm and focus, offer optional inspiration without crowding the essential choices, then run the planner.',
+            'Set the spending envelope and daily character, with an optional visual cue beneath the required preferences.',
+          container: 'Section',
+          elements: [
+            'Grid — two columns holding the total budget and currency controls; one column on narrow screens.',
+            'NumberInput — $bindState /inputs/request/budget; label "Total trip budget"; required; no invented unit, minimum, maximum or step.',
+            'Segmented — $bindState /inputs/request/currency; label "Currency"; choices exactly "EUR", "USD", "GBP", "JPY"; required.',
+            'Segmented — $bindState /inputs/request/pace; label "How full should the days be?"; choices exactly "slow", "balanced", "packed"; required.',
+            'Segmented — $bindState /inputs/request/style; label "What is the trip about?"; choices exactly "culture", "food", "nature", "nightlife", "family"; required.',
+            'MthdsField — path /inputs/inspiration; label "A photo for the mood"; hint "Optional.".',
+          ],
+        },
+        {
+          title: 'More to plan around',
+          purpose:
+            'Keep optional must-see places, access needs and extra notes available without competing with the essential request.',
+          container: 'Collapsible',
+          elements: [
+            'Collapsible — trigger "More to plan around"; initially closed; holds the must-see list, accessibility input and notes textarea.',
+            'MthdsField — path /inputs/request/stay/must_see; label "Places not to miss".',
+            'Input — $bindState /inputs/request/accessibility; label "Mobility or accessibility needs".',
+            'Textarea — $bindState /inputs/request/notes; label "Anything else?".',
+          ],
+        },
+        {
+          title: null,
+          purpose: 'Run the itinerary planner once the required trip details are ready.',
           container: 'Stack',
           elements: [
-            'Heading — h2 "Make it your kind of trip".',
-            'Segmented — $bindState /inputs/request/pace; label "Pace"; choices exactly "slow", "balanced", "packed"; required.',
-            'Segmented — $bindState /inputs/request/style; label "Mostly about"; choices exactly "culture", "food", "nature", "nightlife", "family"; required.',
-            'Collapsible — trigger "Add places, notes or a mood photo"; initially closed; holds the must-see MthdsField, notes Textarea and inspiration MthdsField in a Stack; open state is component-owned.',
-            'MthdsField — path /inputs/request/stay/must_see; label "Places not to miss"; inside the Collapsible.',
-            'Textarea — $bindState /inputs/request/notes; label "Anything else?"; optional; inside the Collapsible.',
-            'MthdsField — path /inputs/inspiration; label "Mood photo"; inside the Collapsible.',
-            'Cta — label "Plan my trip"; hint "Complete the required trip details before we can plan."; on.press runs validateForm then run; validates /inputs/request across all three panels; the only run control.',
+            'Cta — label "Plan my trip"; hint "Complete the required trip details before planning."; on.press calls validateForm then run; the required /inputs/request structure gates the run.',
           ],
         },
       ],
-      call_to_action: 'Plan my trip — Complete the required trip details before we can plan.',
+      call_to_action: 'Plan my trip — Complete the required trip details before planning.',
       defaults: [],
       delegated: [
-        '/inputs/request/stay/arriving_on — date control delegated by the brief.',
-        '/inputs/request/stay/leaving_on — date control delegated by the brief.',
-        '/inputs/request/stay/must_see — list of places delegated by the brief.',
-        '/inputs/request/travellers — structured travelling-party list delegated by the brief.',
-        '/inputs/inspiration — image upload delegated by the brief.',
+        '/inputs/request/stay/arriving_on — date; brief requires MthdsField.',
+        '/inputs/request/stay/leaving_on — date; brief requires MthdsField.',
+        '/inputs/request/stay/must_see — list of text; brief requires MthdsField.',
+        '/inputs/request/travellers — list of traveller structures; brief requires MthdsField.',
+        '/inputs/inspiration — image file; brief requires MthdsField.',
+      ],
+    },
+  },
+  {
+    pipeRef: 'trips.plan_trip',
+    producer: 'pipelex-method',
+    model: 'gpt-6.1-sol',
+    seed: 'GtL1hGraQG3uS7eYQjXrErADYLjTUikK',
+    frame: 'composer',
+    shell: 'Workspace',
+    promptHash: '4fbdecc0fc6d',
+    date: '2026-11-29',
+    brief: 'data/briefs/trips.plan_trip.composer.md',
+    jsonl:
+      '{"op":"add","path":"/root","value":"trip-composer"}\n{"op":"add","path":"/elements/trip-composer","value":{"type":"Composer","props":{"headline":"Plan your next trip","lede":"Turn your dates, budget and interests into an itinerary.","columns":"2","runLabel":"Plan my trip","notes":["A written itinerary for your trip."]},"children":["where-when","who-going","trip-kind","make-yours"],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}\n{"op":"add","path":"/elements/where-when","value":{"type":"FieldGroup","props":{"title":"Where and when"},"children":["trip-name","city","country","trip-dates"]}}\n{"op":"add","path":"/elements/trip-name","value":{"type":"Input","props":{"label":"Trip name","name":"trip-title","value":{"$bindState":"/inputs/request/title"},"checks":[{"type":"required","message":"Give your trip a name."}]},"children":[]}}\n{"op":"add","path":"/elements/city","value":{"type":"Input","props":{"label":"City","name":"city","value":{"$bindState":"/inputs/request/stay/city"},"checks":[{"type":"required","message":"Enter a city."}]},"children":[]}}\n{"op":"add","path":"/elements/country","value":{"type":"Select","props":{"label":"Country","name":"country","options":["France","Italy","Japan","Portugal","Spain","United States"],"placeholder":"Choose a country","value":{"$bindState":"/inputs/request/stay/country"},"checks":[{"type":"required","message":"Choose a country."}]},"children":[]}}\n{"op":"add","path":"/elements/trip-dates","value":{"type":"Grid","props":{"columns":2,"gap":"md"},"children":["arrival","departure"]}}\n{"op":"add","path":"/elements/arrival","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/arriving_on","label":"Arrival"},"children":[]}}\n{"op":"add","path":"/elements/departure","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/leaving_on","label":"Departure"},"children":[]}}\n{"op":"add","path":"/elements/who-going","value":{"type":"FieldGroup","props":{"title":"Who\'s going"},"children":["travellers","children-travelling","accessibility-details","trip-budget","currency"]}}\n{"op":"add","path":"/elements/travellers","value":{"type":"MthdsField","props":{"path":"/inputs/request/travellers","label":"Travellers"},"children":[]}}\n{"op":"add","path":"/elements/children-travelling","value":{"type":"Checkbox","props":{"label":"Children are travelling","name":"with-children","checked":{"$bindState":"/inputs/request/with_children"}},"children":[]}}\n{"op":"add","path":"/elements/accessibility-details","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["accessibility","accessibility-hint"]}}\n{"op":"add","path":"/elements/accessibility","value":{"type":"Input","props":{"label":"Accessibility needs","name":"accessibility","value":{"$bindState":"/inputs/request/accessibility"}},"children":[]}}\n{"op":"add","path":"/elements/accessibility-hint","value":{"type":"Text","props":{"text":"Any mobility or accessibility needs the plan should respect.","variant":"muted"},"children":[]}}\n{"op":"add","path":"/elements/trip-budget","value":{"type":"NumberInput","props":{"label":"Total trip budget","name":"budget","value":{"$bindState":"/inputs/request/budget"}},"children":[]}}\n{"op":"add","path":"/elements/currency","value":{"type":"Segmented","props":{"label":"Currency","name":"currency","options":["EUR","USD","GBP","JPY"],"value":{"$bindState":"/inputs/request/currency"}},"children":[]}}\n{"op":"add","path":"/elements/trip-kind","value":{"type":"FieldGroup","props":{"title":"Your kind of trip"},"children":["pace","focus","must-see"]}}\n{"op":"add","path":"/elements/pace","value":{"type":"Segmented","props":{"label":"Pace","name":"pace","options":["slow","balanced","packed"],"value":{"$bindState":"/inputs/request/pace"}},"children":[]}}\n{"op":"add","path":"/elements/focus","value":{"type":"Segmented","props":{"label":"Focus","name":"style","options":["culture","food","nature","nightlife","family"],"value":{"$bindState":"/inputs/request/style"}},"children":[]}}\n{"op":"add","path":"/elements/must-see","value":{"type":"MthdsField","props":{"path":"/inputs/request/stay/must_see","label":"Must-see places"},"children":[]}}\n{"op":"add","path":"/elements/make-yours","value":{"type":"FieldGroup","props":{"title":"Make it yours"},"children":["notes","mood-photo"]}}\n{"op":"add","path":"/elements/notes","value":{"type":"Textarea","props":{"label":"Anything else?","name":"notes","rows":5,"value":{"$bindState":"/inputs/request/notes"}},"children":[]}}\n{"op":"add","path":"/elements/mood-photo","value":{"type":"MthdsField","props":{"path":"/inputs/inspiration","label":"Mood photo","hint":"An optional photo to capture the spirit of the trip."},"children":[]}}',
+    spec: {
+      root: 'trip-composer',
+      elements: {
+        'trip-composer': {
+          type: 'Composer',
+          props: {
+            headline: 'Plan your next trip',
+            lede: 'Turn your dates, budget and interests into an itinerary.',
+            columns: '2',
+            runLabel: 'Plan my trip',
+            notes: ['A written itinerary for your trip.'],
+          },
+          children: ['where-when', 'who-going', 'trip-kind', 'make-yours'],
+          on: {
+            press: [
+              {
+                action: 'validateForm',
+              },
+              {
+                action: 'run',
+              },
+            ],
+          },
+        },
+        'where-when': {
+          type: 'FieldGroup',
+          props: {
+            title: 'Where and when',
+          },
+          children: ['trip-name', 'city', 'country', 'trip-dates'],
+        },
+        'trip-name': {
+          type: 'Input',
+          props: {
+            label: 'Trip name',
+            name: 'trip-title',
+            value: {
+              $bindState: '/inputs/request/title',
+            },
+            checks: [
+              {
+                type: 'required',
+                message: 'Give your trip a name.',
+              },
+            ],
+          },
+          children: [],
+        },
+        city: {
+          type: 'Input',
+          props: {
+            label: 'City',
+            name: 'city',
+            value: {
+              $bindState: '/inputs/request/stay/city',
+            },
+            checks: [
+              {
+                type: 'required',
+                message: 'Enter a city.',
+              },
+            ],
+          },
+          children: [],
+        },
+        country: {
+          type: 'Select',
+          props: {
+            label: 'Country',
+            name: 'country',
+            options: ['France', 'Italy', 'Japan', 'Portugal', 'Spain', 'United States'],
+            placeholder: 'Choose a country',
+            value: {
+              $bindState: '/inputs/request/stay/country',
+            },
+            checks: [
+              {
+                type: 'required',
+                message: 'Choose a country.',
+              },
+            ],
+          },
+          children: [],
+        },
+        'trip-dates': {
+          type: 'Grid',
+          props: {
+            columns: 2,
+            gap: 'md',
+          },
+          children: ['arrival', 'departure'],
+        },
+        arrival: {
+          type: 'MthdsField',
+          props: {
+            path: '/inputs/request/stay/arriving_on',
+            label: 'Arrival',
+          },
+          children: [],
+        },
+        departure: {
+          type: 'MthdsField',
+          props: {
+            path: '/inputs/request/stay/leaving_on',
+            label: 'Departure',
+          },
+          children: [],
+        },
+        'who-going': {
+          type: 'FieldGroup',
+          props: {
+            title: "Who's going",
+          },
+          children: [
+            'travellers',
+            'children-travelling',
+            'accessibility-details',
+            'trip-budget',
+            'currency',
+          ],
+        },
+        travellers: {
+          type: 'MthdsField',
+          props: {
+            path: '/inputs/request/travellers',
+            label: 'Travellers',
+          },
+          children: [],
+        },
+        'children-travelling': {
+          type: 'Checkbox',
+          props: {
+            label: 'Children are travelling',
+            name: 'with-children',
+            checked: {
+              $bindState: '/inputs/request/with_children',
+            },
+          },
+          children: [],
+        },
+        'accessibility-details': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'sm',
+          },
+          children: ['accessibility', 'accessibility-hint'],
+        },
+        accessibility: {
+          type: 'Input',
+          props: {
+            label: 'Accessibility needs',
+            name: 'accessibility',
+            value: {
+              $bindState: '/inputs/request/accessibility',
+            },
+          },
+          children: [],
+        },
+        'accessibility-hint': {
+          type: 'Text',
+          props: {
+            text: 'Any mobility or accessibility needs the plan should respect.',
+            variant: 'muted',
+          },
+          children: [],
+        },
+        'trip-budget': {
+          type: 'NumberInput',
+          props: {
+            label: 'Total trip budget',
+            name: 'budget',
+            value: {
+              $bindState: '/inputs/request/budget',
+            },
+          },
+          children: [],
+        },
+        currency: {
+          type: 'Segmented',
+          props: {
+            label: 'Currency',
+            name: 'currency',
+            options: ['EUR', 'USD', 'GBP', 'JPY'],
+            value: {
+              $bindState: '/inputs/request/currency',
+            },
+          },
+          children: [],
+        },
+        'trip-kind': {
+          type: 'FieldGroup',
+          props: {
+            title: 'Your kind of trip',
+          },
+          children: ['pace', 'focus', 'must-see'],
+        },
+        pace: {
+          type: 'Segmented',
+          props: {
+            label: 'Pace',
+            name: 'pace',
+            options: ['slow', 'balanced', 'packed'],
+            value: {
+              $bindState: '/inputs/request/pace',
+            },
+          },
+          children: [],
+        },
+        focus: {
+          type: 'Segmented',
+          props: {
+            label: 'Focus',
+            name: 'style',
+            options: ['culture', 'food', 'nature', 'nightlife', 'family'],
+            value: {
+              $bindState: '/inputs/request/style',
+            },
+          },
+          children: [],
+        },
+        'must-see': {
+          type: 'MthdsField',
+          props: {
+            path: '/inputs/request/stay/must_see',
+            label: 'Must-see places',
+          },
+          children: [],
+        },
+        'make-yours': {
+          type: 'FieldGroup',
+          props: {
+            title: 'Make it yours',
+          },
+          children: ['notes', 'mood-photo'],
+        },
+        notes: {
+          type: 'Textarea',
+          props: {
+            label: 'Anything else?',
+            name: 'notes',
+            rows: 5,
+            value: {
+              $bindState: '/inputs/request/notes',
+            },
+          },
+          children: [],
+        },
+        'mood-photo': {
+          type: 'MthdsField',
+          props: {
+            path: '/inputs/inspiration',
+            label: 'Mood photo',
+            hint: 'An optional photo to capture the spirit of the trip.',
+          },
+          children: [],
+        },
+      },
+    },
+    plan: {
+      purpose:
+        'Help someone turning a trip idea into a written itinerary gather the destination, travelling party, budget and interests in one focused workspace.',
+      title: 'Plan your next trip',
+      composition:
+        'Use one centred Composer with columns="2", its headline and the lede "Turn your dates, budget and interests into an itinerary." above the single raised input panel. Place four FieldGroups in row-major order: "Where and when" beside "Who\'s going", then "Your kind of trip" beside "Make it yours"; stack them in that same order on narrow screens. Keep every group visible, with no tabs or folds: required choices have no defaults, and the optional details are part of the trip itself. The Composer alone supplies the persistent host action row and runs validateForm then run; beneath the panel, use one Composer note: "A written itinerary for your trip." Leave all visual styling and surrounding chrome to the Workspace shell.',
+      regions: [
+        {
+          title: null,
+          purpose:
+            "Provide the page's only headline, a short outcome promise and the single place to run the planner.",
+          container: 'Composer',
+          elements: [
+            'Composer: title="Plan your next trip"; lede="Turn your dates, budget and interests into an itinerary."; columns="2"; holds the four FieldGroups below in reading order; runLabel="Plan my trip"; on.press: validateForm then run; notes=["A written itinerary for your trip."]',
+          ],
+        },
+        {
+          title: 'Where and when',
+          purpose:
+            "Start with the trip's identity and destination, followed immediately by the dates.",
+          container: 'FieldGroup',
+          elements: [
+            'Input: value binds /inputs/request/title; label="Trip name"; required.',
+            'Input: value binds /inputs/request/stay/city; label="City"; required.',
+            'Select: value binds /inputs/request/stay/country; label="Country"; options=["France", "Italy", "Japan", "Portugal", "Spain", "United States"]; required.',
+            'Grid: two columns holding the arrival and departure MthdsField controls; stack on narrow screens.',
+            'MthdsField: path=/inputs/request/stay/arriving_on; label="Arrival".',
+            'MthdsField: path=/inputs/request/stay/leaving_on; label="Departure".',
+          ],
+        },
+        {
+          title: "Who's going",
+          purpose:
+            'Keep the travelling party and its needs together, with the shared spending limit directly below.',
+          container: 'FieldGroup',
+          elements: [
+            'MthdsField: path=/inputs/request/travellers; label="Travellers".',
+            'Checkbox: checked binds /inputs/request/with_children; label="Children are travelling".',
+            'Input: value binds /inputs/request/accessibility; label="Accessibility needs"; hint="Any mobility or accessibility needs the plan should respect."; optional.',
+            'NumberInput: value binds /inputs/request/budget; label="Total trip budget"; required; no fixed unit or unstated numeric bounds.',
+            'Segmented: value binds /inputs/request/currency; label="Currency"; options=["EUR", "USD", "GBP", "JPY"]; required.',
+          ],
+        },
+        {
+          title: 'Your kind of trip',
+          purpose:
+            'Set the rhythm and focus of the itinerary, then name the places it must include.',
+          container: 'FieldGroup',
+          elements: [
+            'Segmented: value binds /inputs/request/pace; label="Pace"; options=["slow", "balanced", "packed"]; required.',
+            'Segmented: value binds /inputs/request/style; label="Focus"; options=["culture", "food", "nature", "nightlife", "family"]; required.',
+            'MthdsField: path=/inputs/request/stay/must_see; label="Must-see places".',
+          ],
+        },
+        {
+          title: 'Make it yours',
+          purpose:
+            'Leave a quiet space for additional context and an optional visual cue without hiding either.',
+          container: 'FieldGroup',
+          elements: [
+            'Textarea: value binds /inputs/request/notes; label="Anything else?"; optional; accepts markdown prose.',
+            'MthdsField: path=/inputs/inspiration; label="Mood photo"; hint="An optional photo to capture the spirit of the trip.".',
+          ],
+        },
+      ],
+      call_to_action: 'Plan my trip',
+      defaults: [],
+      delegated: [
+        '/inputs/request/stay/arriving_on — date; explicitly delegated to MthdsField.',
+        '/inputs/request/stay/leaving_on — date; explicitly delegated to MthdsField.',
+        '/inputs/request/stay/must_see — list of text; explicitly delegated to MthdsField.',
+        '/inputs/request/travellers — list of traveller structures; explicitly delegated whole to MthdsField.',
+        '/inputs/inspiration — image file; explicitly delegated to MthdsField.',
       ],
     },
   },

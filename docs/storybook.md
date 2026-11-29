@@ -277,6 +277,8 @@ The last four are about the [generative layer](../src/generative/) rather than t
 
 `--prune-stale` drops every stored layout stamped with a prompt hash other than the pin, and is run once a full sweep has designed the corpus again under a new one. A sweep replaces a capture with the same provenance and carries every other over, so a capture whose variant no longer exists stays behind otherwise, stale, and the corpus test refuses it. It runs nothing and costs nothing.
 
+A whole page is captured **unseeded** and a moment of a host's app **seeded**, and the corpus test holds the corpus to both: a sweep after the prompt moves is `FRAME=page make fixtures-specs`, then `SEED=1 FRAME=composer make fixtures-specs` and `SEED=1 FRAME=result make fixtures-specs`, then `--prune-stale`. A single `SEED=1` sweep seeds the whole pages too, and leaves the corpus without the unseeded page each hero's stories read.
+
 Every pass is dev-only: the emitted `.ts` files are committed, so `make storybook` and `make test` need nothing but node. The three that read this repo's TypeScript straight from `src/` run under tsx, because node cannot resolve extensionless imports on its own.
 
 ### What a method's meaning draws: the `meaning` case

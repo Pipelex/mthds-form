@@ -292,32 +292,11 @@ export function Frame({ moment, team }: { moment: Moment; team: TeamKey | null }
 // ─── A captured layout, on the host's page ─────────────────────────────────
 
 /**
- * Whether a layout draws its own app bar, in which case it is the whole page
- * and the host draws no band. Wherever the layout places it: the catalog
- * allows one `AppBar` a page, as its banner, so a host band beside it would
- * be a second app bar however deep the layout's sits.
- */
-function drawsItsOwnBar(fixture: SpecFixture): boolean {
-  const { root, elements } = fixture.spec as {
-    root: string;
-    elements: Record<string, { type: string; children?: string[] }>;
-  };
-  const seen = new Set<string>();
-  const hasBar = (key: string): boolean => {
-    const element = elements[key];
-    if (!element || seen.has(key)) return false;
-    seen.add(key);
-    return element.type === 'AppBar' || (element.children ?? []).some(hasBar);
-  };
-  return hasBar(root);
-}
-
-/**
  * A captured layout over the descriptor it was written for, rendered as the
  * host renders one: in the `app` presentation, its inputs written back where
- * the layout's paths say, a dropped file uploaded the host's way. A layout
- * that draws its own app bar is the whole page; any other sits under the
- * host's band, in the host's page column.
+ * the layout's paths say, a dropped file uploaded the host's way, under the
+ * host's band and in the host's page column: the page's chrome is the host
+ * shell's, so no layout draws an app bar of its own.
  */
 export function DesignedPage({
   appName,
@@ -344,7 +323,6 @@ export function DesignedPage({
       </FieldPresentationProvider>
     </div>
   );
-  if (drawsItsOwnBar(fixture)) return <AppFrame>{page}</AppFrame>;
   return (
     <AppFrame>
       <Band appName={appName} team={team} />

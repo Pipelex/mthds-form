@@ -28,30 +28,38 @@ export const SPECS: SpecFixture[] = [
     pipeRef: 'invoice_extraction.process_invoice',
     producer: 'pipelex-method',
     model: 'gpt-6.1-sol',
-    seed: 'y0pt2wiEf6BledLfhX6UfJmzx5HxbkUx',
-    promptHash: '0ea0e645839c',
+    promptHash: '4fbdecc0fc6d',
     date: '2026-11-29',
     brief: 'data/briefs/invoice_extraction.process_invoice.md',
     jsonl:
-      '{"op":"add","path":"/root","value":"invoice-page"}\n{"op":"add","path":"/elements/invoice-page","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl","align":"stretch"},"children":["app-header","extraction-workspace"]}}\n{"op":"add","path":"/elements/app-header","value":{"type":"Stack","props":{"direction":"vertical","gap":"none","align":"stretch"},"children":["invoice-hero"]}}\n{"op":"add","path":"/elements/invoice-hero","value":{"type":"Hero","props":{"eyebrow":"Invoice extraction","headline":"Extract invoice information"},"children":[]}}\n{"op":"add","path":"/elements/extraction-workspace","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg","align":"stretch"},"children":["invoice-document","extract-action"]}}\n{"op":"add","path":"/elements/invoice-document","value":{"type":"MthdsField","props":{"path":"/inputs/document","label":"Invoice document"},"children":[]}}\n{"op":"add","path":"/elements/extract-action","value":{"type":"Cta","props":{"label":"Extract invoice information","hint":"Add an invoice document to run extraction."},"children":[],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}',
+      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl","align":"center","justify":"center"},"children":["invoice-workspace"]}}\n{"op":"add","path":"/elements/invoice-workspace","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg","align":"stretch"},"children":["intro","extraction-area"]}}\n{"op":"add","path":"/elements/intro","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["invoice-hero"]}}\n{"op":"add","path":"/elements/invoice-hero","value":{"type":"Hero","props":{"eyebrow":"Invoice extraction","headline":"Extract invoice information"},"children":[]}}\n{"op":"add","path":"/elements/extraction-area","value":{"type":"Stack","props":{"direction":"vertical","gap":"md","align":"stretch"},"children":["invoice-document","extract-cta"]}}\n{"op":"add","path":"/elements/invoice-document","value":{"type":"MthdsField","props":{"path":"/inputs/document","label":"Invoice document"},"children":[]}}\n{"op":"add","path":"/elements/extract-cta","value":{"type":"Cta","props":{"label":"Extract invoice information","hint":"Choose a document to continue."},"children":[],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}',
     spec: {
-      root: 'invoice-page',
+      root: 'page',
       elements: {
-        'invoice-page': {
+        page: {
           type: 'Stack',
           props: {
             direction: 'vertical',
             gap: 'xl',
-            align: 'stretch',
+            align: 'center',
+            justify: 'center',
           },
-          children: ['app-header', 'extraction-workspace'],
+          children: ['invoice-workspace'],
         },
-        'app-header': {
+        'invoice-workspace': {
           type: 'Stack',
           props: {
             direction: 'vertical',
-            gap: 'none',
+            gap: 'lg',
             align: 'stretch',
+          },
+          children: ['intro', 'extraction-area'],
+        },
+        intro: {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'sm',
           },
           children: ['invoice-hero'],
         },
@@ -63,14 +71,14 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'extraction-workspace': {
+        'extraction-area': {
           type: 'Stack',
           props: {
             direction: 'vertical',
-            gap: 'lg',
+            gap: 'md',
             align: 'stretch',
           },
-          children: ['invoice-document', 'extract-action'],
+          children: ['invoice-document', 'extract-cta'],
         },
         'invoice-document': {
           type: 'MthdsField',
@@ -80,11 +88,11 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'extract-action': {
+        'extract-cta': {
           type: 'Cta',
           props: {
             label: 'Extract invoice information',
-            hint: 'Add an invoice document to run extraction.',
+            hint: 'Choose a document to continue.',
           },
           children: [],
           on: {
@@ -102,48 +110,47 @@ export const SPECS: SpecFixture[] = [
     },
     plan: {
       purpose:
-        'Help someone with an invoice provide the document and extract its relevant information in one focused action.',
+        'Help someone with an invoice choose its document and extract the relevant information in one focused action.',
       title: 'Extract invoice information',
       composition:
-        'Use a compact, left-aligned single column, capped at 640px and centered on the page, with generous space around it. A Hero leads with the app name as its eyebrow and the job as its headline; immediately below, an unboxed Stack holds the document control and the full-width run action. Keep everything visible without tabs, folds, a summary, or a side panel; use theme-native text and surfaces for clear light and dark rendering.',
+        'Use a single compact column, centered with generous surrounding space and no cards or side panels. A Hero introduces the job; the document control is the main working area directly below it. Keep the single full-width Cta immediately beneath the document control, with the required-document hint; nothing is folded away.',
       regions: [
         {
           title: null,
-          purpose: 'Identify the app and state the job without additional explanation.',
+          purpose: 'Name the app and the job without extra explanation.',
           container: 'Stack',
           elements: [
-            'Hero — eyebrow: “Invoice extraction”; headline: “Extract invoice information”; no supporting line; no state binding.',
+            'Hero — eyebrow "Invoice extraction"; headline "Extract invoice information" (the page\'s only h1); no subtitle.',
           ],
         },
         {
           title: null,
-          purpose: 'Collect the required invoice document and run extraction directly beneath it.',
+          purpose:
+            'Collect the required invoice document and run extraction from the same focused area.',
           container: 'Stack',
           elements: [
-            'MthdsField — path: /inputs/document; two-way binding; label: “Invoice document”; retain the kernel’s file control and required validation.',
-            'Cta — label: “Extract invoice information”; hint: “Add an invoice document to run extraction.”; on.press: validateForm then run; no state binding.',
+            'MthdsField — path /inputs/document; label "Invoice document"; required, gates the run; use the delegated file control only.',
+            'Cta — label "Extract invoice information"; hint "Choose a document to continue."; on.press: validateForm then run.',
           ],
         },
       ],
-      call_to_action: 'Extract invoice information — Add an invoice document to run extraction.',
-      defaults: null,
-      delegated: [
-        '/inputs/document — required file input, explicitly delegated to MthdsField by the brief.',
-      ],
+      call_to_action: 'Extract invoice information — Choose a document to continue.',
+      defaults: [],
+      delegated: ['/inputs/document — required file; the brief delegates it to MthdsField.'],
     },
   },
   {
     pipeRef: 'invoice_extraction.process_invoice',
     producer: 'pipelex-method',
     model: 'gpt-6.1-sol',
-    seed: 'LtUN7u7THXrlpHpO8SQldjlDahDvbzjn',
+    seed: 'i9vPdRwygiXeNarzBMeTJQ4CL6A7Cj79',
     frame: 'composer',
     shell: 'Workspace',
-    promptHash: '0ea0e645839c',
+    promptHash: '4fbdecc0fc6d',
     date: '2026-11-29',
     brief: 'data/briefs/invoice_extraction.process_invoice.composer.md',
     jsonl:
-      '{"op":"add","path":"/root","value":"invoice-composer"}\n{"op":"add","path":"/elements/invoice-composer","value":{"type":"Composer","props":{"headline":"Extract invoice details","lede":"Get the invoice details and a line-by-line breakdown of purchases.","columns":"1","runLabel":"Extract invoice details","notes":["Invoice identifiers, dates and company details","Purchase lines, tax and totals in the invoice’s currency"]},"children":["invoice-document"],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}\n{"op":"add","path":"/elements/invoice-document","value":{"type":"MthdsField","props":{"path":"/inputs/document","label":"Invoice document"},"children":[]}}',
+      '{"op":"add","path":"/root","value":"invoice-composer"}\n{"op":"add","path":"/elements/invoice-composer","value":{"type":"Composer","props":{"headline":"Extract invoice details","lede":"See what was billed and how the totals break down.","runLabel":"Extract invoice details","columns":"1","notes":["Invoice identifiers and buyer and seller details.","Priced lines and extracted text."]},"children":["invoice-document"],"on":{"press":[{"action":"validateForm"},{"action":"run"}]}}}\n{"op":"add","path":"/elements/invoice-document","value":{"type":"MthdsField","props":{"path":"/inputs/document","label":"Invoice document"},"children":[]}}',
     spec: {
       root: 'invoice-composer',
       elements: {
@@ -151,12 +158,12 @@ export const SPECS: SpecFixture[] = [
           type: 'Composer',
           props: {
             headline: 'Extract invoice details',
-            lede: 'Get the invoice details and a line-by-line breakdown of purchases.',
-            columns: '1',
+            lede: 'See what was billed and how the totals break down.',
             runLabel: 'Extract invoice details',
+            columns: '1',
             notes: [
-              'Invoice identifiers, dates and company details',
-              'Purchase lines, tax and totals in the invoice’s currency',
+              'Invoice identifiers and buyer and seller details.',
+              'Priced lines and extracted text.',
             ],
           },
           children: ['invoice-document'],
@@ -183,40 +190,40 @@ export const SPECS: SpecFixture[] = [
     },
     plan: {
       purpose:
-        'Help someone with an invoice extract its identifying details, parties, totals and purchase lines from the document.',
+        'Help someone with an invoice document extract its billing information without configuring anything.',
       title: 'Extract invoice details',
       composition:
-        "Use one centred Composer with a compact headline and one supporting line above its single-column input panel. Give the document control the full panel width, with no extra group heading for this lone input. Keep the Composer's one run control in its sticky action row and place two short outcome notes beneath the panel; leave all surrounding chrome and visual styling to the host.",
+        "Use one compact, centred Composer with columns set to 1: its headline and one muted line lead directly into the single document control in its raised input panel. Keep the document visible, with no subsection heading, settings fold or extra containers. The Composer's persistent host action row is the only run location; two short notes below the panel describe additional output. Leave all visual styling and surrounding chrome to the Workspace shell.",
       regions: [
         {
           title: null,
           purpose:
-            'Collect the invoice document and run extraction, with a brief indication of what comes back.',
+            'Present the invoice document, run extraction and make the returned information tangible in one compact composer.',
           container: 'Composer',
           elements: [
-            'Composer: headline "Extract invoice details"; supporting line "Get the invoice details and a line-by-line breakdown of purchases."; columns "1"; runLabel "Extract invoice details"; on.press validates with validateForm, then calls run.',
-            'MthdsField: path /inputs/document; label "Invoice document"; retain the descriptor\'s description and required validation; the only input inside the Composer panel.',
-            'Composer notes: "Invoice identifiers, dates and company details" and "Purchase lines, tax and totals in the invoice’s currency".',
+            'Composer: headline "Extract invoice details"; lede "See what was billed and how the totals break down."; columns "1"; holds MthdsField and the host action row; runLabel "Extract invoice details"; on.press runs validateForm then run.',
+            'MthdsField: path /inputs/document; label "Invoice document"; retain the descriptor\'s description and required validation; no additional hint.',
+            'Composer notes, in order: "Invoice identifiers and buyer and seller details."; "Priced lines and extracted text."',
           ],
         },
       ],
       call_to_action: 'Extract invoice details',
       defaults: null,
-      delegated: ['/inputs/document — required file input; the brief delegates it to MthdsField.'],
+      delegated: ['/inputs/document — required file input; explicitly delegated to MthdsField.'],
     },
   },
   {
     pipeRef: 'invoice_extraction.process_invoice',
     producer: 'pipelex-method',
     model: 'gpt-6.1-sol',
-    seed: 'w4EvtTVcx0mGxGs97FW7XmAfW1VMxXGZ',
+    seed: '7pFCLbe64ZDQBL9B6gBN5iDkg5ivUhzo',
     frame: 'result',
     shell: 'Workspace',
-    promptHash: '0ea0e645839c',
+    promptHash: '4fbdecc0fc6d',
     date: '2026-11-29',
     brief: 'data/briefs/invoice_extraction.process_invoice.result.md',
     jsonl:
-      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl"},"children":["result-header","invoices"]}}\n{"op":"add","path":"/elements/result-header","value":{"type":"ResultHeader","props":{"title":"Review extracted invoices"},"children":[]}}\n{"op":"add","path":"/elements/invoices","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"repeat":{"statePath":"/result","key":"invoice_id"},"children":["invoice-overview","purchased-lines","supporting-details"]}}\n{"op":"add","path":"/elements/invoice-overview","value":{"type":"Stack","props":{"direction":"vertical","gap":"md"},"children":["vendor-heading","purchase-summary","amount-band"]}}\n{"op":"add","path":"/elements/vendor-heading","value":{"type":"Heading","props":{"text":{"$item":"vendor"},"level":"h2"},"children":[]}}\n{"op":"add","path":"/elements/purchase-summary","value":{"type":"Text","props":{"text":{"$item":"description"}},"visible":{"$item":"description"},"children":[]}}\n{"op":"add","path":"/elements/amount-band","value":{"type":"Grid","props":{"columns":3,"gap":"lg"},"children":["total-charged","before-tax","tax"]}}\n{"op":"add","path":"/elements/total-charged","value":{"type":"Amount","props":{"path":"amount_incl_tax","label":"Total charged","size":"lg"},"children":[]}}\n{"op":"add","path":"/elements/before-tax","value":{"type":"Amount","props":{"path":"amount_excl_tax","label":"Before tax"},"children":[]}}\n{"op":"add","path":"/elements/tax","value":{"type":"Amount","props":{"path":"vat_amount","label":"Tax"},"children":[]}}\n{"op":"add","path":"/elements/purchased-lines","value":{"type":"Section","props":{"title":"Purchased lines"},"children":["lines-table"]}}\n{"op":"add","path":"/elements/lines-table","value":{"type":"DataTable","props":{"path":"line_items","columns":[{"path":"label","label":"Item"},{"path":"quantity","label":"Quantity","format":"number"},{"path":"unit_price","label":"Unit price"},{"path":"amount","label":"Amount"}]},"children":[]}}\n{"op":"add","path":"/elements/supporting-details","value":{"type":"Collapsible","props":{"title":"Document details & source","defaultOpen":false},"children":["document-section","seller-section","buyer-section","source-section"]}}\n{"op":"add","path":"/elements/document-section","value":{"type":"Section","props":{"title":"Document"},"children":["issue-date","transaction-time","document-number","document-category","classification-note","vat-rates"]}}\n{"op":"add","path":"/elements/issue-date","value":{"type":"DateText","props":{"value":{"$item":"issue_date"},"style":"long"},"children":[]}}\n{"op":"add","path":"/elements/transaction-time","value":{"type":"Detail","props":{"label":"Time","value":{"$item":"time"}},"children":[]}}\n{"op":"add","path":"/elements/document-number","value":{"type":"Detail","props":{"label":"Document number","value":{"$item":"invoice_number"}},"children":[]}}\n{"op":"add","path":"/elements/document-category","value":{"type":"ToneBadge","props":{"path":"category/category"},"children":[]}}\n{"op":"add","path":"/elements/classification-note","value":{"type":"Detail","props":{"label":"Classification note","value":{"$item":"category/explanation"}},"children":[]}}\n{"op":"add","path":"/elements/vat-rates","value":{"type":"MthdsResult","props":{"path":"vat_rates"},"children":[]}}\n{"op":"add","path":"/elements/seller-section","value":{"type":"Section","props":{"title":"Seller"},"children":["seller-address","seller-siret","seller-vat-registration"]}}\n{"op":"add","path":"/elements/seller-address","value":{"type":"Detail","props":{"label":"Address","value":{"$item":"vendor_address"}},"children":[]}}\n{"op":"add","path":"/elements/seller-siret","value":{"type":"Detail","props":{"label":"SIRET","value":{"$item":"vendor_siret"}},"children":[]}}\n{"op":"add","path":"/elements/seller-vat-registration","value":{"type":"Detail","props":{"label":"VAT registration","value":{"$item":"vendor_vat_number"}},"children":[]}}\n{"op":"add","path":"/elements/buyer-section","value":{"type":"Section","props":{"title":"Buyer"},"children":["buyer-company","buyer-address"]}}\n{"op":"add","path":"/elements/buyer-company","value":{"type":"Detail","props":{"label":"Company","value":{"$item":"company_name"}},"children":[]}}\n{"op":"add","path":"/elements/buyer-address","value":{"type":"Detail","props":{"label":"Address","value":{"$item":"company_address"}},"children":[]}}\n{"op":"add","path":"/elements/source-section","value":{"type":"Section","props":{"title":"Extracted text"},"children":["extracted-text"]}}\n{"op":"add","path":"/elements/extracted-text","value":{"type":"MthdsResult","props":{"path":"text","hideLabel":true},"children":[]}}',
+      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl"},"children":["review-header","invoice-block"]}}\n{"op":"add","path":"/elements/review-header","value":{"type":"ResultHeader","props":{"eyebrow":"Invoice extraction","title":"Review extracted invoices"},"children":[]}}\n{"op":"add","path":"/elements/invoice-block","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"repeat":{"statePath":"/result","key":"invoice_id"},"children":["purchase-summary","amount-band","priced-lines","invoice-details"]}}\n{"op":"add","path":"/elements/purchase-summary","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["vendor-heading","purchase-description","document-metadata"]}}\n{"op":"add","path":"/elements/vendor-heading","value":{"type":"Heading","props":{"level":"h2","text":{"$cond":{"$item":"vendor"},"$then":{"$item":"vendor"},"$else":"Invoice"}},"children":[]}}\n{"op":"add","path":"/elements/purchase-description","value":{"type":"Text","props":{"text":{"$item":"description"}},"visible":{"$item":"description"},"children":[]}}\n{"op":"add","path":"/elements/document-metadata","value":{"type":"Stack","props":{"direction":"horizontal","gap":"md","align":"center"},"children":["issue-date","invoice-category","invoice-number","transaction-time"]}}\n{"op":"add","path":"/elements/issue-date","value":{"type":"DateText","props":{"value":{"$item":"issue_date"},"style":"short"},"children":[]}}\n{"op":"add","path":"/elements/invoice-category","value":{"type":"ToneBadge","props":{"path":"category/category"},"children":[]}}\n{"op":"add","path":"/elements/invoice-number","value":{"type":"Detail","props":{"label":"Invoice number","value":{"$item":"invoice_number"}},"children":[]}}\n{"op":"add","path":"/elements/transaction-time","value":{"type":"Detail","props":{"label":"Time","value":{"$item":"time"}},"children":[]}}\n{"op":"add","path":"/elements/amount-band","value":{"type":"Grid","props":{"columns":3,"gap":"lg"},"children":["invoice-total","invoice-net","invoice-tax"]}}\n{"op":"add","path":"/elements/invoice-total","value":{"type":"Amount","props":{"path":"amount_incl_tax","label":"Total","size":"lg"},"children":[]}}\n{"op":"add","path":"/elements/invoice-net","value":{"type":"Amount","props":{"path":"amount_excl_tax","label":"Before tax"},"children":[]}}\n{"op":"add","path":"/elements/invoice-tax","value":{"type":"Amount","props":{"path":"vat_amount","label":"Tax"},"children":[]}}\n{"op":"add","path":"/elements/priced-lines","value":{"type":"DataTable","props":{"path":"line_items","columns":[{"path":"label","label":"Item","format":"text"},{"path":"quantity","label":"Quantity","format":"number"},{"path":"unit_price","label":"Unit price"},{"path":"amount","label":"Amount"}]},"children":[]}}\n{"op":"add","path":"/elements/invoice-details","value":{"type":"Collapsible","props":{"title":"Details & source","defaultOpen":false},"children":["party-details","classification-note","vat-rates-group","source-text-group"]}}\n{"op":"add","path":"/elements/party-details","value":{"type":"Grid","props":{"columns":2,"gap":"lg"},"children":["seller-details","buyer-details"]}}\n{"op":"add","path":"/elements/seller-details","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["seller-address","seller-siret","seller-vat-number"]}}\n{"op":"add","path":"/elements/seller-address","value":{"type":"Detail","props":{"label":"Seller address","value":{"$item":"vendor_address"}},"children":[]}}\n{"op":"add","path":"/elements/seller-siret","value":{"type":"Detail","props":{"label":"SIRET","value":{"$item":"vendor_siret"}},"children":[]}}\n{"op":"add","path":"/elements/seller-vat-number","value":{"type":"Detail","props":{"label":"VAT number","value":{"$item":"vendor_vat_number"}},"children":[]}}\n{"op":"add","path":"/elements/buyer-details","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["buyer-name","buyer-address"]}}\n{"op":"add","path":"/elements/buyer-name","value":{"type":"Detail","props":{"label":"Buyer","value":{"$item":"company_name"}},"children":[]}}\n{"op":"add","path":"/elements/buyer-address","value":{"type":"Detail","props":{"label":"Buyer address","value":{"$item":"company_address"}},"children":[]}}\n{"op":"add","path":"/elements/classification-note","value":{"type":"Detail","props":{"label":"Classification note","value":{"$item":"category/explanation"}},"children":[]}}\n{"op":"add","path":"/elements/vat-rates-group","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"visible":{"$item":"vat_rates"},"children":["vat-rates-label","vat-rates-result"]}}\n{"op":"add","path":"/elements/vat-rates-label","value":{"type":"Text","props":{"text":"VAT rates","variant":"muted"},"children":[]}}\n{"op":"add","path":"/elements/vat-rates-result","value":{"type":"MthdsResult","props":{"path":"vat_rates","hideLabel":true},"children":[]}}\n{"op":"add","path":"/elements/source-text-group","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"visible":{"$item":"text"},"children":["source-text-label","source-text-result"]}}\n{"op":"add","path":"/elements/source-text-label","value":{"type":"Text","props":{"text":"Extracted text","variant":"muted"},"children":[]}}\n{"op":"add","path":"/elements/source-text-result","value":{"type":"MthdsResult","props":{"path":"text","hideLabel":true},"children":[]}}',
     spec: {
       root: 'page',
       elements: {
@@ -226,16 +233,17 @@ export const SPECS: SpecFixture[] = [
             direction: 'vertical',
             gap: 'xl',
           },
-          children: ['result-header', 'invoices'],
+          children: ['review-header', 'invoice-block'],
         },
-        'result-header': {
+        'review-header': {
           type: 'ResultHeader',
           props: {
+            eyebrow: 'Invoice extraction',
             title: 'Review extracted invoices',
           },
           children: [],
         },
-        invoices: {
+        'invoice-block': {
           type: 'Stack',
           props: {
             direction: 'vertical',
@@ -245,27 +253,33 @@ export const SPECS: SpecFixture[] = [
             statePath: '/result',
             key: 'invoice_id',
           },
-          children: ['invoice-overview', 'purchased-lines', 'supporting-details'],
+          children: ['purchase-summary', 'amount-band', 'priced-lines', 'invoice-details'],
         },
-        'invoice-overview': {
+        'purchase-summary': {
           type: 'Stack',
           props: {
             direction: 'vertical',
-            gap: 'md',
+            gap: 'sm',
           },
-          children: ['vendor-heading', 'purchase-summary', 'amount-band'],
+          children: ['vendor-heading', 'purchase-description', 'document-metadata'],
         },
         'vendor-heading': {
           type: 'Heading',
           props: {
-            text: {
-              $item: 'vendor',
-            },
             level: 'h2',
+            text: {
+              $cond: {
+                $item: 'vendor',
+              },
+              $then: {
+                $item: 'vendor',
+              },
+              $else: 'Invoice',
+            },
           },
           children: [],
         },
-        'purchase-summary': {
+        'purchase-description': {
           type: 'Text',
           props: {
             text: {
@@ -277,24 +291,70 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
+        'document-metadata': {
+          type: 'Stack',
+          props: {
+            direction: 'horizontal',
+            gap: 'md',
+            align: 'center',
+          },
+          children: ['issue-date', 'invoice-category', 'invoice-number', 'transaction-time'],
+        },
+        'issue-date': {
+          type: 'DateText',
+          props: {
+            value: {
+              $item: 'issue_date',
+            },
+            style: 'short',
+          },
+          children: [],
+        },
+        'invoice-category': {
+          type: 'ToneBadge',
+          props: {
+            path: 'category/category',
+          },
+          children: [],
+        },
+        'invoice-number': {
+          type: 'Detail',
+          props: {
+            label: 'Invoice number',
+            value: {
+              $item: 'invoice_number',
+            },
+          },
+          children: [],
+        },
+        'transaction-time': {
+          type: 'Detail',
+          props: {
+            label: 'Time',
+            value: {
+              $item: 'time',
+            },
+          },
+          children: [],
+        },
         'amount-band': {
           type: 'Grid',
           props: {
             columns: 3,
             gap: 'lg',
           },
-          children: ['total-charged', 'before-tax', 'tax'],
+          children: ['invoice-total', 'invoice-net', 'invoice-tax'],
         },
-        'total-charged': {
+        'invoice-total': {
           type: 'Amount',
           props: {
             path: 'amount_incl_tax',
-            label: 'Total charged',
+            label: 'Total',
             size: 'lg',
           },
           children: [],
         },
-        'before-tax': {
+        'invoice-net': {
           type: 'Amount',
           props: {
             path: 'amount_excl_tax',
@@ -302,7 +362,7 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        tax: {
+        'invoice-tax': {
           type: 'Amount',
           props: {
             path: 'vat_amount',
@@ -310,14 +370,7 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'purchased-lines': {
-          type: 'Section',
-          props: {
-            title: 'Purchased lines',
-          },
-          children: ['lines-table'],
-        },
-        'lines-table': {
+        'priced-lines': {
           type: 'DataTable',
           props: {
             path: 'line_items',
@@ -325,6 +378,7 @@ export const SPECS: SpecFixture[] = [
               {
                 path: 'label',
                 label: 'Item',
+                format: 'text',
               },
               {
                 path: 'quantity',
@@ -343,93 +397,39 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'supporting-details': {
+        'invoice-details': {
           type: 'Collapsible',
           props: {
-            title: 'Document details & source',
+            title: 'Details & source',
             defaultOpen: false,
           },
-          children: ['document-section', 'seller-section', 'buyer-section', 'source-section'],
-        },
-        'document-section': {
-          type: 'Section',
-          props: {
-            title: 'Document',
-          },
           children: [
-            'issue-date',
-            'transaction-time',
-            'document-number',
-            'document-category',
+            'party-details',
             'classification-note',
-            'vat-rates',
+            'vat-rates-group',
+            'source-text-group',
           ],
         },
-        'issue-date': {
-          type: 'DateText',
+        'party-details': {
+          type: 'Grid',
           props: {
-            value: {
-              $item: 'issue_date',
-            },
-            style: 'long',
+            columns: 2,
+            gap: 'lg',
           },
-          children: [],
+          children: ['seller-details', 'buyer-details'],
         },
-        'transaction-time': {
-          type: 'Detail',
+        'seller-details': {
+          type: 'Stack',
           props: {
-            label: 'Time',
-            value: {
-              $item: 'time',
-            },
+            direction: 'vertical',
+            gap: 'sm',
           },
-          children: [],
-        },
-        'document-number': {
-          type: 'Detail',
-          props: {
-            label: 'Document number',
-            value: {
-              $item: 'invoice_number',
-            },
-          },
-          children: [],
-        },
-        'document-category': {
-          type: 'ToneBadge',
-          props: {
-            path: 'category/category',
-          },
-          children: [],
-        },
-        'classification-note': {
-          type: 'Detail',
-          props: {
-            label: 'Classification note',
-            value: {
-              $item: 'category/explanation',
-            },
-          },
-          children: [],
-        },
-        'vat-rates': {
-          type: 'MthdsResult',
-          props: {
-            path: 'vat_rates',
-          },
-          children: [],
-        },
-        'seller-section': {
-          type: 'Section',
-          props: {
-            title: 'Seller',
-          },
-          children: ['seller-address', 'seller-siret', 'seller-vat-registration'],
+          children: ['seller-address', 'seller-siret', 'seller-vat-number'],
         },
         'seller-address': {
           type: 'Detail',
           props: {
-            label: 'Address',
+            label: 'Seller address',
             value: {
               $item: 'vendor_address',
             },
@@ -446,27 +446,28 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'seller-vat-registration': {
+        'seller-vat-number': {
           type: 'Detail',
           props: {
-            label: 'VAT registration',
+            label: 'VAT number',
             value: {
               $item: 'vendor_vat_number',
             },
           },
           children: [],
         },
-        'buyer-section': {
-          type: 'Section',
+        'buyer-details': {
+          type: 'Stack',
           props: {
-            title: 'Buyer',
+            direction: 'vertical',
+            gap: 'sm',
           },
-          children: ['buyer-company', 'buyer-address'],
+          children: ['buyer-name', 'buyer-address'],
         },
-        'buyer-company': {
+        'buyer-name': {
           type: 'Detail',
           props: {
-            label: 'Company',
+            label: 'Buyer',
             value: {
               $item: 'company_name',
             },
@@ -476,21 +477,70 @@ export const SPECS: SpecFixture[] = [
         'buyer-address': {
           type: 'Detail',
           props: {
-            label: 'Address',
+            label: 'Buyer address',
             value: {
               $item: 'company_address',
             },
           },
           children: [],
         },
-        'source-section': {
-          type: 'Section',
+        'classification-note': {
+          type: 'Detail',
           props: {
-            title: 'Extracted text',
+            label: 'Classification note',
+            value: {
+              $item: 'category/explanation',
+            },
           },
-          children: ['extracted-text'],
+          children: [],
         },
-        'extracted-text': {
+        'vat-rates-group': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'sm',
+          },
+          visible: {
+            $item: 'vat_rates',
+          },
+          children: ['vat-rates-label', 'vat-rates-result'],
+        },
+        'vat-rates-label': {
+          type: 'Text',
+          props: {
+            text: 'VAT rates',
+            variant: 'muted',
+          },
+          children: [],
+        },
+        'vat-rates-result': {
+          type: 'MthdsResult',
+          props: {
+            path: 'vat_rates',
+            hideLabel: true,
+          },
+          children: [],
+        },
+        'source-text-group': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'sm',
+          },
+          visible: {
+            $item: 'text',
+          },
+          children: ['source-text-label', 'source-text-result'],
+        },
+        'source-text-label': {
+          type: 'Text',
+          props: {
+            text: 'Extracted text',
+            variant: 'muted',
+          },
+          children: [],
+        },
+        'source-text-result': {
           type: 'MthdsResult',
           props: {
             path: 'text',
@@ -502,75 +552,59 @@ export const SPECS: SpecFixture[] = [
     },
     plan: {
       purpose:
-        "Help the person checking an invoice extraction verify each purchase's total and priced lines, then inspect the document details and source text when needed.",
+        "Help the person checking an invoice extraction verify each purchase's total and priced lines, with supporting details close at hand.",
       title: 'Review extracted invoices',
       composition:
-        "Open with a full-width ResultHeader, then a vertical Stack repeated over /result in its original order; each invoice contains the remaining regions below in sequence. Give each invoice a compact overview with the vendor and purchase summary above a three-column band of amounts, making the tax-inclusive total largest. Keep the priced lines full-width immediately below, followed by one closed Collapsible for supporting details and source text. Use only the shell's styling, no outer cards or side panels; on narrow screens the amount band stacks. The header contains the host's result actions; there is no run control. All item-relative bindings below refer to the current invoice, never to an invented indexed state path; do not calculate totals or reconcile differences.",
+        'Open with one full-width ResultHeader, then repeat a flat invoice block for every item in /result, preserving its order. Each block starts with the vendor and purchase summary, followed by a compact date-and-document row and a three-column band with the total largest. The priced lines span the width below; registration, billing and source details sit in one initially closed Collapsible after the table. Use no tabs or side rail, and stack the figure band and detail columns on narrow screens. The shell supplies all visual styling and result actions; the page adds no run control.',
       regions: [
         {
           title: null,
           purpose:
-            "Name the checking task and provide the host's location for result actions without repeating the request.",
+            "Name the review task and provide the header position for the host's result actions.",
           container: 'Stack',
           elements: [
-            'ResultHeader — static title "Review extracted invoices"; the page\'s only h1; no subtitle or result-value binding.',
-            'Stack — repeat over /result using $state; each invoice holds the overview, purchased lines and supporting-details regions below, in that order.',
+            'ResultHeader: title "Review extracted invoices"; eyebrow "Invoice extraction"; no subtitle; the page\'s only h1; host result actions occupy its action area.',
           ],
         },
         {
           title: null,
           purpose:
-            'Lead each invoice with who sold it and the amount charged, with the net and tax amounts available at a glance.',
+            'Present each extracted invoice as a readable purchase record, leading with the amount paid and keeping the original evidence available without competing with the lines.',
           container: 'Stack',
           elements: [
-            'Heading — h2; read vendor with $item.',
-            'Text — read description with $item; omit when empty.',
-            'Grid — three columns containing the following Amount components; stack on narrow screens.',
-            'Amount — path amount_incl_tax, relative to the invoice; label "Total charged"; size lg; use the method\'s invoice currency.',
-            'Amount — path amount_excl_tax, relative to the invoice; label "Before tax"; use the method\'s invoice currency.',
-            'Amount — path vat_amount, relative to the invoice; label "Tax"; use the method\'s invoice currency.',
-          ],
-        },
-        {
-          title: 'Purchased lines',
-          purpose:
-            'Make the extracted purchase easy to check against the original, preserving printed order and negative discounts without treating totals as purchase lines.',
-          container: 'Section',
-          elements: [
-            'DataTable — path line_items, relative to the invoice; columns label → "Item", quantity → "Quantity", unit_price → "Unit price", amount → "Amount". Read quantity as a number without rounding fractional quantities; unit_price and amount use the method\'s invoice currency. Preserve the list order, leave absent numeric cells empty, and add no calculated table footer.',
-          ],
-        },
-        {
-          title: 'Document details & source',
-          purpose:
-            'Keep identifying details, classification and the extracted text available for verification without competing with the total or purchase lines.',
-          container: 'Collapsible',
-          elements: [
-            'Collapsible — trigger "Document details & source"; initially closed; contains the following Section components in order.',
-            'Section — title "Document"; contains DateText, Detail and ToneBadge components below.',
-            'DateText — read issue_date with $item; format long.',
-            'Detail — label "Time"; read time with $item.',
-            'Detail — label "Document number"; read invoice_number with $item.',
-            'ToneBadge — path category/category, relative to the invoice; choices "bill" | "receipt"; use the method\'s option words and neutral tone where no tone is declared.',
-            'Detail — label "Classification note"; read category/explanation with $item.',
-            'MthdsResult — path vat_rates, relative to the invoice; retain its label and method-provided percentage meaning.',
-            'Section — title "Seller"; contains the following seller details; do not repeat vendor.',
-            'Detail — label "Address"; read vendor_address with $item.',
-            'Detail — label "SIRET"; read vendor_siret with $item.',
-            'Detail — label "VAT registration"; read vendor_vat_number with $item.',
-            'Section — title "Buyer"; contains the following buyer details.',
-            'Detail — label "Company"; read company_name with $item.',
-            'Detail — label "Address"; read company_address with $item.',
-            'Section — title "Extracted text"; contains the source-text rendering.',
-            'MthdsResult — path text, relative to the invoice; hideLabel true; render the extracted text read-only.',
+            'Stack: repeat over items read with { "$state": "/result" }, in source order; all following elements belong to each item\'s block and use the listed item-relative paths.',
+            'Stack: holds Heading, Text and the document metadata row.',
+            'Heading: h2, read vendor with { "$item": "vendor" }; use "Invoice" only as an empty-value fallback.',
+            'Text: read description with { "$item": "description" }; omit while empty.',
+            'Stack: horizontal wrapping metadata row containing DateText, ToneBadge, Detail for invoice_number and Detail for time.',
+            'DateText: value { "$item": "issue_date" }, format "short".',
+            'ToneBadge: path "category/category"; choices exactly "bill" | "receipt"; use the method\'s option words and tones.',
+            'Detail: label "Invoice number", value { "$item": "invoice_number" }.',
+            'Detail: label "Time", value { "$item": "time" }.',
+            'Grid: three columns, stacking on narrow screens; holds total, net and tax in that order.',
+            'Amount: path "amount_incl_tax", label "Total", size "lg"; currency supplied by the method.',
+            'Amount: path "amount_excl_tax", label "Before tax"; currency supplied by the method.',
+            'Amount: path "vat_amount", label "Tax"; currency supplied by the method.',
+            'DataTable: path "line_items"; columns "label" headed "Item" with text format, "quantity" headed "Quantity" with number format, "unit_price" headed "Unit price", and "amount" headed "Amount"; monetary cells read the invoice currency from the method; preserve printed line order and negative amounts; no invented totals or footer.',
+            'Collapsible: trigger "Details & source", initially closed; holds the party Grid, classification explanation, VAT rates and extracted text; open state remains component-local.',
+            'Grid inside Collapsible: two columns, stacking on narrow screens; first Stack holds seller details, second Stack holds buyer details.',
+            'Detail in seller Stack: label "Seller address", value { "$item": "vendor_address" }.',
+            'Detail in seller Stack: label "SIRET", value { "$item": "vendor_siret" }.',
+            'Detail in seller Stack: label "VAT number", value { "$item": "vendor_vat_number" }.',
+            'Detail in buyer Stack: label "Buyer", value { "$item": "company_name" }.',
+            'Detail in buyer Stack: label "Buyer address", value { "$item": "company_address" }.',
+            'Detail inside Collapsible: label "Classification note", value { "$item": "category/explanation" }.',
+            'Stack inside Collapsible: Text label "VAT rates" and MthdsResult path "vat_rates", hideLabel true; omit this group when empty.',
+            'Stack inside Collapsible: Text label "Extracted text" and MthdsResult path "text", hideLabel true; omit this group when empty.',
+            'Do not display invoice_id: it is the internal identifier. Do not show currency separately: the monetary components already state it.',
           ],
         },
       ],
       call_to_action: null,
       defaults: null,
       delegated: [
-        'vat_rates — relative to each invoice in /result; delegate the list of percentage rates to MthdsResult.',
-        'text — relative to each invoice in /result; delegate the raw extracted source text to MthdsResult.',
+        'vat_rates — relative to each item in /result; delegate the numeric percentage list whole to MthdsResult.',
+        'text — relative to each item in /result; delegate the extracted source text whole to MthdsResult.',
       ],
     },
   },
