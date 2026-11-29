@@ -178,7 +178,7 @@ export const HEROES: readonly Hero[] = [
     pipeCode: 'sentiment',
     title: 'Sentiment',
     summary:
-      'How positive a note about an invoice is: the verdict, how sure the model is of it, and why.',
+      'How positive a piece of writing is: the verdict, how sure the model is of it, and why.',
   },
   {
     side: 'result',

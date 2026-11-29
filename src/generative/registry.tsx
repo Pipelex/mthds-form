@@ -462,9 +462,13 @@ export function formatColumnCell(value: unknown, format: string | null | undefin
 /**
  * What a value writes out as text: a yes or no in the kernel's own words, as
  * the kernel's result view and a verdict write one, and anything else as
- * `textOf` writes it. Every component that writes a value it is handed as
- * text reads it through this: a `Fact` over an unpaid invoice's `paid` read
- * "false", and a `SummaryRow` or a `Metric` over it still did.
+ * `textOf` writes it. The blocks whose value is any value read it through
+ * this (a `Fact`'s and a `Detail`'s value, a `SummaryRow`'s two halves, a
+ * `Metric`'s value): a `Fact` over an unpaid invoice's `paid` read "false",
+ * and a `SummaryRow` or a `Metric` over it still did. A prop declared a text
+ * is not one of them: `conformProps` writes a value read into it as `String`
+ * does, and so does a `$template`, so a yes or no read there still writes
+ * "false".
  */
 export function useValueText(value: unknown): string {
   const s = useFieldStrings();

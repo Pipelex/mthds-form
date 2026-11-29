@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- **A `SummaryRow` or a `Metric` writes a yes or no as a word**: either over a yes or no wrote `false` or `true`, where a `Fact` and a `Detail` have written the kernel's own Yes or No, in the form's language, since `v0.45.1`; a designed whole page of an unpaid invoice showed "Paid false".
+- **A `SummaryRow`, a `Metric` and a `DataTable` cell write a yes or no as a word**: a `SummaryRow` or a `Metric` over a yes or no wrote `false` or `true`, and a table cell an English `yes` or `no` whatever the form's language, where a `Fact` and a `Detail` have written the kernel's own Yes or No, in the form's language, since `v0.45.1`; a designed whole page of an unpaid invoice showed "Paid false".
 
 ## [v0.45.1] - 2026-11-29
 

@@ -293,6 +293,9 @@ function Cell({
   ) {
     return <ToneValue field={field} value={value} />;
   }
+  // A yes or no reads in the kernel's words, in the form's language, as every
+  // other block writes one: the column formatter alone wrote English "no".
+  if (typeof value === 'boolean') return <>{value ? s.yes : s.no}</>;
   return <>{formatColumnCell(value, format)}</>;
 }
 

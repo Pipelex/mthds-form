@@ -896,50 +896,51 @@ export const SPECS: SpecFixture[] = [
     date: '2026-11-29',
     brief: 'data/briefs/meaning.sentiment.md',
     jsonl:
-      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["verdict-header","explanation-section","confidence-footer"]}}\n{"op":"add","path":"/elements/verdict-header","value":{"type":"Stack","props":{"direction":"vertical","gap":"md","align":"start"},"children":["page-title","verdict-badge"]}}\n{"op":"add","path":"/elements/page-title","value":{"type":"Heading","props":{"text":"Read the invoice note’s tone","level":"h1"},"children":[]}}\n{"op":"add","path":"/elements/verdict-badge","value":{"type":"ToneBadge","props":{"path":"/result/label"},"children":[]}}\n{"op":"add","path":"/elements/explanation-section","value":{"type":"Section","props":{"title":"Why it landed there"},"children":["rationale"]}}\n{"op":"add","path":"/elements/rationale","value":{"type":"MthdsResult","props":{"path":"/result/rationale","hideLabel":true},"children":[]}}\n{"op":"add","path":"/elements/confidence-footer","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm"},"children":["confidence-meter"]}}\n{"op":"add","path":"/elements/confidence-meter","value":{"type":"Meter","props":{"path":"/result/confidence","label":"Model confidence"},"children":[]}}',
+      '{"op":"add","path":"/root","value":"sentiment-page"}\n{"op":"add","path":"/elements/sentiment-page","value":{"type":"Stack","props":{"direction":"vertical","gap":"xl","align":"center"},"children":["verdict-region","explanation-region","confidence-region"]}}\n{"op":"add","path":"/elements/verdict-region","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg","align":"center"},"children":["page-title","sentiment-verdict"]}}\n{"op":"add","path":"/elements/page-title","value":{"type":"Heading","props":{"text":"Read the sentiment","level":"h1"},"children":[]}}\n{"op":"add","path":"/elements/sentiment-verdict","value":{"type":"ToneBadge","props":{"path":"/result/label"},"children":[]}}\n{"op":"add","path":"/elements/explanation-region","value":{"type":"Section","props":{"title":"Why it landed there"},"children":["sentiment-rationale"]}}\n{"op":"add","path":"/elements/sentiment-rationale","value":{"type":"MthdsResult","props":{"path":"/result/rationale","hideLabel":true},"children":[]}}\n{"op":"add","path":"/elements/confidence-region","value":{"type":"Stack","props":{"direction":"vertical","gap":"sm","align":"stretch"},"children":["model-confidence"]}}\n{"op":"add","path":"/elements/model-confidence","value":{"type":"Meter","props":{"path":"/result/confidence","label":"Model confidence"},"children":[]}}',
     spec: {
-      root: 'page',
+      root: 'sentiment-page',
       elements: {
-        page: {
+        'sentiment-page': {
+          type: 'Stack',
+          props: {
+            direction: 'vertical',
+            gap: 'xl',
+            align: 'center',
+          },
+          children: ['verdict-region', 'explanation-region', 'confidence-region'],
+        },
+        'verdict-region': {
           type: 'Stack',
           props: {
             direction: 'vertical',
             gap: 'lg',
+            align: 'center',
           },
-          children: ['verdict-header', 'explanation-section', 'confidence-footer'],
-        },
-        'verdict-header': {
-          type: 'Stack',
-          props: {
-            direction: 'vertical',
-            gap: 'md',
-            align: 'start',
-          },
-          children: ['page-title', 'verdict-badge'],
+          children: ['page-title', 'sentiment-verdict'],
         },
         'page-title': {
           type: 'Heading',
           props: {
-            text: 'Read the invoice note’s tone',
+            text: 'Read the sentiment',
             level: 'h1',
           },
           children: [],
         },
-        'verdict-badge': {
+        'sentiment-verdict': {
           type: 'ToneBadge',
           props: {
             path: '/result/label',
           },
           children: [],
         },
-        'explanation-section': {
+        'explanation-region': {
           type: 'Section',
           props: {
             title: 'Why it landed there',
           },
-          children: ['rationale'],
+          children: ['sentiment-rationale'],
         },
-        rationale: {
+        'sentiment-rationale': {
           type: 'MthdsResult',
           props: {
             path: '/result/rationale',
@@ -947,15 +948,16 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'confidence-footer': {
+        'confidence-region': {
           type: 'Stack',
           props: {
             direction: 'vertical',
             gap: 'sm',
+            align: 'stretch',
           },
-          children: ['confidence-meter'],
+          children: ['model-confidence'],
         },
-        'confidence-meter': {
+        'model-confidence': {
           type: 'Meter',
           props: {
             path: '/result/confidence',
@@ -967,55 +969,58 @@ export const SPECS: SpecFixture[] = [
     },
     plan: {
       purpose:
-        'Help someone reviewing an invoice note understand its overall tone, the model’s reasoning, and how sure it is.',
-      title: 'Read the invoice note’s tone',
+        "Help a reader understand the writing's overall sentiment, why the model reached that verdict, and how sure it is.",
+      title: 'Read the sentiment',
       composition:
-        'Use a compact, single-column reading surface with no cards, tabs, or side panels. The page title comes first, followed immediately by an isolated verdict badge as the first result value. Give the explanation the main reading space below it, then finish with a quieter confidence meter; keep all three visible without folding anything away. Use the method’s option tones and theme-aware text, with no invented status colours or percentage conversion.',
+        "Use a narrow, centered single column with generous space and no cards or side panels. Place the page title above an isolated, prominently sized verdict in the method's own words and tone. Follow with the explanation, then a compact confidence meter; keep everything visible, with no tabs, folds, or action controls. Use theme-aware text and surfaces, reserving semantic colour for the verdict.",
       regions: [
         {
           title: null,
-          purpose: 'Name the job and deliver the verdict before any other result value.',
+          purpose: 'Name the job and present the verdict before any other result value.',
           container: 'Stack',
           elements: [
-            'Heading — h1, static text “Read the invoice note’s tone”.',
-            'ToneBadge — path /result/label; reads the method’s choices "positive" | "neutral" | "negative" as “Positive”, “Neutral”, “Negative” with their declared positive, neutral, and negative tones.',
+            'Heading — h1, static text "Read the sentiment".',
+            'ToneBadge — path /result/label; prominent verdict presentation; reads option words and tones from the method: "positive" → "Positive" (positive), "neutral" → "Neutral" (neutral), "negative" → "Negative" (negative).',
           ],
         },
         {
           title: 'Why it landed there',
-          purpose: 'Let the reader understand the verdict through the method’s own explanation.',
+          purpose:
+            "Present the model's explanation directly beneath its verdict, preserving the supplied markdown.",
           container: 'Section',
           elements: [
-            'MthdsResult — path /result/rationale; hideLabel true; render the delegated markdown explanation.',
+            'MthdsResult — path /result/rationale; hideLabel true; render the delegated markdown without rewriting it.',
           ],
         },
         {
           title: null,
           purpose:
-            'Show the model’s certainty against its actual bounds, without treating confidence as sentiment or inventing a unit.',
+            "Show the model's certainty against its stated bounds without implying that confidence measures sentiment or correctness.",
           container: 'Stack',
           elements: [
-            'Meter — path /result/confidence; label “Model confidence”; read the declared bounds 0 and 1, displaying the original value alongside the bar.',
+            'Meter — path /result/confidence; label "Model confidence"; use the method\'s bounds of 0 and 1, showing the value on its original scale without converting it to a percentage.',
           ],
         },
       ],
       call_to_action: null,
       defaults: null,
-      delegated: ['/result/rationale — delegated to MthdsResult as required for markdown prose.'],
+      delegated: [
+        '/result/rationale — explicitly delegated markdown prose; render whole with MthdsResult.',
+      ],
     },
   },
   {
     pipeRef: 'meaning.sentiment',
     producer: 'pipelex-method',
     model: 'gpt-6.1-sol',
-    seed: 'ZKGKurR0qXkZgqoqnLIeCTcCBRghYUjc',
+    seed: 'AcPAvuhDd5C6E6MG77Qf1GebeY0LPpZq',
     frame: 'result',
     shell: 'Workspace',
     promptHash: '4fbdecc0fc6d',
     date: '2026-11-29',
     brief: 'data/briefs/meaning.sentiment.result.md',
     jsonl:
-      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["verdict-region","confidence-explanation"]}}\n{"op":"add","path":"/elements/verdict-region","value":{"type":"Stack","props":{"direction":"vertical"},"children":["verdict-header"]}}\n{"op":"add","path":"/elements/verdict-header","value":{"type":"VerdictHeader","props":{"title":"Understand the note’s tone","path":"/result/label"},"children":[]}}\n{"op":"add","path":"/elements/confidence-explanation","value":{"type":"Split","props":{"ratio":"1:2","gap":"lg"},"children":["confidence-stack","explanation-section"]}}\n{"op":"add","path":"/elements/confidence-stack","value":{"type":"Stack","props":{"direction":"vertical"},"children":["confidence-meter"]}}\n{"op":"add","path":"/elements/confidence-meter","value":{"type":"Meter","props":{"path":"/result/confidence","label":"Model confidence"},"children":[]}}\n{"op":"add","path":"/elements/explanation-section","value":{"type":"Section","props":{"title":"Why this verdict"},"children":["rationale"]}}\n{"op":"add","path":"/elements/rationale","value":{"type":"MthdsResult","props":{"path":"/result/rationale","hideLabel":true},"children":[]}}',
+      '{"op":"add","path":"/root","value":"page"}\n{"op":"add","path":"/elements/page","value":{"type":"Stack","props":{"direction":"vertical","gap":"lg"},"children":["header-region","result-body"]}}\n{"op":"add","path":"/elements/header-region","value":{"type":"Stack","props":{"direction":"vertical"},"children":["verdict-header"]}}\n{"op":"add","path":"/elements/verdict-header","value":{"type":"VerdictHeader","props":{"title":"Read the sentiment","path":"/result/label"},"children":[]}}\n{"op":"add","path":"/elements/result-body","value":{"type":"Split","props":{"ratio":"1:2","gap":"lg"},"children":["confidence-stack","explanation-stack"]}}\n{"op":"add","path":"/elements/confidence-stack","value":{"type":"Stack","props":{"direction":"vertical","gap":"md"},"children":["confidence-meter"]}}\n{"op":"add","path":"/elements/confidence-meter","value":{"type":"Meter","props":{"path":"/result/confidence","label":"Model confidence"},"children":[]}}\n{"op":"add","path":"/elements/explanation-stack","value":{"type":"Stack","props":{"direction":"vertical","gap":"md"},"children":["explanation-heading","rationale"]}}\n{"op":"add","path":"/elements/explanation-heading","value":{"type":"Heading","props":{"text":"Why this verdict","level":"h2"},"children":[]}}\n{"op":"add","path":"/elements/rationale","value":{"type":"MthdsResult","props":{"path":"/result/rationale","hideLabel":true},"children":[]}}',
     spec: {
       root: 'page',
       elements: {
@@ -1025,9 +1030,9 @@ export const SPECS: SpecFixture[] = [
             direction: 'vertical',
             gap: 'lg',
           },
-          children: ['verdict-region', 'confidence-explanation'],
+          children: ['header-region', 'result-body'],
         },
-        'verdict-region': {
+        'header-region': {
           type: 'Stack',
           props: {
             direction: 'vertical',
@@ -1037,23 +1042,24 @@ export const SPECS: SpecFixture[] = [
         'verdict-header': {
           type: 'VerdictHeader',
           props: {
-            title: 'Understand the note’s tone',
+            title: 'Read the sentiment',
             path: '/result/label',
           },
           children: [],
         },
-        'confidence-explanation': {
+        'result-body': {
           type: 'Split',
           props: {
             ratio: '1:2',
             gap: 'lg',
           },
-          children: ['confidence-stack', 'explanation-section'],
+          children: ['confidence-stack', 'explanation-stack'],
         },
         'confidence-stack': {
           type: 'Stack',
           props: {
             direction: 'vertical',
+            gap: 'md',
           },
           children: ['confidence-meter'],
         },
@@ -1065,12 +1071,21 @@ export const SPECS: SpecFixture[] = [
           },
           children: [],
         },
-        'explanation-section': {
-          type: 'Section',
+        'explanation-stack': {
+          type: 'Stack',
           props: {
-            title: 'Why this verdict',
+            direction: 'vertical',
+            gap: 'md',
           },
-          children: ['rationale'],
+          children: ['explanation-heading', 'rationale'],
+        },
+        'explanation-heading': {
+          type: 'Heading',
+          props: {
+            text: 'Why this verdict',
+            level: 'h2',
+          },
+          children: [],
         },
         rationale: {
           type: 'MthdsResult',
@@ -1084,36 +1099,44 @@ export const SPECS: SpecFixture[] = [
     },
     plan: {
       purpose:
-        'Help someone reviewing an invoice note understand its overall tone, how sure the model is, and why it reached that verdict.',
-      title: 'Understand the note’s tone',
+        "Help someone who has just analysed a piece of writing understand its overall sentiment, the model's confidence, and the reason for the verdict.",
+      title: 'Read the sentiment',
       composition:
-        'Open with a full-width VerdictHeader, making the verdict the first and largest result value and leaving the host’s result actions in the header. Below it, use a Split at 1:2: a compact confidence meter on the left and the explanation on the right, stacked in that order on narrow screens. Keep everything visible and unboxed; use only the shell’s styling, with no request recap or additional run control.',
+        "Open with a full-width VerdictHeader that carries the page's only h1 and the large verdict in its declared tone, with the host's result actions at the right. Below it, use a Split with ratio 1:2 and exactly two children: the confidence Stack on the left and the explanation Stack on the right. Keep confidence compact and give the explanation the larger reading area; on narrow screens, stack confidence before the explanation. Nothing is folded away, no request is repeated, and the shell supplies all styling.",
       regions: [
         {
           title: null,
           purpose:
-            'Give the reader the answer immediately, in the verdict option’s own words and tone.',
+            "Give the answer immediately, before any other result value, and provide the host's placement for result actions.",
           container: 'Stack',
           elements: [
-            'VerdictHeader — title: “Understand the note’s tone”; path: /result/label; choices: "positive" | "neutral" | "negative", rendered with the method’s option labels and tones; host result actions remain in this header.',
+            'VerdictHeader: title "Read the sentiment"; path /result/label; read with $state and display the method\'s option words and tones: positive → Positive (positive), neutral → Neutral (neutral), negative → Negative (negative). Omit eyebrow and summary.',
           ],
         },
         {
           title: null,
           purpose:
-            'Place the model’s certainty beside its explanation, with certainty read first and the reasoning given more space.',
-          container: 'Split',
+            'Show how sure the model is, against its declared bounds, as the narrow first child of the body Split.',
+          container: 'Stack',
           elements: [
-            'Split — ratio 1:2; exactly two children: a Stack holding the Meter, then a Section holding the MthdsResult.',
-            'Meter — path: /result/confidence; label: “Model confidence”; show the value against the method’s bounds, min 0 and max 1, without converting it to a percentage.',
-            'Section — title: “Why this verdict”; contains MthdsResult.',
-            'MthdsResult — path: /result/rationale; hideLabel: true; render the delegated markdown explanation.',
+            'Meter: path /result/confidence; label "Model confidence"; read with $state; use the method\'s minimum 0 and maximum 1, without converting to a percentage or adding a unit.',
+          ],
+        },
+        {
+          title: 'Why this verdict',
+          purpose: 'Give the rationale room to read in the wider second child of the body Split.',
+          container: 'Stack',
+          elements: [
+            'Heading: h2, "Why this verdict".',
+            'MthdsResult: path /result/rationale; read with $state; hideLabel true; render the delegated markdown prose.',
           ],
         },
       ],
       call_to_action: null,
       defaults: null,
-      delegated: ['/result/rationale — delegated to MthdsResult as required for markdown prose.'],
+      delegated: [
+        '/result/rationale — delegated to MthdsResult because the brief marks its markdown prose as delegated.',
+      ],
     },
   },
 ];

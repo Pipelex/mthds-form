@@ -2,7 +2,7 @@
 
 # Result page: meaning.sentiment
 
-How positive a note about an invoice is: the verdict, how sure the model is of it, and why.
+How positive a piece of writing is: the verdict, how sure the model is of it, and why.
 
 ## State
 
@@ -52,7 +52,7 @@ The `brief` input the designer method receives, verbatim, as `inputBrief` or `re
   "side": "result",
   "frame": "page",
   "pipe_ref": "meaning.sentiment",
-  "description": "How positive a note about an invoice is: the verdict, how sure the model is of it, and why.",
+  "description": "How positive a piece of writing is: the verdict, how sure the model is of it, and why.",
   "paths": [
     {
       "depth": 0,

@@ -309,12 +309,16 @@ describe('a structure where a value is shown', () => {
  */
 describe('a yes or no where a value is shown', () => {
   it.each([
-    ['Fact', { label: 'Paid', value: { $state: '/ui/paid' }, detail: null }],
-    ['Detail', { label: 'Paid', value: { $state: '/ui/paid' } }],
-    ['SummaryRow', { label: 'Paid', value: { $state: '/ui/paid' } }],
-    ['SummaryRow', { label: 'Invoice', value: 'INV-1', detail: { $state: '/ui/paid' } }],
-    ['Metric', { label: 'Paid', value: { $state: '/ui/paid' } }],
-  ])('is the word in a %s', (type, props) => {
+    ['Fact', 'Fact', { label: 'Paid', value: { $state: '/ui/paid' }, detail: null }],
+    ['Detail', 'Detail', { label: 'Paid', value: { $state: '/ui/paid' } }],
+    ['SummaryRow value', 'SummaryRow', { label: 'Paid', value: { $state: '/ui/paid' } }],
+    [
+      'SummaryRow detail',
+      'SummaryRow',
+      { label: 'Invoice', value: 'INV-1', detail: { $state: '/ui/paid' } },
+    ],
+    ['Metric', 'Metric', { label: 'Paid', value: { $state: '/ui/paid' } }],
+  ])('is the word in a %s', (_name, type, props) => {
     const spec: Spec = { root: 'only', elements: { only: { type, props, children: [] } } };
     const shown = (paid: boolean) => {
       const { container, unmount } = render(
