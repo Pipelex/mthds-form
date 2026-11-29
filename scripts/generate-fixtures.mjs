@@ -2010,17 +2010,6 @@ async function captureSpec(args) {
 }
 
 /**
- * The RE-EMIT command: every committed specs module written again from its own
- * fixtures, through the current emitter.
- *
- * A specs module is a projection of its fixture list, and the parts around
- * that list - the header, the derived `brief` path, the ordering - move when
- * this script does. Without this, refreshing them would mean re-running the
- * designer method, which costs inference to reproduce text no model wrote. It
- * touches no fixture's spec, jsonl or provenance: what it recomputes is what
- * was derived in the first place.
- */
-/**
  * The PRUNE command: drop every stored layout stamped with a prompt hash other
  * than the pin, once a full sweep has designed the corpus again under it. A
  * sweep replaces a capture with the same provenance and carries every other
@@ -2049,6 +2038,17 @@ async function pruneStale() {
   }
 }
 
+/**
+ * The RE-EMIT command: every committed specs module written again from its own
+ * fixtures, through the current emitter.
+ *
+ * A specs module is a projection of its fixture list, and the parts around
+ * that list - the header, the derived `brief` path, the ordering - move when
+ * this script does. Without this, refreshing them would mean re-running the
+ * designer method, which costs inference to reproduce text no model wrote. It
+ * touches no fixture's spec, jsonl or provenance: what it recomputes is what
+ * was derived in the first place.
+ */
 async function reemitModules() {
   const committed = (suffix) =>
     existsSync(OUT_DIR)
