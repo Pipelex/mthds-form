@@ -98,7 +98,7 @@ describe('the server entry, ./generative/headless', () => {
     expect(produced.code).toBe(0);
     const answer = JSON.parse(produced.stdout.trim().split('\n').pop() ?? '{}');
     expect(answer.components).toContain('Composer');
-    expect(answer.components).not.toContain('AppBar');
+    expect(answer.components).not.toContain('Cta');
     expect(answer.briefFrame).toBe('composer');
     expect(answer.paths).toContain('/inputs/topic');
     expect(answer.seed).toBe(server.seedLine('7'));

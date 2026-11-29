@@ -5,69 +5,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { FileRunField, ObjectRunField } from '../../core';
 import { DOCUMENT_FORMATS, IMAGE_FORMATS } from '../../core/file-formats';
 import { DEFAULT_FIELD_STRINGS, FieldPresentationProvider } from '../../react';
-import type { BrandManifest } from '../brand-manifest';
 import { GenerativePage } from '../page';
 import { pick, pickKey } from '../ui/shadcn';
 
 /**
  * The generative page's controls, as DOM facts: what a label points at, what
- * a brand component finds in scope. These render, so they run in jsdom - the
+ * a control writes. These render, so they run in jsdom - the
  * `generative-dom` project - where the gates beside them run in node.
  */
-
-const BRAND: BrandManifest = {
-  name: 'Acme',
-  website: 'https://example.com',
-  logo: { onLight: 'https://example.com/dark.svg', onDark: 'https://example.com/light.svg' },
-  webfont: null,
-};
-
-/** The one element every captured layout opens with. */
-const APP_BAR: Spec = {
-  root: 'bar',
-  elements: { bar: { type: 'AppBar', props: { app: 'Trip planner' }, children: [] } },
-};
-
-/**
- * Every captured layout opens with an `AppBar`, and the entry's own registry
- * renders it off the brand in scope - a requirement that was stated nowhere a
- * host read. What a host without one saw was not even a thrown render:
- * json-render wraps each element in a boundary that catches the throw, logs
- * it and renders nothing, so the bar was simply missing from the page. The
- * page takes the brand itself now, and the message the boundary logs names
- * the cure.
- */
-describe('the brand the product chrome reads', () => {
-  it('is in scope for the app bar when the page is given one', () => {
-    render(<GenerativePage spec={APP_BAR} store={createStateStore({})} scope={{}} brand={BRAND} />);
-    expect(screen.getByRole('banner')).toBeInTheDocument();
-    expect(screen.getAllByAltText('Acme').length).toBeGreaterThan(0);
-    expect(screen.getByText('Trip planner')).toBeInTheDocument();
-  });
-
-  it('draws its logos with no referrer, like every image the package paints', () => {
-    // The rule is stated in docs/result-view.md as covering these too: nothing
-    // this package paints tells a third party which page it was painted on.
-    render(<GenerativePage spec={APP_BAR} store={createStateStore({})} scope={{}} brand={BRAND} />);
-    const logos = screen.getAllByAltText('Acme');
-    expect(logos.length).toBeGreaterThan(0);
-    for (const logo of logos) expect(logo.getAttribute('referrerpolicy')).toBe('no-referrer');
-  });
-
-  it('is named as the cure, in the error the boundary reports, when the page is given none', () => {
-    const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
-    try {
-      render(<GenerativePage spec={APP_BAR} store={createStateStore({})} scope={{}} />);
-      expect(screen.queryByRole('banner')).not.toBeInTheDocument();
-      const errors = reported.mock.calls.flat().filter((arg) => arg instanceof Error);
-      expect(errors.some((error) => /Pass `brand` to GenerativePage/.test(error.message))).toBe(
-        true,
-      );
-    } finally {
-      reported.mockRestore();
-    }
-  });
-});
 
 /**
  * The one handler the page registers, and what it reads when it fires.
@@ -98,7 +43,7 @@ describe('the run handler', () => {
     const before = createStateStore({ inputs: { city: 'Lyon' } });
     const after = createStateStore({ inputs: { city: 'Nantes' } });
     const { rerender } = render(
-      <GenerativePage spec={CTA} store={before} scope={{}} onRun={first} brand={BRAND} />,
+      <GenerativePage spec={CTA} store={before} scope={{}} onRun={first} />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Plan my trip' }));
     expect(first).toHaveBeenCalledWith({ inputs: { city: 'Lyon' } });
@@ -107,7 +52,7 @@ describe('the run handler', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    rerender(<GenerativePage spec={CTA} store={after} scope={{}} onRun={second} brand={BRAND} />);
+    rerender(<GenerativePage spec={CTA} store={after} scope={{}} onRun={second} />);
     fireEvent.click(screen.getByRole('button', { name: 'Plan my trip' }));
     expect(second).toHaveBeenCalledWith({ inputs: { city: 'Nantes' } });
     expect(first).toHaveBeenCalledTimes(1);
@@ -146,7 +91,7 @@ describe('the options a catalog choice offers', () => {
     const store = createStateStore({ inputs: { talk: 'formal' } });
     render(
       <FieldPresentationProvider presentation="app">
-        <GenerativePage spec={choice(type)} store={store} scope={{}} brand={BRAND} />
+        <GenerativePage spec={choice(type)} store={store} scope={{}} />
       </FieldPresentationProvider>,
     );
     for (const word of WORDED) expect(screen.getByText(word)).toBeInTheDocument();
@@ -161,7 +106,6 @@ describe('the options a catalog choice offers', () => {
         spec={choice(type)}
         store={createStateStore({ inputs: {} })}
         scope={{}}
-        brand={BRAND}
         presentation="studio"
       />,
     );
@@ -175,7 +119,6 @@ describe('the options a catalog choice offers', () => {
           spec={choice('Select')}
           store={createStateStore({ inputs: { talk: 'executives' } })}
           scope={{}}
-          brand={BRAND}
         />
       </FieldPresentationProvider>,
     );
@@ -188,7 +131,6 @@ describe('the options a catalog choice offers', () => {
         spec={choice('Select')}
         store={createStateStore({ inputs: { talk: 'executives' } })}
         scope={{}}
-        brand={BRAND}
         presentation="studio"
       />,
     );
@@ -232,7 +174,6 @@ describe('the ids the catalog controls mint', () => {
         spec={REPEATED}
         store={createStateStore({ inputs: { lines: [{}, {}] } })}
         scope={{}}
-        brand={BRAND}
       />,
     );
     const ids = [...container.querySelectorAll('[id]')].map((element) => element.id);
@@ -318,7 +259,6 @@ describe('the files a result hatch shows', () => {
           },
         })}
         scope={{ result: RESULT }}
-        brand={BRAND}
       />,
     );
     for (const name of ['report-figures-0-image.png', 'report-figures-1-image.png']) {
@@ -393,7 +333,6 @@ describe('a part of the result a hatch delegates, in an app', () => {
           },
         })}
         scope={{ result: RESULT }}
-        brand={BRAND}
       />,
     );
     expect(container.textContent).toContain(DEFAULT_FIELD_STRINGS.itemsCount(2));

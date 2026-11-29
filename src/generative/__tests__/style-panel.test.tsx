@@ -2,7 +2,6 @@ import type { Spec } from '@json-render/core';
 import { createStateStore } from '@json-render/core';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { BrandManifest } from '../brand-manifest';
 import { GenerativePage } from '../page';
 
 /**
@@ -13,13 +12,6 @@ import { GenerativePage } from '../page';
  * the dark theme loses its edge. See docs/theming.md § "Style tokens".
  */
 describe("a produced page's style panels", () => {
-  const BRAND: BrandManifest = {
-    name: 'Acme',
-    website: 'https://example.com',
-    logo: { onLight: 'https://example.com/dark.svg', onDark: 'https://example.com/light.svg' },
-    webfont: null,
-  };
-
   const PANELS: Spec = {
     root: 'page',
     elements: {
@@ -31,7 +23,7 @@ describe("a produced page's style panels", () => {
 
   it('marks the rail and the card, and nothing else, as a style panel', () => {
     const { container } = render(
-      <GenerativePage spec={PANELS} store={createStateStore({})} scope={{}} brand={BRAND} />,
+      <GenerativePage spec={PANELS} store={createStateStore({})} scope={{}} />,
     );
     const panels = [...container.querySelectorAll('[data-style-panel]')];
     expect(panels).toHaveLength(2);

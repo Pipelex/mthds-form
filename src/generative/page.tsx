@@ -9,7 +9,6 @@ import {
   type ValidationContextValue,
 } from '@json-render/react';
 import { FieldPresentationProvider, type FieldPresentation } from '../react';
-import { BrandProvider } from './brand-context';
 import { CHECKED_FIELD_FUNCTIONS, CheckedFields, CheckedFieldsContext } from './checked-fields';
 import {
   ReportingContext,
@@ -18,7 +17,6 @@ import {
   type ElementErrorHandler,
   type ReportedRenderers,
 } from './element-errors';
-import type { BrandManifest } from './brand-manifest';
 import { PlacedInputsProvider } from './placed-inputs';
 import { generativeRegistry } from './product-registry';
 import { DescriptorProvider, type DescriptorScope } from './registry';
@@ -45,14 +43,6 @@ export interface GenerativePageProps {
   loading?: boolean;
   /** A registry over a catalog that extends this entry's, when a host has one. */
   registry?: PageRegistry;
-  /**
-   * The brand the product chrome renders: the app bar's logo pair and name,
-   * the web font. Required by this entry's own registry, whose `AppBar` reads
-   * it - without one the bar throws, json-render's element boundary drops it
-   * from the page, and the console names the cure. A host registry with no
-   * brand components may omit it.
-   */
-  brand?: BrandManifest;
   /**
    * How the kernel's own controls and results on the page read: `app` unless
    * a host says otherwise. A produced page is a product page, its own fields
@@ -90,7 +80,6 @@ export function GenerativePage({
   onRun,
   loading,
   registry = generativeRegistry,
-  brand,
   presentation = 'app',
   onElementError,
 }: GenerativePageProps) {
@@ -246,7 +235,7 @@ export function GenerativePage({
       </DescriptorProvider>
     </FieldPresentationProvider>
   );
-  return brand ? <BrandProvider manifest={brand}>{page}</BrandProvider> : page;
+  return page;
 }
 
 /**

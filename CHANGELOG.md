@@ -1,5 +1,23 @@
 # Changelog
 
+## [v0.45.0] - 2026-11-29
+
+### Added
+
+- **Blocks that draw a method's meaning on a designed page (MTHDS `9.2.0`)**: `Amount` writes a number in its unit, `Meter` draws one against its bounds, `ToneBadge` shows a choice in its option's words and tone, `VerdictHeader` heads a result with its verdict beside the title, `ExampleChips` fills a text or a number input from its examples, `ReferencePicker` places a reference with the value it was given last (`FrameHost.lastValue`), and `SettingsFold` folds the settings away. Each names its path literally and reads the fact from the descriptor, so a layout states none of it, and a tone is drawn in the status tokens, never a colour the layout picked.
+- **The designer's brief carries the method's meaning as facts**: each path's `role`, `part`, `intent`, `unit`, `aggregate` and its options' words and tones, and its exclusive bounds and pattern in its notes, which the method's template words in a new Meaning section; the prompt hash moves, and every stored layout is designed again.
+- **The checks enforce what the meaning implies**: `layoutFits` holds each meaning block to a path of the kind it reads, keeps a setting or a reference from coming before the subject, folds no subject and no setting the run waits for, shows a stated verdict first, counting a value a `$template` writes as read, lets a `VerdictHeader` head only the verdict the record states, and refuses a toned choice, and on a result page a number with a unit, written out as text by any component that would drop its words, its tone or its unit (a `Text`, a `Heading`, a `Badge`, a `Metric`, a `Fact`, a header's title), whether read through `$state`, `$item` or a `$template`.
+
+### Changed
+
+- **The brief names the host's page shell instead of an app style (Breaking)**: `inputBrief` and `resultBrief` take `shell`, the name of the shell the host draws the app in (`Workspace`, `Masthead`, ...), in place of `style`; the brief's `style` field is gone, and `SpecFixture` records `shell` in place of `style`. A host passing `style` passes its shell's name.
+- **`DataTable` names its list literally (Breaking)**: `path` replaces `rows`, a list of structures, and a cell reads as the method says: a number in its unit, a toned choice as a badge, and a column's declared total or average in the table's foot. A stored layout written with `rows` is refused by the catalog check, and is designed again.
+
+### Removed
+
+- **The page's chrome and the brand leave the generative layer (Breaking)**: the catalog's `AppBar` and `Footer`, `GenerativePage`'s `brand` prop, and the exports `BrandProvider`, `useBrand`, `BrandBar`, `BrandBarProps`, `brandManifestSchema` and `BrandManifest` are removed, since the host's shell draws the bar, the footer and the brand around the page. A host that drew `BrandBar` draws its own chrome, and a layout naming an `AppBar` or a `Footer` is refused and designed again.
+- **`AppStyleId`, `APP_STYLE_IDS` and `DesignerStyle` (Breaking)** are no longer exported from `./generative/headless`: the brief carries no style.
+
 ## [v0.44.1] - 2026-11-29
 
 ### Fixed

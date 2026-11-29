@@ -21,9 +21,10 @@ import { frameComponents } from './frame-definitions';
 import { shareAmount } from './share-amount';
 import { useFrameHost } from './frame-host';
 import { formatAmount, formatDay } from './format';
-import { INPUTS_ROOT, inputFieldAtPath, joinPath } from './paths';
+import { INPUTS_ROOT, inputFieldAtPath, joinPath, resultFieldAtPath } from './paths';
 import { type PlacedInput, usePlacedInputs } from './placed-inputs';
-import { useAbsolutePath, useDescriptorScope } from './registry';
+import { Unresolved, useAbsolutePath, useDescriptorScope } from './registry';
+import { VerdictLine } from '../react/result-parts';
 
 /**
  * The renderers of the two frames' vocabularies (`frame-definitions.ts`): the
@@ -280,7 +281,6 @@ interface ResultHeaderProps {
 }
 
 function ResultHeader({ props }: BaseComponentProps<ResultHeaderProps>) {
-  const host = useFrameHost();
   return (
     <div className="flex items-start justify-between gap-6 @max-lg:flex-col">
       <div className="min-w-0">
@@ -299,26 +299,84 @@ function ResultHeader({ props }: BaseComponentProps<ResultHeaderProps>) {
           <p className="mt-2 text-[15px] text-muted-foreground">{props.subtitle}</p>
         ) : null}
       </div>
-      {host.actions && host.actions.length > 0 && host.onAction ? (
-        <div className="flex shrink-0 gap-2">
-          {host.actions.map((label, i) => (
-            <button
-              key={`${i}-${label}`}
-              type="button"
-              onClick={() => host.onAction?.(label)}
-              className={cn(
-                'inline-flex min-h-11 items-center rounded-[var(--radius,0.5rem)] px-4 text-sm font-semibold @lg:min-h-9',
-                focusOutlineClass,
-                i === 0
-                  ? 'bg-primary text-primary-foreground'
-                  : 'border border-border bg-background text-foreground',
-              )}
-            >
-              {label}
-            </button>
-          ))}
+      <HostActions />
+    </div>
+  );
+}
+
+/** The host's actions on the result, primary first, at the header's right. */
+function HostActions() {
+  const host = useFrameHost();
+  if (!host.actions || host.actions.length === 0 || !host.onAction) return null;
+  return (
+    <div className="flex shrink-0 gap-2">
+      {host.actions.map((label, i) => (
+        <button
+          key={`${i}-${label}`}
+          type="button"
+          onClick={() => host.onAction?.(label)}
+          className={cn(
+            'inline-flex min-h-11 items-center rounded-[var(--radius,0.5rem)] px-4 text-sm font-semibold @lg:min-h-9',
+            focusOutlineClass,
+            i === 0
+              ? 'bg-primary text-primary-foreground'
+              : 'border border-border bg-background text-foreground',
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ─── Result: VerdictHeader ───────────────────────────────────────────────────
+
+interface VerdictHeaderProps {
+  path: string;
+  eyebrow?: string | null;
+  title: string;
+  subtitle?: string | null;
+}
+
+/**
+ * The result's heading when its record states a verdict (`part = "verdict"`):
+ * the title as the h1 and, beside it, the verdict drawn as the plain page
+ * draws it first (`VerdictLine`): a choice in its option's words and tone, a
+ * yes or no as the word, a number in its unit. The verdict's path is literal,
+ * so the descriptor, never the layout, says what it reads as.
+ */
+function VerdictHeader({ props }: BaseComponentProps<VerdictHeaderProps>) {
+  const scope = useDescriptorScope();
+  const path = useAbsolutePath(props.path) ?? '';
+  const field = scope.result && path ? resultFieldAtPath(scope.result, path) : undefined;
+  const value = useStateValue<unknown>(path);
+  return (
+    <div className="flex items-start justify-between gap-6 @max-lg:flex-col">
+      <div className="min-w-0">
+        {props.eyebrow ? (
+          <p className={cn('mb-1.5 text-[13px] font-semibold', linkTextClass)}>{props.eyebrow}</p>
+        ) : null}
+        <h1
+          className={cn(
+            'text-[28px] leading-[1.12] text-balance text-foreground @lg:text-[32px]',
+            headingClass(700, true),
+          )}
+        >
+          {props.title}
+        </h1>
+        <div className="mt-3" data-verdict-header="">
+          {field ? (
+            <VerdictLine field={field} value={value} prominent />
+          ) : (
+            <Unresolved path={props.path} side="result" />
+          )}
         </div>
-      ) : null}
+        {props.subtitle ? (
+          <p className="mt-2 text-[15px] text-muted-foreground">{props.subtitle}</p>
+        ) : null}
+      </div>
+      <HostActions />
     </div>
   );
 }
@@ -617,6 +675,7 @@ export const frameRenderers = withDeclaredProps(
     Composer: (ctx: BaseComponentProps<ComposerProps>) => <Composer {...ctx} />,
     FieldGroup: (ctx: BaseComponentProps<{ title?: string | null }>) => <FieldGroup {...ctx} />,
     ResultHeader: (ctx: BaseComponentProps<ResultHeaderProps>) => <ResultHeader {...ctx} />,
+    VerdictHeader: (ctx: BaseComponentProps<VerdictHeaderProps>) => <VerdictHeader {...ctx} />,
     ProportionBar: (ctx: BaseComponentProps<ProportionBarProps>) => <ProportionBar {...ctx} />,
     Swatches: (ctx: BaseComponentProps<{ colors: string[] }>) => <Swatches {...ctx} />,
     Picture: (
@@ -632,5 +691,5 @@ export const frameRenderers = withDeclaredProps(
   // ceiling are read as written too: a decimal a payload carries as text is
   // a number the bar can draw, where its nearest value, nothing, would put
   // the parts' sum in its place.
-  { Picture: ['path'], ProportionBar: ['total', 'of'] },
+  { Picture: ['path'], VerdictHeader: ['path'], ProportionBar: ['total', 'of'] },
 );
