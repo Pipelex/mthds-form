@@ -91,12 +91,15 @@ export const RecordAnatomy: Story = {
     value: PAYLOADS['meaning.itinerary'],
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
     await expect(canvasElement.querySelectorAll('[data-record-title]').length).toBeGreaterThan(0);
-    await expect(canvasElement.querySelectorAll('[data-metric-tiles]').length).toBeGreaterThan(0);
-    await expect(
-      canvas.getAllByText(euros(itinerary.estimated_total)).length,
-    ).toBeGreaterThanOrEqual(BOTH_THEMES);
+    // The total is looked for inside the tiles: the costs add up to it, so the
+    // summed footer under them shows the same amount and would satisfy a query
+    // over the whole canvas whatever the tile showed.
+    const tiles = [...canvasElement.querySelectorAll<HTMLElement>('[data-metric-tiles]')];
+    await expect(tiles).toHaveLength(BOTH_THEMES);
+    for (const tile of tiles) {
+      await expect(within(tile).getByText(euros(itinerary.estimated_total))).toBeTruthy();
+    }
     await expect(canvasElement.querySelectorAll('[data-aggregate="sum"]')).toHaveLength(
       BOTH_THEMES,
     );

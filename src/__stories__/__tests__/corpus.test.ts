@@ -1,18 +1,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { OUTPUT_FORM as INVOICE_OUTPUT_FORM } from '../_generated/extract_invoice';
-import { PAYLOADS as INVOICE_PAYLOADS } from '../_generated/extract_invoice.payloads';
-import { OUTPUT_FORM as LIST_OUTPUT_FORM } from '../_generated/lists';
-import { PAYLOADS as LIST_PAYLOADS } from '../_generated/lists.payloads';
 import { CONTRACTS, OUTPUT_FORM } from '../_generated/results';
-import { PAYLOADS } from '../_generated/results.payloads';
-import { OUTPUT_FORM as SEARCH_OUTPUT_FORM } from '../_generated/search';
-import { PAYLOADS as SEARCH_PAYLOADS } from '../_generated/search.payloads';
-import { OUTPUT_FORM as SLIDES_OUTPUT_FORM } from '../_generated/slide_directions';
-import { PAYLOADS as SLIDES_PAYLOADS } from '../_generated/slide_directions.payloads';
-import { OUTPUT_FORM as TRIP_OUTPUT_FORM } from '../_generated/plan_trip';
-import { PAYLOADS as TRIP_PAYLOADS } from '../_generated/plan_trip.payloads';
 import { HEROES, pipeRefOf } from '../heroes';
 
 /**
@@ -261,24 +251,28 @@ describe('the run payloads', () => {
     }
   });
 
-  it('keys every payload by a pipe the descriptors also describe', () => {
-    // Statically imported rather than swept off disk: a dynamic read would have
-    // to bypass the type system to load a module by path, and the whole reason
-    // these fixtures are ANNOTATED rather than cast is that drift should be a
-    // compile error. A case that grows payloads is added to this pair.
-    const cases: [Record<string, unknown>, Record<string, unknown>][] = [
-      [OUTPUT_FORM, PAYLOADS],
-      [LIST_OUTPUT_FORM, LIST_PAYLOADS],
-      [SEARCH_OUTPUT_FORM, SEARCH_PAYLOADS],
-      [INVOICE_OUTPUT_FORM, INVOICE_PAYLOADS],
-      [TRIP_OUTPUT_FORM, TRIP_PAYLOADS],
-      [SLIDES_OUTPUT_FORM, SLIDES_PAYLOADS],
-    ];
-    for (const [outputForm, payloads] of cases) {
-      for (const pipeRef of Object.keys(payloads)) {
-        expect(Object.keys(outputForm), `payload for ${pipeRef} has no descriptor`).toContain(
-          pipeRef,
-        );
+  it('keys every payload by a pipe the descriptors also describe', async () => {
+    // Swept off disk, like the two tests beside it, rather than listed by hand:
+    // a hand-kept list is the guard a case that grows payloads forgets to join,
+    // which is how several payload modules once sat outside it. The keys of a
+    // `Record<string, unknown>` are not checked by the compiler either way, so
+    // a static import bought no type safety here; the shape is checked instead.
+    for (const name of payloadCases()) {
+      const descriptors: unknown = await import(
+        pathToFileURL(path.join(GENERATED_DIR, `${name}.ts`)).href
+      );
+      const payloads: unknown = await import(
+        pathToFileURL(path.join(GENERATED_DIR, `${name}.payloads.ts`)).href
+      );
+      const outputForm = (descriptors as { OUTPUT_FORM?: unknown }).OUTPUT_FORM;
+      const runs = (payloads as { PAYLOADS?: unknown }).PAYLOADS;
+      expect(outputForm, `${name}.ts exports no OUTPUT_FORM`).toBeTypeOf('object');
+      expect(runs, `${name}.payloads.ts exports no PAYLOADS`).toBeTypeOf('object');
+      for (const pipeRef of Object.keys(runs as object)) {
+        expect(
+          Object.keys(outputForm as object),
+          `${name}: payload for ${pipeRef} has no descriptor`,
+        ).toContain(pipeRef);
       }
     }
   });
