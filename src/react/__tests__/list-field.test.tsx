@@ -428,7 +428,9 @@ describe('Paste JSON in an app', () => {
   it('refuses a value nested at the wrong shape instead of writing it', async () => {
     inApp(listOf(tagged, { name: 'entries' }), []);
     await typeJson('[{"title": "a", "tags": 1}]');
-    expect(screen.getByText("Valid JSON · [0].tags is not of its input's shape")).toBeInTheDocument();
+    expect(
+      screen.getByText("Valid JSON · [0].tags is not of its input's shape"),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Use this JSON' })).toBeDisabled();
   });
 
