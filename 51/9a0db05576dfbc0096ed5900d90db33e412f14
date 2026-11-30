@@ -1,0 +1,45 @@
+CHANGELOG.md
+  s_956c4adbd2c714::t_1cb4b3c6e48b04 11,13,19
+docs/upload-seam.md
+  s_956c4adbd2c714::t_3cc4d59c8bcef1 216,222
+src/react/__tests__/list-field.test.tsx
+  s_956c4adbd2c714::t_96f5320ea5631a 403-459
+src/react/field-renderer.tsx
+  s_956c4adbd2c714::t_cb369738106662 198-199
+src/react/field-strings.tsx
+  s_956c4adbd2c714::t_f144b9ca3bf7de 428-429
+src/react/file-field.tsx
+  s_956c4adbd2c714::t_84c559819b6ea7 7,709-711,738,753,1238-1299,1386-1388,1784-1791
+src/react/file-picker.tsx
+  s_956c4adbd2c714::t_2d9b3c3fd9a821 250-256,263,265-268
+src/react/list-field.tsx
+  s_956c4adbd2c714::t_d15ce403091193 90-92,97-98,107-108,396,476,529,548,566-567,600-607,609,625,634-642,644,715-720,862
+src/react/list-file-drop.tsx
+  s_956c4adbd2c714::t_131f1f6b146ed4 3-11,73-78,148,198-205
+src/react/locales/en.ts
+  s_956c4adbd2c714::t_c334308a0be679 225
+src/react/locales/fr.ts
+  s_956c4adbd2c714::t_d48013676bbb95 278
+src/react/method-form.tsx
+  s_956c4adbd2c714::t_f450c2ad055880 126-127
+src/react/object-field.tsx
+  s_956c4adbd2c714::t_a4bfed4e66bcb1 278-282,396,404
+src/react/paste-json.tsx
+  s_956c4adbd2c714::t_6cb871172eac61 197-210,213-217,219-220,224-260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "519a0db05576dfbc0096ed5900d90db33e412f14",
+  "prompts": {},
+  "sessions": {
+    "s_956c4adbd2c714": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1eb91be-dac9-416b-93e9-391a3d67fc1d",
+        "model": "unknown"
+      },
+      "human_author": "Thomas Hebrard <thomas@pipelex.com>"
+    }
+  }
+}
