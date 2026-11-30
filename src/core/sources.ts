@@ -6,96 +6,32 @@
  * The kernel states the shapes and applies the answers; the host answers. It
  * knows nothing of any platform's routes, records or permissions: a host maps
  * its own list onto these shapes, and a host that gives neither seam gets the
- * form it had before. The controls that use them are `./react`'s
- * (`FilePicker`, `FillWithExample`), and docs/sources.md is the contract.
+ * form it had before. The file source is a picker the host draws itself
+ * (`./react`'s `FilePickerSource`), which hands back `SourceFile`s; the example
+ * source is a list the kernel draws (`FillWithExample`). docs/sources.md is the
+ * contract.
  *
  * Shapes and pure functions only, so a host's server can import the types it
  * answers with, and the rules that write an answer into a value are tested in
- * node. No React, no fetch. What a row SAYS is data here (`SourceFile`'s
- * `typeLabel` and `origin` are the host's words); how a row DRAWS is a
- * rendering, so the glyph a host draws on a file's row and the line it draws
- * under an example's name are `./react`'s (`FilePickerSource.renderGlyph`,
- * `ExamplePickerSource.renderDetail`), never a field of these shapes.
+ * node. No React, no fetch. How anything DRAWS is a rendering, so the host's
+ * file picker and the line it draws under an example's name are `./react`'s
+ * (`FilePickerSource.renderPicker`, `ExamplePickerSource.renderDetail`), never
+ * a field of these shapes.
  */
 
-/** Whose files a file source lists: the person's own, or the whole team's. */
-export type FileSourceScope = 'mine' | 'everyone';
-
-/** One page of a file source's list, as the picker asks for it. */
-export interface FileSourceQuery {
-  /** What the person searched for, trimmed; empty when they searched for nothing. */
-  search: string;
-  /** Whose files to list. */
-  scope: FileSourceScope;
-  /**
-   * The MIME types the field accepts, after any narrowing a host applied
-   * (`narrowFileFormats`), in the field's own order. The list must hold only
-   * files of these types: the picker writes what is chosen straight into the
-   * field, and a field that refuses a dropped file of another type must not
-   * be handed one this way.
-   */
-  mediaTypes: readonly string[];
-  /** Where to continue: absent for the first page, else the previous page's `nextCursor`. */
-  cursor?: string;
-  /** Aborted when the answer is no longer wanted: a newer search, a closed picker. */
-  signal: AbortSignal;
-}
-
-/** One row of a file source's list: a file the host already stores. */
+/** A file the host already stores, as its picker hands it back to be written into a field. */
 export interface SourceFile {
-  /** The row's identity in the host's list, which a choice is kept by. */
+  /** The file's identity in the host's store. */
   id: string;
   /**
    * The stored file's address, written into the field as its `url`, exactly as
-   * an upload's result is. Several rows may share one address.
+   * an upload's result is. Several files may share one address.
    */
   url: string;
-  /** The file's name, shown on the row and written into the field as its `filename`. */
+  /** The file's name, written into the field as its `filename`. */
   name: string;
-  /**
-   * The file's MIME type, which picks the field's format the row's file is:
-   * the row names that format's label ("PNG") unless `typeLabel` words the
-   * type, and draws an image's glyph or a document's from it unless the
-   * host draws its own.
-   */
+  /** The file's MIME type, when the host knows it. */
   mediaType?: string;
-  /**
-   * The file's type in the host's own words ("Picture", "PDF document"), said
-   * on the row's second line in place of the format's label, so a row reads
-   * as the host's own list of files does. An empty string counts as none.
-   */
-  typeLabel?: string;
-  /** The file's size in bytes. */
-  size?: number;
-  /** How the file came to be. A `test` file is marked "Test file" at the head of its row's second line. */
-  kind?: 'uploaded' | 'generated' | 'test';
-  /** When the file was stored, as an ISO 8601 timestamp; the row says it as a date. */
-  createdAt?: string;
-  /**
-   * Where the file came from, in the host's own words ("Uploaded by Ana",
-   * "Made by Invoice extraction"), shown on the row's second line as it is.
-   */
-  origin?: string;
-}
-
-/** One page of a file source's answer. */
-export interface FileSourcePage {
-  /** The page's files, newest first. A page may be empty and still carry a cursor. */
-  files: readonly SourceFile[];
-  /** Where the next page starts, or nothing when this page is the last. */
-  nextCursor?: string | null;
-}
-
-/**
- * Where a file field can take a file the host already stores. When a form has
- * one, every file field offers "Choose from your team's files", and a list of
- * files offers it for several at once.
- */
-export interface FileSource {
-  /** Lists one page of files for a query. Rejecting shows the failure with Try again. */
-  list: (query: FileSourceQuery) => Promise<FileSourcePage>;
-  /** Which of Mine and Everyone the picker opens on. */
-  initialScope: FileSourceScope;
 }
 
 /** One example of a method: a name and the inputs a run of it sends. */

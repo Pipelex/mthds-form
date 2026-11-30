@@ -324,7 +324,7 @@ export interface FieldStrings {
   photoChip: (name: string) => string;
 
   // The file source (docs/sources.md): the row under a file field's controls
-  // and the sheet it opens.
+  // that opens the host's picker.
   /** The row under a file field's own controls that opens the team's files. */
   chooseFromSource: string;
   /**
@@ -333,45 +333,8 @@ export interface FieldStrings {
    * row's visible words, which a voice-control user says to press it.
    */
   chooseFromSourceAria: (label: string) => string;
-  /** The sheet's title. */
-  filePickerTitle: string;
-  /** The line under the title, given the field's formats as the hint names them (`PDF`, `JPG`). */
-  filePickerTakes: (formats: readonly string[]) => string;
-  /** The search's visually hidden label, and its placeholder. */
-  filePickerSearch: string;
-  filePickerSearchPlaceholder: string;
-  /** The Mine and Everyone switch: its accessible name and its two choices. */
-  filePickerScope: string;
-  filePickerMine: string;
-  filePickerEveryone: string;
-  /**
-   * The sheet's one primary button, given how many files are chosen and, when
-   * one is, its name: "Use INV-2291.pdf", "Use 3 files", and with none chosen,
-   * the words it shows while it is disabled.
-   */
-  filePickerUse: (count: number, name: string | undefined) => string;
-  /** Announced while the first page is read. */
-  filePickerLoading: string;
-  /** The first page could not be read. Try again follows it. */
-  filePickerFailed: string;
-  /** The search matched nothing, said once the list has ended. Clear search follows it. */
-  filePickerNoMatch: string;
-  filePickerClearSearch: string;
-  /** The whole team holds no file of the field's formats. */
-  filePickerNoneTeam: (formats: readonly string[]) => string;
-  /** The person holds no file of the field's formats. Show everyone's follows it. */
-  filePickerNoneMine: (formats: readonly string[]) => string;
-  filePickerShowEveryone: string;
-  /** Closes the picker on the field's own upload, from an empty list. */
-  filePickerUpload: string;
-  /** Announced once rows are shown: how many. */
-  filePickerShown: (count: number) => string;
-  /** What leads a test file's second line, in place of a chip. */
-  testFile: string;
-  /** A file's size on its row: `340 KB`. */
+  /** A file's size: `340 KB`. */
   fileSize: (bytes: number) => string;
-  /** When a file was stored, on its row: "Today, 10:42", "Yesterday", "17 Oct". */
-  fileDate: (date: Date) => string;
 
   // The example source (docs/sources.md): "Fill with an example" and its list.
   /** The control that opens the method's examples. */
@@ -446,6 +409,49 @@ export interface FieldStrings {
    * loaded, so the file holds their links instead. Takes how many.
    */
   storedTextsNotLoaded: (count: number) => string;
+  /** "Generated", with a sparkle, on an input a host's synthetic inputs filled. */
+  generatedMark: string;
+  /** The two sides of a structure's or a list's switch: "Form" and "Paste JSON". */
+  formMode: string;
+  pasteJsonMode: string;
+  /** The switch's accessible name: "How to fill Property". */
+  fillModeGroup: (label: string) => string;
+  /** The line under a raw JSON value: "Valid JSON", "Not valid JSON yet". */
+  validJson: string;
+  notValidJsonYet: string;
+  /** Paste JSON's line for a structure: "Valid JSON · 2 of 3 fields match". */
+  validJsonFields: (matched: number, total: number) => string;
+  /** Paste JSON's line for a list: "Valid JSON · 3 items". */
+  validJsonItems: (count: number) => string;
+  /** Paste JSON's line for a list when the JSON is valid but not a list. */
+  validJsonNotList: string;
+  /** Paste JSON's line when a value inside the JSON is not of its input's shape, named by its path. */
+  validJsonMisshapen: (path: string) => string;
+  useThisJson: string;
+  /** After a drop zone's formats, for an input that takes several files: "as many as you like". */
+  asManyAsYouLike: string;
+  /** A file input's buttons once it holds a file: "Replace" and "Remove". */
+  replaceFile: string;
+  removeFile: string;
+  /** A file row's remove cross, named after its file: "Remove nda.pdf". */
+  removeNamedFile: (name: string) => string;
+  /** Under the first four files of several: "+ 1 more · 5 files in all". */
+  moreFiles: (more: number, total: number) => string;
+  /** The last cell of a grid of pictures past seven: "+4 more". */
+  moreImages: (more: number) => string;
+  addMoreFiles: string;
+  addMoreImages: string;
+  /** A file's size over the upload limit, always with one decimal: "73.4 MB". */
+  fileSizeExact: (bytes: number) => string;
+  /** The upload limit, in whole units: "50 MB". */
+  uploadLimit: (bytes: number) => string;
+  /** After the refused file's name: " is 73.4 MB, over your plan's 50 MB limit." */
+  fileTooLarge: (size: string, limit: string) => string;
+  /** Several files refused at once: "3 files", then " are over your plan's 50 MB limit, the largest 120.0 MB." */
+  filesTooLargeCount: (count: number) => string;
+  filesTooLarge: (limit: string, largest: string) => string;
+  upgradePlan: string;
+  dismiss: string;
   // The method's meaning (MTHDS 9.2.0, docs/method-form.md and
   // docs/result-view.md): what a value's contract facts refuse, the length
   // counter, the examples, the role layout's folded group, and a result's

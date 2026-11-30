@@ -3,7 +3,6 @@
  * locale falls back to (see `fieldStringsFor` in `./index.ts`).
  */
 import type { FieldStrings } from '../field-strings';
-import { calendarDaysBefore, inCurrentYear } from './calendar';
 
 /** `512 bytes`, `36 KB`, `1.4 MB` — binary multiples, as a file manager counts them. */
 function formatBytes(bytes: number): string {
@@ -12,27 +11,10 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-// Lists and dates come from the platform's `Intl`, in British English, which
-// writes a date day first ("17 Oct") and a time on the 24-hour clock.
+// Lists and percentages come from the platform's `Intl`, in British English.
 const AND = new Intl.ListFormat('en-GB', { type: 'conjunction' });
-const OR = new Intl.ListFormat('en-GB', { type: 'disjunction' });
-const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
-const DAY_YEAR = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
 /** A verdict's measure as a whole percentage: `96%`. */
 const PERCENT = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 0 });
-
-/** "Today, 10:42", "Yesterday", "17 Oct", or "17 Oct 2025" for another year. */
-function formatFileDate(date: Date): string {
-  const days = calendarDaysBefore(date);
-  if (days === 0) return `Today, ${TIME.format(date)}`;
-  if (days === 1) return 'Yesterday';
-  return inCurrentYear(date) ? DAY.format(date) : DAY_YEAR.format(date);
-}
 
 /** `a.pdf, b.pdf and c.pdf`, or `a.pdf, b.pdf, c.pdf and 4 more` when some are not named. */
 function someNames(names: readonly string[], more: number): string {
@@ -178,30 +160,7 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   chooseFromSource: "Choose from your team's files",
   chooseFromSourceAria: (label) =>
     label ? `Choose from your team's files for ${label}` : "Choose from your team's files",
-  filePickerTitle: "Your team's files",
-  filePickerTakes: (formats) => `Showing ${AND.format(formats)} files, which this input takes`,
-  filePickerSearch: 'Search files',
-  filePickerSearchPlaceholder: 'Search by name',
-  filePickerScope: 'Whose files',
-  filePickerMine: 'Mine',
-  filePickerEveryone: 'Everyone',
-  filePickerUse: (count, name) => {
-    if (count === 0) return 'Choose a file';
-    if (count === 1 && name) return `Use ${name}`;
-    return count === 1 ? 'Use 1 file' : `Use ${count} files`;
-  },
-  filePickerLoading: 'Loading your files…',
-  filePickerFailed: "Couldn't load your files.",
-  filePickerNoMatch: 'No files match.',
-  filePickerClearSearch: 'Clear search',
-  filePickerNoneTeam: (formats) => `Your team has no ${OR.format(formats)} files yet.`,
-  filePickerNoneMine: (formats) => `You haven't added or made any ${OR.format(formats)} files yet.`,
-  filePickerShowEveryone: "Show everyone's",
-  filePickerUpload: 'Upload a file',
-  filePickerShown: (count) => (count === 1 ? '1 file' : `${count} files`),
-  testFile: 'Test file',
   fileSize: formatBytes,
-  fileDate: formatFileDate,
   fillWithExample: 'Fill with an example',
   examplesTitle: 'Examples',
   examplesHint: 'Choosing one fills the form. Nothing runs until you run it.',
@@ -253,6 +212,34 @@ export const EN_FIELD_STRINGS: FieldStrings = {
     count === 1
       ? 'One stored text could not be loaded; the file holds its link instead.'
       : `${count} stored texts could not be loaded; the file holds their links instead.`,
+  generatedMark: 'Generated',
+  formMode: 'Form',
+  pasteJsonMode: 'Paste JSON',
+  fillModeGroup: (label) => `How to fill ${label}`,
+  validJson: 'Valid JSON',
+  notValidJsonYet: 'Not valid JSON yet',
+  validJsonFields: (matched, total) =>
+    `Valid JSON · ${matched} of ${total} ${total === 1 ? 'field matches' : 'fields match'}`,
+  validJsonItems: (count) => `Valid JSON · ${count === 1 ? '1 item' : `${count} items`}`,
+  validJsonNotList: 'Valid JSON · not a list',
+  validJsonMisshapen: (path) => `Valid JSON · ${path} is not of its input's shape`,
+  useThisJson: 'Use this JSON',
+  asManyAsYouLike: 'as many as you like',
+  replaceFile: 'Replace',
+  removeFile: 'Remove',
+  removeNamedFile: (name) => `Remove ${name}`,
+  moreFiles: (more, total) => `+ ${more} more · ${total} files in all`,
+  moreImages: (more) => `+${more} more`,
+  addMoreFiles: 'Add more files',
+  addMoreImages: 'Add more images',
+  fileSizeExact: (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`,
+  uploadLimit: (bytes) => `${Math.round(bytes / (1024 * 1024))} MB`,
+  fileTooLarge: (size, limit) => ` is ${size}, over your plan's ${limit} limit.`,
+  filesTooLargeCount: (count) => `${count} files`,
+  filesTooLarge: (limit, largest) =>
+    ` are over your plan's ${limit} limit, the largest ${largest}.`,
+  upgradePlan: 'Upgrade plan',
+  dismiss: 'Dismiss',
   numberLocale: 'en-GB',
   problemBelowMinimum: (limit) => `Must be at least ${limit}.`,
   problemAboveMaximum: (limit) => `Must be at most ${limit}.`,

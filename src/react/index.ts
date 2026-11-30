@@ -22,6 +22,14 @@ export { ObjectField } from './object-field';
 export { ProseField, TextField } from './text-field';
 export { UnknownField } from './unknown-field';
 
+// The one line for a file over the upload limit, which every file field and a
+// list of files' drop area show under their drop zone when the form is given
+// `maxFileBytes`; exported for a host that refuses a file elsewhere (a prompt's
+// attachment, a toast) in the same words. See docs/upload-seam.md, "A file
+// over the upload limit".
+export type { OversizedFile } from './file-too-large';
+export { FileTooLarge, isOverLimit } from './file-too-large';
+
 // The whole input form of one method: `useMethodForm` holds its state (the
 // seed, the uploads, the gate, the run inputs) and `MethodForm` renders its
 // fields. The host keeps its panel, its run button and its history. See
@@ -34,7 +42,7 @@ export type {
   MethodFormValues,
   UseMethodFormOptions,
 } from './method-form';
-export { MethodForm, useMethodForm } from './method-form';
+export { InputCard, MethodForm, useMethodForm } from './method-form';
 
 // The two optional host seams beside the upload, as controls. A form given a
 // file source offers the team's files on every file field (`FieldEnv.fileSource`
@@ -43,21 +51,22 @@ export { MethodForm, useMethodForm } from './method-form';
 // for a host that renders its own form around `FieldRenderer`. The seams'
 // shapes are re-exported from the core entry, where a host's server reads them
 // too; `FilePickerSource` and `ExamplePickerSource` are the two shapes of the
-// control set's own, a file source with the glyph its rows draw and an example
-// source with the line under each row's name, since a rendering has no place
-// in the headless core. See docs/sources.md.
+// control set's own, the host's file picker, which it draws itself, and an
+// example source with the line under each row's name, since a rendering has no
+// place in the headless core. See docs/sources.md.
 export type {
   ExampleSource,
   ExampleSourcePage,
   ExampleSourceQuery,
-  FileSource,
-  FileSourcePage,
-  FileSourceQuery,
-  FileSourceScope,
   FormExample,
   SourceFile,
 } from '../core';
-export type { FilePickerEntryProps, FilePickerProps, FilePickerSource } from './file-picker';
+export type {
+  FilePickerEntryProps,
+  FilePickerProps,
+  FilePickerRequest,
+  FilePickerSource,
+} from './file-picker';
 export { FilePicker, FilePickerEntry } from './file-picker';
 export type { ExamplePickerSource, FillWithExampleProps } from './example-fill';
 export { FillWithExample } from './example-fill';

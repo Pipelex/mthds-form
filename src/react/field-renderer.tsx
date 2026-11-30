@@ -195,10 +195,20 @@ export interface FieldEnv {
    * is the capability, as `onDropFile`'s is: every empty file field then
    * offers "Choose from your team's files", and a list of files offers it for
    * several at once. The choice is written as `{ url, filename }`, exactly as
-   * an upload's result is. Its `renderGlyph`, when given, draws each row's
-   * glyph in the sheet. See docs/sources.md.
+   * an upload's result is. Its `renderPicker` draws the host's own picker
+   * while it is open. See docs/sources.md.
    */
   fileSource?: FilePickerSource;
+  /**
+   * The upload limit in bytes. A file over it is refused in the browser before
+   * anything is sent, on a file field and on a list of files' drop area, and
+   * the field shows the over-the-limit line under its drop zone
+   * (`FileTooLarge`). Absent, the controls check no size. See
+   * docs/upload-seam.md, "A file over the upload limit".
+   */
+  maxFileBytes?: number;
+  /** The over-the-limit line's "Upgrade plan" link. Absent, the line has no link. */
+  upgradeHref?: string;
 }
 
 export interface FieldRendererProps {
@@ -343,6 +353,8 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
           pdfWorker={env?.pdfWorker}
           openExternal={env?.openExternal}
           fileSource={env?.fileSource}
+          maxFileBytes={env?.maxFileBytes}
+          upgradeHref={env?.upgradeHref}
           id={id}
           error={error}
           disabled={disabled}
@@ -364,6 +376,8 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
           pdfWorker={env?.pdfWorker}
           openExternal={env?.openExternal}
           fileSource={env?.fileSource}
+          maxFileBytes={env?.maxFileBytes}
+          upgradeHref={env?.upgradeHref}
           id={id}
           error={error}
           disabled={disabled}
