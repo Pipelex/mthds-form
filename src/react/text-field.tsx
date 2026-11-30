@@ -8,8 +8,15 @@ import type { ProseRunField, TextRunField } from '../core';
 import { ExampleChips } from './example-chips';
 import { FieldShell } from './field-shell';
 import { useFieldStrings } from './field-strings';
-import { fieldControlClass } from './field-styles';
+import {
+  appControlHeight,
+  appLineWidthClass,
+  controlClass,
+  fieldControlClass,
+} from './field-styles';
 import { useFieldDomId } from './field-dom-id';
+import { useFieldPresentation } from './field-presentation';
+import { useCompactControl } from './field-context';
 import { LengthCounter } from './length-counter';
 
 interface TextFieldProps {
@@ -314,6 +321,8 @@ export function TextField({
 }: TextFieldProps) {
   const s = useFieldStrings();
   const domId = useFieldDomId(id);
+  const isApp = useFieldPresentation() === 'app';
+  const compact = useCompactControl();
   const counterId = `${domId}-length`;
   const { props, mono } = textInputAttributes(field);
   const change = (next: string) => onChange(next === '' ? undefined : next);
@@ -382,7 +391,14 @@ export function TextField({
         }
         onChange={(e) => change(e.target.value)}
         data-mono={mono ? '' : undefined}
-        className={cn(fieldControlClass, 'h-11 px-3', mono && 'font-mono text-[13px]')}
+        className={cn(
+          controlClass(isApp),
+          'px-3',
+          mono && 'font-mono text-[13px]',
+          // In an app a line of text is never wider than 560 pixels as an input
+          // of its own; inside a structure it fills the row's control column.
+          isApp ? [appControlHeight(compact), !compact && appLineWidthClass] : 'h-11',
+        )}
       />
     );
   }
@@ -435,6 +451,8 @@ interface ProseFieldProps {
 export function ProseField({ field, value, onChange, id, error, disabled }: ProseFieldProps) {
   const s = useFieldStrings();
   const domId = useFieldDomId(id);
+  const isApp = useFieldPresentation() === 'app';
+  const compact = useCompactControl();
   const counterId = `${domId}-length`;
   const intent = intentOf(field);
   const code = intent === 'code';
@@ -450,6 +468,7 @@ export function ProseField({ field, value, onChange, id, error, disabled }: Pros
       required={!shownAsOptional(field)}
       error={error}
       htmlFor={domId}
+      stack
     >
       <textarea
         id={domId}
@@ -467,8 +486,13 @@ export function ProseField({ field, value, onChange, id, error, disabled }: Pros
           : {})}
         data-intent={code || question ? intent : undefined}
         className={cn(
-          fieldControlClass,
-          'min-h-[88px] resize-y px-3 py-2.5 leading-relaxed field-sizing-content',
+          controlClass(isApp),
+          'w-full resize-y px-3 py-2.5 field-sizing-content',
+          isApp
+            ? compact
+              ? 'min-h-[72px] text-[13.5px] leading-[21px]'
+              : 'min-h-[104px] leading-[21px]'
+            : 'min-h-[88px] leading-relaxed',
           code && 'font-mono text-[13px] whitespace-pre',
           question && 'min-h-[128px] rounded-xl px-4 py-3 text-[15px]',
         )}

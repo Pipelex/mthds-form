@@ -400,3 +400,62 @@ describe("a structured row's fields take the row's width", () => {
     expect(container.querySelector<HTMLElement>('[data-list-row]')!.className).toMatch(/\bflex\b/);
   });
 });
+
+describe('Paste JSON in an app', () => {
+  const tagged: ListRunField['item'] = {
+    kind: 'object',
+    name: 'entry',
+    conceptRef: 'notes.Entry',
+    required: true,
+    fields: [
+      { ...textItem, name: 'title' },
+      listOf({ ...textItem, name: 'tag' }, { name: 'tags' }),
+    ],
+  };
+  const inApp = (field: ListRunField, initial: unknown[], uploadingIds?: ReadonlySet<string>) =>
+    render(
+      <FieldPresentationProvider presentation="app">
+        <Harness field={field} initial={initial} uploadingIds={uploadingIds} />
+      </FieldPresentationProvider>,
+    );
+  const typeJson = async (text: string) => {
+    await userEvent.click(screen.getByRole('button', { name: 'Paste JSON' }));
+    const box = screen.getByRole('textbox', { name: 'Paste JSON' });
+    await userEvent.clear(box);
+    await userEvent.type(box, text.replaceAll('{', '{{').replaceAll('[', '[['));
+  };
+
+  it('refuses a value nested at the wrong shape instead of writing it', async () => {
+    inApp(listOf(tagged, { name: 'entries' }), []);
+    await typeJson('[{"title": "a", "tags": 1}]');
+    expect(
+      screen.getByText("Valid JSON · [0].tags is not of its input's shape"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use this JSON' })).toBeDisabled();
+  });
+
+  it('writes a value whose every structure and list is of its shape', async () => {
+    inApp(listOf(tagged, { name: 'entries' }), []);
+    await typeJson('[{"title": "a", "tags": ["x"]}]');
+    expect(screen.getByRole('button', { name: 'Use this JSON' })).toBeEnabled();
+  });
+
+  it('is shut while a file inside the list is uploading', () => {
+    inApp(listOf(docItem), [{}], new Set(['cvs.0']));
+    expect(screen.getByRole('button', { name: 'Paste JSON' })).toBeDisabled();
+  });
+});
+
+describe('a list value that is not an array', () => {
+  it('reads as empty rather than taking the form down', () => {
+    render(
+      <ListField
+        field={listOf(textItem)}
+        value={1 as unknown as unknown[]}
+        onChange={() => {}}
+        id="cvs"
+      />,
+    );
+    expect(addButton()).toBeInTheDocument();
+  });
+});

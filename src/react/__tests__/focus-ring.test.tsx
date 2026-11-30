@@ -28,7 +28,8 @@ import type {
   TextRunField,
 } from '../../core/descriptor';
 import { DOCUMENT_FORMATS, IMAGE_FORMATS } from '../../core/file-formats';
-import type { ExampleSource, FileSource, FormExample, SourceFile } from '../../core/sources';
+import type { ExampleSource, FormExample } from '../../core/sources';
+import type { FilePickerSource } from '../file-picker';
 import { FocusFrame } from '../focus-frame';
 import { MethodForm, useMethodForm } from '../method-form';
 import { focusOutlineClass, focusOutlineInsetClass, frameFocusOutlineClass } from '../role-tokens';
@@ -59,17 +60,8 @@ const EXAMPLES: ExampleSource = {
   delete: async () => undefined,
 };
 
-const TEAM_FILE: SourceFile = {
-  id: 'fl_1',
-  url: 'pipelex-storage://org/assets/1.pdf',
-  name: 'INV-2291.pdf',
-  mediaType: 'application/pdf',
-};
-/** A page with more behind it, so the sheet offers "Show more". */
-const FILES: FileSource = {
-  initialScope: 'everyone',
-  list: async () => ({ files: [TEAM_FILE], nextCursor: 'more' }),
-};
+/** A host's picker; its own focus is the host's, so it draws nothing here. */
+const FILES: FilePickerSource = { renderPicker: () => null };
 
 /** An invoice and its source document: a list, nested optional fields, numbers, a choice, a file. */
 function InvoiceForm() {
@@ -162,15 +154,6 @@ describe('the sheets and dialogs the form opens', () => {
     await openExampleMenu(user);
     await user.click(await screen.findByRole('menuitem', { name: S.deleteExample }));
     expect(unringed(await screen.findByRole('alertdialog'))).toEqual([]);
-  });
-
-  it('draws the team’s files sheet’s focus in --ring', async () => {
-    const user = userEvent.setup();
-    await openForm(user);
-    await user.click(screen.getByRole('button', { name: S.chooseFromSourceAria('source') }));
-    const sheet = await screen.findByRole('dialog', { name: S.filePickerTitle });
-    await within(sheet).findByRole('button', { name: S.showMore });
-    expect(unringed(sheet)).toEqual([]);
   });
 });
 
