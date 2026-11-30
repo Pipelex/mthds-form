@@ -1263,7 +1263,7 @@ function FileField({
         >
           {canUpload && (
             <>
-              <input {...getInputProps()} id={domId} disabled={busy} />
+              <input {...getInputProps()} id={domId} disabled={busy} aria-label={s.dropOrBrowse} />
               <button
                 type="button"
                 disabled={busy}
@@ -1385,7 +1385,7 @@ function FileField({
         <span className="flex shrink-0 gap-1.5">
           {/* The file dialog Replace (and the host picker's upload) opens: the
               drop zone that holds it is gone once the input is filled. */}
-          {canUpload && <input {...getInputProps()} disabled={busy} />}
+          {canUpload && <input {...getInputProps()} disabled={busy} aria-label={s.replaceFile} />}
           <button
             type="button"
             disabled={busy || (!fileSource && !canUpload)}
