@@ -1,0 +1,23 @@
+CHANGELOG.md
+  s_956c4adbd2c714::t_b0ec033cc26fa6 3
+package-lock.json
+  s_956c4adbd2c714::t_4b3f77d1cf59c2 3,9
+package.json
+  s_956c4adbd2c714::t_8d9564bdf54eff 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "50b11ae51f1071ee9684ece1ec2e90f9a9ae2101",
+  "prompts": {},
+  "sessions": {
+    "s_956c4adbd2c714": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1eb91be-dac9-416b-93e9-391a3d67fc1d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Thomas Hebrard <thomas@pipelex.com>"
+    }
+  }
+}
