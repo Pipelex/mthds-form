@@ -275,6 +275,7 @@ export const FR_FIELD_STRINGS: FieldStrings = {
     `JSON valide · ${matched} ${plural(total, 'champ', 'champs')} sur ${total} ${matched <= 1 ? 'correspond' : 'correspondent'}`,
   validJsonItems: (count) => `JSON valide · ${count} ${plural(count, 'élément', 'éléments')}`,
   validJsonNotList: 'JSON valide · pas une liste',
+  validJsonMisshapen: (path) => `JSON valide · ${path} n'a pas la forme de son champ`,
   useThisJson: 'Utiliser ce JSON',
   asManyAsYouLike: 'autant que vous voulez',
   replaceFile: 'Remplacer',

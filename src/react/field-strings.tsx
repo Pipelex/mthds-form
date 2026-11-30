@@ -425,6 +425,8 @@ export interface FieldStrings {
   validJsonItems: (count: number) => string;
   /** Paste JSON's line for a list when the JSON is valid but not a list. */
   validJsonNotList: string;
+  /** Paste JSON's line when a value inside the JSON is not of its input's shape, named by its path. */
+  validJsonMisshapen: (path: string) => string;
   useThisJson: string;
   /** After a drop zone's formats, for an input that takes several files: "as many as you like". */
   asManyAsYouLike: string;

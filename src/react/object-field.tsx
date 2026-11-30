@@ -275,6 +275,11 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
 
   const inCard = use(InputCardContext);
   const [json, setJson] = useState(false);
+  // A file arriving anywhere inside this structure: its upload writes back into
+  // the value, so the pasted JSON must wait for it, as every other door does.
+  const uploadingInside = [...(env?.uploadingIds ?? [])].some((uploading) =>
+    uploading.startsWith(`${id}.`),
+  );
 
   if (isApp) {
     const fields = (
@@ -388,7 +393,7 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
               label={label}
               json={json}
               onChange={setJson}
-              disabled={env?.disabled}
+              disabled={env?.disabled || uploadingInside}
             />
           }
         />
@@ -396,7 +401,7 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
           <PasteJsonEditor
             field={field}
             value={value}
-            disabled={env?.disabled}
+            disabled={env?.disabled || uploadingInside}
             onUse={(next) => {
               onChange(next as Record<string, unknown>);
               setJson(false);

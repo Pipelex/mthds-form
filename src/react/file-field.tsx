@@ -4,6 +4,7 @@ import { shownAsOptional } from '../core/readiness';
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import {
+  Camera,
   ClipboardPaste,
   Eye,
   EyeOff,
@@ -705,6 +706,9 @@ function FileField({
     // refused file.
     onDrop: (accepted, rejections) => {
       setPasteNote(null);
+      // Every pick replaces the last one's answer, a refusal for its size
+      // included: `storeFile` sets it again when this pick is over the limit.
+      setTooLarge(null);
       // Several files at once are refused as a batch, whatever their types,
       // and none reaches the host. react-dropzone rejects a batch of
       // acceptable files as `too-many-files`, which used to be reported as
@@ -731,6 +735,7 @@ function FileField({
     setLocal(null);
     setResolved(null);
     setRejected(null);
+    setTooLarge(null);
     dismissUploadError();
     onChange(undefined);
   }, [discardPhotos, setLocal, onChange, dismissUploadError]);
@@ -745,6 +750,7 @@ function FileField({
       setLocal(null);
       setResolved(null);
       setRejected(null);
+      setTooLarge(null);
       dismissUploadError();
       onChange(sourceFileValue(file));
     },
@@ -1229,6 +1235,68 @@ function FileField({
       </span>
     );
 
+    // An empty picture of the list's grid, with nothing on its way into it: a
+    // row "Take photo" added, or one whose upload failed. It offers the ways
+    // in a tile has room for, browsing and, on a touch screen, the camera,
+    // rather than a spinner for an upload that is not coming.
+    if (
+      inRow &&
+      !photos.held &&
+      field.kind === 'image' &&
+      !hasFile &&
+      !uploading &&
+      localPreview === null
+    ) {
+      const tileButtonClass = cn(
+        'grid size-9 place-items-center rounded-lg disabled:cursor-not-allowed disabled:opacity-50',
+        linkTintFillClass,
+        linkTextClass,
+        focusOutlineClass,
+      );
+      return (
+        <div
+          ref={cardRef}
+          tabIndex={-1}
+          className="absolute inset-0 flex items-center justify-center gap-1.5 outline-none"
+          data-file-tile=""
+          data-empty-tile=""
+        >
+          {canUpload && (
+            <>
+              <input {...getInputProps()} id={domId} disabled={busy} />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={openFileDialog}
+                aria-label={s.dropOrBrowse}
+                title={s.dropOrBrowse}
+                className={tileButtonClass}
+              >
+                <Upload className="size-4" strokeWidth={1.7} aria-hidden="true" />
+              </button>
+            </>
+          )}
+          {camera && (
+            <>
+              <CameraInput ref={cameraRef} disabled={disabled} onPhoto={takePhoto} />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => openCamera(null)}
+                aria-label={s.takePhotoAria(label)}
+                title={s.takePhoto}
+                data-take-photo=""
+                className={tileButtonClass}
+              >
+                <Camera className="size-4" strokeWidth={1.7} aria-hidden="true" />
+              </button>
+            </>
+          )}
+          {alerts}
+        </div>
+      );
+    }
+
     if (inRow && !photos.held && (hasFile || uploading || field.kind === 'image')) {
       if (field.kind === 'image') {
         // One picture of the list's grid, named.
@@ -1315,6 +1383,9 @@ function FileField({
       const replace = () => (fileSource ? setPickerOpen(true) : openFileDialog());
       const actions = (
         <span className="flex shrink-0 gap-1.5">
+          {/* The file dialog Replace (and the host picker's upload) opens: the
+              drop zone that holds it is gone once the input is filled. */}
+          {canUpload && <input {...getInputProps()} disabled={busy} />}
           <button
             type="button"
             disabled={busy || (!fileSource && !canUpload)}
@@ -1710,6 +1781,14 @@ function FileField({
       )}
 
       {cameraBits}
+      {tooLarge && maxFileBytes !== undefined && (
+        <FileTooLarge
+          files={tooLarge}
+          limit={maxFileBytes}
+          upgradeHref={upgradeHref}
+          onDismiss={() => setTooLarge(null)}
+        />
+      )}
       {alerts}
       {linkBits}
       {/* The host's files: a way in beside the upload and the link, offered

@@ -87,11 +87,15 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // because the items-count badge sits beside it. See `field-presentation.tsx`.
   const presentation = useFieldPresentation();
   const isApp = presentation === 'app';
-  const items = value ?? [];
+  // A value that is not an array (a host's or a hand-written one) reads as
+  // empty rather than taking the form down at its first `.map`.
+  const items = Array.isArray(value) ? value : [];
   const [rowKeys, setRowKeys] = useRowKeys(items.length, id, env?.rowMoves);
   const [pickerOpen, setPickerOpen] = useState(false);
   // Paste JSON, in an app: the list's value as JSON in place of its rows.
   const [json, setJson] = useState(false);
+  // An app's list of files shows its first few and "+N more", which opens the rest.
+  const [showAll, setShowAll] = useState(false);
   // An app's list keeps the over-the-limit line of its latest pick, through
   // the swap of its zone for "Add more files" once a file is in.
   const [tooLarge, setTooLarge] = useState<readonly OversizedFile[] | null>(null);
@@ -100,6 +104,8 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   const depth = useStructureDepth();
   const fill = use(InputFillContext);
   const pickerEntryRef = useRef<HTMLButtonElement>(null);
+  // The drop area's own file dialog, which the host's picker offers as its upload.
+  const uploadRef = useRef<(() => void) | null>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
   // The row the sheet's last chosen file was written into, set as the sheet
   // closes on Use and read once as focus goes back.
@@ -387,6 +393,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
       multiple
       maxChoices={room}
       held={items}
+      onUpload={dropOffered && dropOpen ? () => uploadRef.current?.() : undefined}
       open={pickerOpen}
       onOpenChange={setPickerOpen}
       disabled={env?.disabled || busy}
@@ -466,7 +473,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         <PasteJsonEditor
           field={field}
           value={items}
-          disabled={env?.disabled}
+          disabled={env?.disabled || busy}
           onUse={(next) => {
             onChange(next as unknown[]);
             setJson(false);
@@ -519,6 +526,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             onTooLarge={setTooLarge}
             report={dropReport}
             buttonRef={fileSource ? pickerEntryRef : undefined}
+            uploadRef={uploadRef}
             images={fileItem.kind === 'image'}
             cellSpan={cellSpan}
             onPick={fileSource && room !== 0 ? () => setPickerOpen(true) : undefined}
@@ -537,6 +545,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
               variant="zone"
               onTooLarge={setTooLarge}
               report={dropReport}
+              uploadRef={uploadRef}
               pickerEntry={pickEntry}
               fill={fill}
             />
@@ -554,8 +563,8 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
       } else if (fileItem.kind === 'image') {
         // Up to seven pictures, the first one large; past seven, six and a
         // "+N more" cell. "Add more images" fills the free cells of the last row.
-        const shownCount = items.length > 7 ? 6 : items.length;
-        const more = items.length > 7 ? items.length - 6 : 0;
+        const shownCount = items.length > 7 && !showAll ? 6 : items.length;
+        const more = items.length - shownCount;
         const one = items.length === 1;
         const cells = (one ? 1 : 4 + Math.max(0, shownCount - 1)) + (more > 0 ? 1 : 0);
         const span = one ? 1 : (3 - (cells % 3)) % 3 || 3;
@@ -588,9 +597,16 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
               ))}
             </ListDropAreaContext.Provider>
             {more > 0 && (
-              <div className="grid place-items-center rounded-lg bg-input text-[14px] font-semibold text-foreground">
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className={cn(
+                  'grid place-items-center rounded-lg bg-input text-[14px] font-semibold text-foreground',
+                  focusOutlineClass,
+                )}
+              >
                 {s.moreImages(more)}
-              </div>
+              </button>
             )}
             {add(span)}
           </div>
@@ -606,7 +622,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
                   <div
                     key={rowKeys[index] ?? index}
                     data-list-row
-                    hidden={index >= 4}
+                    hidden={!showAll && index >= 4}
                     className="flex min-h-12 items-center gap-2.5 rounded-[9px] bg-input py-1.5 pr-1.5 pl-2"
                   >
                     <div className="min-w-0 flex-1">{row(item, index)}</div>
@@ -615,10 +631,17 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
                 ))}
               </ListDropAreaContext.Provider>
             </div>
-            {items.length > 4 && (
-              <p className="m-0 px-0.5 text-[12.5px] leading-[17px] text-muted-foreground">
+            {items.length > 4 && !showAll && (
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className={cn(
+                  'self-start rounded-sm px-0.5 text-left text-[12.5px] leading-[17px] text-muted-foreground hover:text-foreground',
+                  focusOutlineClass,
+                )}
+              >
                 {s.moreFiles(items.length - 4, items.length)}
-              </p>
+              </button>
             )}
             {add()}
           </div>
@@ -689,7 +712,12 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         optional={shownAsOptional(field)}
         description={description}
         aside={
-          <PasteJsonSwitch label={label} json={json} onChange={setJson} disabled={env?.disabled} />
+          <PasteJsonSwitch
+            label={label}
+            json={json}
+            onChange={setJson}
+            disabled={env?.disabled || busy}
+          />
         }
       />
     ) : label.trim() !== '' ? (
@@ -831,6 +859,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
               formats={fileItem.formats}
               shut={!dropOpen}
               onPlace={placeFiles}
+              uploadRef={uploadRef}
             />
           </div>
         )}

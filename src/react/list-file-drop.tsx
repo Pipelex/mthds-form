@@ -1,6 +1,14 @@
 'use client';
 
-import { useCallback, useMemo, useState, type ReactNode, type Ref } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Plus, Upload } from 'lucide-react';
 import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large';
@@ -62,6 +70,12 @@ interface ListFileDropProps {
   onTooLarge?: (files: readonly OversizedFile[] | null) => void;
   /** The `add` button, which the team's files sheet hands focus back to. */
   buttonRef?: Ref<HTMLButtonElement>;
+  /**
+   * Receives the area's own file dialog, for a list whose "Add more" opens the
+   * team's files: the host's picker offers it as its upload, so a person on a
+   * keyboard or a touch screen can still add a file from the device.
+   */
+  uploadRef?: RefObject<(() => void) | null>;
   /** The list holds pictures: the words say images, and `add` is a dashed cell of the grid. */
   images?: boolean;
   /** How many columns of the pictures' grid the `add` cell spans. */
@@ -131,6 +145,7 @@ export function ListFileDrop({
   fill,
   onTooLarge,
   buttonRef,
+  uploadRef,
   report,
 }: ListFileDropProps) {
   const s = useFieldStrings();
@@ -179,6 +194,14 @@ export function ListFileDrop({
       if (fitted > 0) announceAdded(fitted);
     },
   });
+
+  useEffect(() => {
+    if (!uploadRef) return;
+    uploadRef.current = open;
+    return () => {
+      if (uploadRef.current === open) uploadRef.current = null;
+    };
+  }, [uploadRef, open]);
 
   const notices = (
     <>

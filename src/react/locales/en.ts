@@ -222,6 +222,7 @@ export const EN_FIELD_STRINGS: FieldStrings = {
     `Valid JSON · ${matched} of ${total} ${total === 1 ? 'field matches' : 'fields match'}`,
   validJsonItems: (count) => `Valid JSON · ${count === 1 ? '1 item' : `${count} items`}`,
   validJsonNotList: 'Valid JSON · not a list',
+  validJsonMisshapen: (path) => `Valid JSON · ${path} is not of its input's shape`,
   useThisJson: 'Use this JSON',
   asManyAsYouLike: 'as many as you like',
   replaceFile: 'Replace',

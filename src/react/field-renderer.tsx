@@ -195,8 +195,8 @@ export interface FieldEnv {
    * is the capability, as `onDropFile`'s is: every empty file field then
    * offers "Choose from your team's files", and a list of files offers it for
    * several at once. The choice is written as `{ url, filename }`, exactly as
-   * an upload's result is. Its `renderGlyph`, when given, draws each row's
-   * glyph in the sheet. See docs/sources.md.
+   * an upload's result is. Its `renderPicker` draws the host's own picker
+   * while it is open. See docs/sources.md.
    */
   fileSource?: FilePickerSource;
   /**

@@ -247,15 +247,25 @@ export function FilePicker({
     [formats],
   );
   if (!shown) return null;
+  const fits = (files: readonly SourceFile[]) =>
+    maxChoices === undefined || chosenFilesAdded(held, files) <= maxChoices;
+  const fitting = (files: readonly SourceFile[]): SourceFile[] => {
+    const kept: SourceFile[] = [];
+    for (const file of files) if (fits([...kept, file])) kept.push(file);
+    return kept;
+  };
   return source.renderPicker({
     label,
     formats,
     mediaTypes,
     images: formats.length > 0 && formats.every((format) => format.mimeType.startsWith('image/')),
     multiple,
-    fits: (files) => maxChoices === undefined || chosenFilesAdded(held, files) <= maxChoices,
+    fits,
     onUse: (files) => {
-      onUse(files);
+      // `fits` is the host's to honour, and the kernel holds the bound all the
+      // same: a choice past the list's room is cut to the files that fit, in
+      // the order chosen, so a picker that ignores `fits` cannot overfill it.
+      onUse(fits(files) ? files : fitting(files));
       onOpenChange(false);
     },
     onClose: () => onOpenChange(false),

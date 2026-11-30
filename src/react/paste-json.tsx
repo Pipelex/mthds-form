@@ -194,17 +194,68 @@ function checkShape(
     if (!Array.isArray(parsed.value)) {
       return { line: { text: s.validJsonNotList, tone: 'bad' }, usable: false };
     }
-    return { line: { text: s.validJsonItems(parsed.value.length), tone: 'ok' }, usable: true };
+  }
+  // A value nested at the wrong shape - a number where a list goes, a string
+  // where a structure does - would reach controls built to read their own
+  // shape and take the form down, so it is named and never written.
+  const misfit = misshapen(field, parsed.value, '');
+  if (misfit !== null) {
+    return {
+      line: { text: s.validJsonMisshapen(misfit || field.name), tone: 'bad' },
+      usable: false,
+    };
+  }
+  if (field.kind === 'list') {
+    const items = parsed.value as unknown[];
+    return { line: { text: s.validJsonItems(items.length), tone: 'ok' }, usable: true };
   }
   const names = field.fields.map((child) => child.name);
-  const record = isRecord(parsed.value) ? parsed.value : null;
-  const matched = record
-    ? names.filter((name) => Object.prototype.hasOwnProperty.call(record, name)).length
-    : 0;
+  const record = parsed.value as Record<string, unknown>;
+  const matched = names.filter((name) => Object.prototype.hasOwnProperty.call(record, name)).length;
+  // Written only once it matches: a structure none of whose fields the JSON
+  // names would empty the form for nothing.
+  const usable = names.length === 0 || matched > 0;
   return {
-    line: { text: s.validJsonFields(matched, names.length), tone: record ? 'ok' : 'bad' },
-    usable: record !== null,
+    line: { text: s.validJsonFields(matched, names.length), tone: usable ? 'ok' : 'bad' },
+    usable,
   };
+}
+
+/**
+ * Where a value's containers are not of its field's shape, as a path
+ * ("children", "items[2].tags"), `''` for the value itself, or `null` when
+ * every structure is an object and every list an array. Absent values pass:
+ * the gate is what says a required one is missing.
+ */
+function misshapen(field: RunField, value: unknown, path: string): string | null {
+  if (value === undefined || value === null) return null;
+  switch (field.kind) {
+    case 'object': {
+      if (!isRecord(value)) return path;
+      for (const child of field.fields) {
+        const found = misshapen(
+          child,
+          value[child.name],
+          path ? `${path}.${child.name}` : child.name,
+        );
+        if (found !== null) return found;
+      }
+      return null;
+    }
+    case 'list': {
+      if (!Array.isArray(value)) return path;
+      for (const [index, item] of value.entries()) {
+        const found = misshapen(field.item, item, `${path}[${index}]`);
+        if (found !== null) return found;
+      }
+      return null;
+    }
+    case 'document':
+    case 'image':
+      return isRecord(value) ? null : path;
+    default:
+      return null;
+  }
 }
 
 /** What the box opens on: the form's value, or an outline of the input's fields. */
