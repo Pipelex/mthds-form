@@ -1,0 +1,19 @@
+src/react/__tests__/list-field.test.tsx
+  s_956c4adbd2c714::t_2ec70839d5e371 431-433
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4c4d62b75b4b6ac3d7f9e08373f7c511b8e5896",
+  "prompts": {},
+  "sessions": {
+    "s_956c4adbd2c714": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1eb91be-dac9-416b-93e9-391a3d67fc1d",
+        "model": "unknown"
+      },
+      "human_author": "Thomas Hebrard <thomas@pipelex.com>"
+    }
+  }
+}
