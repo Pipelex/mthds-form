@@ -15,7 +15,6 @@
  * reads it off the generated module.
  */
 
-import { APP_STYLE_IDS, type AppStyleId } from '../brand/styles';
 import { FRAMES, type Frame } from '../generative/frame-definitions';
 
 /** Where a hero's case lives, and what the fixtures pass did to it. */
@@ -47,7 +46,7 @@ export interface Hero {
    * The frames the hero is designed in. Absent, both of its side's: a whole
    * product page, and the moment of a host's compose-then-result app its side
    * is (`composer` for an input hero, `result` for a result one), the latter in
-   * every app style. A hero whose pipe already has a page on the other side
+   * the host's default shell (`CORPUS_SHELL`). A hero whose pipe already has a page on the other side
    * names its moment alone, so the two pages of one pipe never share a brief.
    */
   frames?: readonly Frame[];
@@ -58,59 +57,52 @@ export function framesOf(hero: Hero): readonly Frame[] {
   return hero.frames ?? (hero.side === 'input' ? ['page', 'composer'] : ['page', 'result']);
 }
 
-/** One brief a hero is designed from: a whole page with no style, or a moment of a host's app in one. */
-export type Variant =
-  { frame: 'page'; style?: undefined } | { frame: Exclude<Frame, 'page'>; style: AppStyleId };
+/**
+ * The host's page shell every moment of the corpus is designed in: the
+ * default shell, the one a host draws an internal tool in. The brief names
+ * the shell alone, and a layout does not depend on it, so one is enough to
+ * judge a producer on.
+ */
+export const CORPUS_SHELL = 'Workspace';
 
-/** Every variant of a hero: each of its frames, a moment of a host's app in every app style. */
+/** One brief a hero is designed from: a whole page with no shell, or a moment of a host's app in its shell. */
+export type Variant =
+  { frame: 'page'; shell?: undefined } | { frame: Exclude<Frame, 'page'>; shell: string };
+
+/** Every variant of a hero: each of its frames, a moment of a host's app in the corpus shell. */
 export function variantsOf(hero: Hero): Variant[] {
-  return framesOf(hero).flatMap((frame): Variant[] =>
-    frame === 'page' ? [{ frame }] : APP_STYLE_IDS.map((style) => ({ frame, style })),
+  return framesOf(hero).map((frame): Variant =>
+    frame === 'page' ? { frame } : { frame, shell: CORPUS_SHELL },
   );
 }
 
-/** What narrows a sweep to some variants: the `FRAME=` and `STYLE=` it was given, unset or empty for none. */
+/** What narrows a sweep to some variants: the `FRAME=` it was given, unset or empty for none. */
 export interface VariantFilter {
   frame?: string;
-  style?: string;
 }
 
 /**
- * The variants a paid sweep designs, out of `variants`, narrowed by `filter`.
- *
- * A frame keeps the variants in it. A style keeps the moments of a host's app
- * in that style and drops every whole page, which has no style, unless the
- * frame asked for is `page`: `STYLE=soft` alone is a pass over `soft`, and
- * used to buy each hero's unstyled page beside it. Both are checked before
- * anything is filtered, since the sweep spends inference on what is left: a
- * misspelt style (`STYLE=sotf`) matched no moment, kept the pages, and so
- * never reached the sweep's "no variant left" refusal. Throws, naming the
- * values it takes, on a frame or a style that is not one.
+ * The variants a paid sweep designs, out of `variants`, narrowed by `filter`:
+ * a frame keeps the variants in it. Checked before anything is filtered, since
+ * the sweep spends inference on what is left. Throws, naming the values it
+ * takes, on a frame that is not one.
  */
 export function selectVariants(variants: readonly Variant[], filter: VariantFilter): Variant[] {
   const frame = filter.frame || undefined;
-  const style = filter.style || undefined;
   if (frame !== undefined && !(FRAMES as readonly string[]).includes(frame)) {
     throw new Error(`FRAME=${frame} is no frame; it is one of ${FRAMES.join(', ')}.`);
   }
-  if (style !== undefined && !(APP_STYLE_IDS as readonly string[]).includes(style)) {
-    throw new Error(`STYLE=${style} is no app style; it is one of ${APP_STYLE_IDS.join(', ')}.`);
-  }
-  return variants.filter(
-    (variant) =>
-      (frame === undefined || variant.frame === frame) &&
-      (style === undefined || frame === 'page' || variant.style === style),
-  );
+  return variants.filter((variant) => frame === undefined || variant.frame === frame);
 }
 
 /**
  * The name a variant's brief is filed under in `data/briefs/`: the pipe ref
- * for a whole page, then the frame and the style for a moment of a host's app,
- * `trip_planner.plan_trip.composer.soft`.
+ * for a whole page, then the frame for a moment of a host's app,
+ * `trip_planner.plan_trip.composer`.
  */
 export function briefKey(hero: Hero, variant: Variant): string {
   const pipeRef = pipeRefOf(hero);
-  return variant.frame === 'page' ? pipeRef : `${pipeRef}.${variant.frame}.${variant.style}`;
+  return variant.frame === 'page' ? pipeRef : `${pipeRef}.${variant.frame}`;
 }
 
 /** The hero a captured layout was written for: its pipe, in the frame the capture names. */
@@ -160,6 +152,43 @@ export const HEROES: readonly Hero[] = [
     title: 'Trip',
     summary:
       'Plan a trip: who is going, where and when, the budget, and the spirit of it - with a photo for the mood, if there is one.',
+  },
+  // What a method states about the meaning of its inputs (MTHDS 9.2.0): a
+  // subject structure and an optional reference, which the role layout folds.
+  {
+    side: 'input',
+    source: 'structures',
+    caseName: 'meaning',
+    domain: 'meaning',
+    pipeCode: 'roles_folded',
+    title: 'Meaning',
+    summary:
+      'Draft an itinerary from a trip request, with a picture of a place that inspires the trip, if there is one.',
+  },
+  // What a method states about the meaning of its result, in its two families:
+  // a verdict in its tone, with a figure against its bounds and a summary
+  // (`sentiment`), and amounts in their unit with a column's declared total
+  // (`invoice`, the same record as `results.nested_result`, with the meaning
+  // stated, so the two pages show what the facts change).
+  {
+    side: 'result',
+    source: 'structures',
+    caseName: 'meaning',
+    domain: 'meaning',
+    pipeCode: 'sentiment',
+    title: 'Sentiment',
+    summary:
+      'How positive a piece of writing is: the verdict, how sure the model is of it, and why.',
+  },
+  {
+    side: 'result',
+    source: 'structures',
+    caseName: 'meaning',
+    domain: 'meaning',
+    pipeCode: 'invoice',
+    title: 'Invoice with meaning',
+    summary:
+      'A commercial invoice, extracted from a note: its reference, date, total, whether it is paid, and its billable lines.',
   },
   // The authored methods: each the main pipe of a cookbook example, no summary
   // of ours - the author's description is the brief's opening line.

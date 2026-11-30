@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { CORPUS_SHELL } from '../../heroes';
 import { expect } from 'storybook/test';
 import { findFixture } from '../../../generative';
-import { APP_STYLE_IDS, type AppStyleId } from '../../../brand';
+import { APP_STYLE_IDS, type AppStyleId } from '../../host';
 import { atWidth, expectEveryTouchTarget, pinnedTo } from '../../touch-target';
 import { GENERATIVE_STORY_PARAMETERS } from '../layout-page';
 import { APPS, APP_KEYS, type AppKey } from './apps';
@@ -29,7 +30,11 @@ import { TEAM_KEYS, type TeamKey } from './teams';
 
 type Producer = 'kernel' | 'designer';
 
-/** The model every layout here was captured on: the one the designer method pins. */
+/**
+ * The model every layout here was captured on: the one the designer method
+ * pins. A layout is designed once, in the corpus shell, and worn in every
+ * style: the brief names no style, so a style only dresses the page.
+ */
 const MODEL = 'gpt-6.1-sol';
 
 interface MomentArgs {
@@ -40,12 +45,16 @@ interface MomentArgs {
   producer: Producer;
 }
 
-function layoutFor(app: AppKey, moment: Moment, style: AppStyleId) {
+function layoutFor(app: AppKey, moment: Moment) {
   const frame = moment === 'compose' ? 'composer' : 'result';
   const host = APPS[app];
   return checkedLayout(
     host,
-    findFixture(host.specs, host.pipeRef, `pipelex-method--${MODEL}--${frame}--${style}--seeded`),
+    findFixture(
+      host.specs,
+      host.pipeRef,
+      `pipelex-method--${MODEL}--${frame}--${CORPUS_SHELL.toLowerCase()}--seeded`,
+    ),
   );
 }
 
@@ -56,7 +65,7 @@ function StyledMoment({ app, moment, style, team, producer }: MomentArgs) {
       <AppMoment
         app={APPS[app]}
         moment={moment}
-        layout={producer === 'designer' ? layoutFor(app, moment, style) : null}
+        layout={producer === 'designer' ? layoutFor(app, moment) : null}
         team={teamKey}
       />
     </AppScope>

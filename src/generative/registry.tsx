@@ -79,10 +79,12 @@ import {
 } from 'lucide-react';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import type { RunField } from '../core';
-import { FieldRenderer, ResultField, type FieldEnv } from '../react';
+import { FieldRenderer, ResultField, useFieldStrings, type FieldEnv } from '../react';
+import { refusedValue } from '../core/readiness';
+import { locatedProblemMessage } from '../react/value-problem';
 import { focusOutlineClass, linkTextClass, selectedFillStrongClass } from '../react/role-tokens';
 import { fieldControlClass } from '../react/field-styles';
-import { enumLabeler, useFieldPresentation } from '../react/field-presentation';
+import { enumLabeler, fieldLabel, useFieldPresentation } from '../react/field-presentation';
 import { ResultRoot } from '../react/result-location';
 import {
   Select as SelectRoot,
@@ -98,6 +100,15 @@ import { textOf, withDeclaredProps } from './declared-props';
 import { formatDay, formatNumber } from './format';
 import { shareAmount } from './share-amount';
 import * as shadcn from './ui/shadcn';
+import {
+  Amount,
+  DataTable,
+  ExampleChips,
+  Meter,
+  ReferencePicker,
+  SettingsFold,
+  ToneBadge,
+} from './meaning-parts';
 import { inputFieldAtPath, RESULT_ROOT, resultFieldAtPath, segmentsUnder } from './paths';
 
 /**
@@ -150,7 +161,7 @@ export function DescriptorProvider({
   return <DescriptorContext.Provider value={scope}>{children}</DescriptorContext.Provider>;
 }
 
-function Unresolved({ path, side }: { path: unknown; side: 'input' | 'result' }) {
+export function Unresolved({ path, side }: { path: unknown; side: 'input' | 'result' }) {
   return (
     <p
       role="alert"
@@ -249,7 +260,7 @@ function withoutOptionalMark(label: string): string {
   return label.replace(/\s*\(optional\)\s*$/i, '') || label;
 }
 
-function MthdsField({
+export function MthdsField({
   props,
 }: BaseComponentProps<{ path: string; label?: string | null; hint?: string | null }>) {
   const scope = React.useContext(DescriptorContext);
@@ -272,15 +283,46 @@ function MthdsField({
   const value = useStateValue<unknown>(path);
   const { set } = useStateStore();
   const onChange = React.useCallback((next: unknown) => set(path, next), [set, path]);
+  const strings = useFieldStrings();
+  const presentation = useFieldPresentation();
+  // A value its facts refuse is named on the field once the person has left
+  // it, as the composer's action row names it, so a half-typed address is not
+  // called wrong while it is being typed; from then on the mark follows the
+  // value. A method's pattern is left to the run's own checks, since this
+  // follows every keystroke.
+  const [left, setLeft] = React.useState(false);
+  const located = left && field ? refusedValue(field, value, { patterns: false }) : undefined;
+  const error = located
+    ? locatedProblemMessage(located, strings, (leaf) =>
+        fieldLabel(leaf.title, leaf.name, presentation),
+      )
+    : undefined;
   if (!field) return <Unresolved path={props.path} side="input" />;
   return (
-    <FieldRenderer
-      field={field}
-      value={value}
-      onChange={onChange}
-      id={domIdFor(scope.idPrefix, path)}
-      env={scope.env}
-    />
+    // A box of its own, not `contents`: a layout's rules reach its children
+    // and theirs (a composer keeps a field whole across its two columns and
+    // spaces its groups by a margin), and a `contents` box takes neither a
+    // margin nor a break rule, so the field it held lost both. React's blur
+    // bubbles, so focus moving between the field's own controls (a slider and
+    // its input, a list's rows) is not leaving it: only a move out of the box,
+    // or out of the page, is.
+    <div
+      data-mthds-field=""
+      className="min-w-0"
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (!(next instanceof Node) || !event.currentTarget.contains(next)) setLeft(true);
+      }}
+    >
+      <FieldRenderer
+        field={field}
+        value={value}
+        onChange={onChange}
+        id={domIdFor(scope.idPrefix, path)}
+        env={scope.env}
+        error={error}
+      />
+    </div>
   );
 }
 
@@ -380,7 +422,7 @@ function AccessibleSelect({ props, bindings, emit }: BaseComponentProps<SelectPr
 
 // ─── The bound equivalents of what a model most wants to inline ──────────────
 
-function valueAt(row: unknown, relativePath: string): unknown {
+export function valueAt(row: unknown, relativePath: string): unknown {
   let current: unknown = row;
   for (const segment of relativePath.split('/').filter((part) => part.length > 0)) {
     if (typeof current !== 'object' || current === null) return undefined;
@@ -389,13 +431,22 @@ function valueAt(row: unknown, relativePath: string): unknown {
   return current;
 }
 
-/** A cell shows a number as it is: grouped, with the places it has, never padded. */
-function formatCell(value: unknown): string {
+/** The words a cell writes a yes or no in: the form's own, which the cell's renderer reads. */
+export interface YesNoWords {
+  yes: string;
+  no: string;
+}
+
+/**
+ * A cell shows a number as it is: grouped, with the places it has, never
+ * padded; and a yes or no in the form's words, each entry of a list included.
+ */
+function formatCell(value: unknown, words: YesNoWords): string {
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  if (typeof value === 'boolean') return value ? words.yes : words.no;
   if (typeof value === 'number') return formatNumber(value);
   if (typeof value === 'string') return value;
-  if (Array.isArray(value)) return value.map(formatCell).join(', ');
+  if (Array.isArray(value)) return value.map((entry) => formatCell(entry, words)).join(', ');
   return JSON.stringify(value);
 }
 
@@ -407,60 +458,35 @@ function formatCell(value: unknown): string {
  * number, and a text that writes one out too, as a payload's decimal may
  * arrive. With no format, a number is grouped and the rest written as it is.
  */
-function formatColumnCell(value: unknown, format: string | null | undefined): string {
-  if (format === 'date') return formatDay(value, 'short') ?? formatCell(value);
+export function formatColumnCell(
+  value: unknown,
+  format: string | null | undefined,
+  words: YesNoWords,
+): string {
+  if (format === 'date') return formatDay(value, 'short') ?? formatCell(value, words);
   if (format === 'text' && typeof value === 'number') return formatNumber(value, 'plain');
   if (format === 'number') {
     const amount = shareAmount(value);
     if (Number.isFinite(amount)) return formatNumber(amount);
   }
-  return formatCell(value);
+  return formatCell(value, words);
 }
 
-interface DataTableProps {
-  rows: unknown;
-  columns: { path: string; label: string; format?: 'text' | 'date' | 'number' | null }[];
-  caption?: string | null;
-}
-
-function DataTable({ props }: BaseComponentProps<DataTableProps>) {
-  const rows = Array.isArray(props.rows) ? props.rows : [];
-  const columns = props.columns ?? [];
-  return (
-    <div className="overflow-x-auto rounded-md border border-border">
-      <table className="w-full min-w-full border-collapse text-[13px]">
-        {props.caption ? (
-          <caption className="px-2.5 py-1.5 text-start text-[12px] text-muted-foreground">
-            {props.caption}
-          </caption>
-        ) : null}
-        <thead>
-          <tr className="border-b border-border bg-muted">
-            {columns.map((column) => (
-              <th
-                key={column.path}
-                scope="col"
-                className="whitespace-nowrap px-2.5 py-1.5 text-start font-semibold text-foreground"
-              >
-                {column.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={index} className="border-b border-border/60 last:border-b-0">
-              {columns.map((column) => (
-                <td key={column.path} className="px-2.5 py-1.5 align-top text-foreground">
-                  {formatColumnCell(valueAt(row, column.path), column.format)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+/**
+ * What a value writes out as text: a yes or no in the kernel's own words, as
+ * the kernel's result view and a verdict write one, and anything else as
+ * `textOf` writes it. The blocks whose value is any value read it through
+ * this (a `Fact`'s and a `Detail`'s value, a `SummaryRow`'s two halves, a
+ * `Metric`'s value): a `Fact` over an unpaid invoice's `paid` read "false",
+ * and a `SummaryRow` or a `Metric` over it still did. A prop declared a text
+ * is not one of them: `conformProps` writes a value read into it as `String`
+ * does, and so does a `$template`, so a yes or no read there still writes
+ * "false".
+ */
+export function useValueText(value: unknown): string {
+  const s = useFieldStrings();
+  if (typeof value === 'boolean') return value ? s.yes : s.no;
+  return textOf(value);
 }
 
 type MetricFormat = (typeof METRIC_FORMATS)[number];
@@ -476,8 +502,9 @@ function Metric({ props }: BaseComponentProps<MetricProps>) {
   const value = props.value;
   // Anything but a number as it writes out, so a structure, which writes out
   // as nothing, shows the dash an absent value shows.
+  const written = useValueText(value);
   const text =
-    typeof value === 'number' ? formatNumber(value, props.format ?? 'plain') : textOf(value) || '—';
+    typeof value === 'number' ? formatNumber(value, props.format ?? 'plain') : written || '—';
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -943,6 +970,12 @@ const components: Components<typeof baseCatalog> = {
   MthdsResult: (ctx) => <MthdsResult {...ctx} />,
   DataTable: (ctx) => <DataTable {...ctx} />,
   Metric: (ctx) => <Metric {...ctx} />,
+  Amount: (ctx) => <Amount {...ctx} />,
+  Meter: (ctx) => <Meter {...ctx} />,
+  ToneBadge: (ctx) => <ToneBadge {...ctx} />,
+  ExampleChips: (ctx) => <ExampleChips {...ctx} />,
+  ReferencePicker: (ctx) => <ReferencePicker {...ctx} />,
+  SettingsFold: (ctx) => <SettingsFold {...ctx} />,
 };
 
 /** The renderers, for the registry over the catalog that extends this vocabulary. */
@@ -957,5 +990,15 @@ export const generativeRenderers = withDeclaredProps(
   components,
   // A hatch resolves its `path` as written, relative inside a repeat, so a
   // refused one reaches it as refused rather than written out as text.
-  { MthdsField: ['path'], MthdsResult: ['path'] },
+  // The meaning blocks name their path the same way.
+  {
+    MthdsField: ['path'],
+    MthdsResult: ['path'],
+    DataTable: ['path'],
+    Amount: ['path'],
+    Meter: ['path'],
+    ToneBadge: ['path'],
+    ExampleChips: ['path'],
+    ReferencePicker: ['path'],
+  },
 );

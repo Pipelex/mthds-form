@@ -22,7 +22,6 @@ import {
   payloadToState,
   type SpecFixture,
 } from '../../../generative';
-import type { BrandManifest } from '../../../brand';
 import { CONTRACTS as TRIP_CONTRACTS, INPUT_FORM as TRIP_INPUT_FORM } from '../../_generated/trips';
 import {
   CONTRACTS as COMPOSITE_CONTRACTS,
@@ -115,7 +114,7 @@ const PENCIL = 'M4 20h4L19 9l-4-4L4 16v4z';
 function Logo({ team }: { team: TeamKey | null }) {
   const { name, logo } = team
     ? TEAMS[team]
-    : { name: STOCK.manifest.name, logo: { ...STOCK.manifest.logo, wide: true } };
+    : { name: STOCK.name, logo: { ...STOCK.logo, wide: true } };
   const onBand = team ? teamTokens(TEAMS[team], 'light')['--on-band'] : undefined;
   const marks: Array<['on-light' | 'on-dark', string]> = [
     ['on-light', onBand === '#ffffff' ? logo.onDark : logo.onLight],
@@ -292,45 +291,12 @@ export function Frame({ moment, team }: { moment: Moment; team: TeamKey | null }
 
 // ─── A captured layout, on the host's page ─────────────────────────────────
 
-/** The manifest a designed page's bar reads: the team's name and logo, or the host's own. */
-export function manifestFor(team: TeamKey | null): BrandManifest {
-  if (!team) return STOCK.manifest;
-  const { name, site, logo } = TEAMS[team];
-  return {
-    name,
-    website: site,
-    logo: { onLight: logo.onLight, onDark: logo.onDark },
-    webfont: null,
-  };
-}
-
-/**
- * Whether a layout draws its own app bar, in which case it is the whole page
- * and the host draws no band. Wherever the layout places it: the catalog
- * allows one `AppBar` a page, as its banner, so a host band beside it would
- * be a second app bar however deep the layout's sits.
- */
-function drawsItsOwnBar(fixture: SpecFixture): boolean {
-  const { root, elements } = fixture.spec as {
-    root: string;
-    elements: Record<string, { type: string; children?: string[] }>;
-  };
-  const seen = new Set<string>();
-  const hasBar = (key: string): boolean => {
-    const element = elements[key];
-    if (!element || seen.has(key)) return false;
-    seen.add(key);
-    return element.type === 'AppBar' || (element.children ?? []).some(hasBar);
-  };
-  return hasBar(root);
-}
-
 /**
  * A captured layout over the descriptor it was written for, rendered as the
  * host renders one: in the `app` presentation, its inputs written back where
- * the layout's paths say, a dropped file uploaded the host's way. A layout
- * that draws its own app bar is the whole page; any other sits under the
- * host's band, in the host's page column.
+ * the layout's paths say, a dropped file uploaded the host's way, under the
+ * host's band and in the host's page column: the page's chrome is the host
+ * shell's, so no layout draws an app bar of its own.
  */
 export function DesignedPage({
   appName,
@@ -353,12 +319,10 @@ export function DesignedPage({
           spec={fixture.spec}
           store={store}
           scope={{ inputs: fields, idPrefix, env }}
-          brand={manifestFor(team)}
         />
       </FieldPresentationProvider>
     </div>
   );
-  if (drawsItsOwnBar(fixture)) return <AppFrame>{page}</AppFrame>;
   return (
     <AppFrame>
       <Band appName={appName} team={team} />

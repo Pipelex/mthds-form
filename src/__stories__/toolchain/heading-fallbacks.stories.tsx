@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { createStateStore, type Spec } from '@json-render/core';
 import * as React from 'react';
 import { expect } from 'storybook/test';
-import type { BrandManifest } from '../../brand';
 import { GenerativePage } from '../../generative';
 import { Markdown } from '../../react';
 import { Dialog, DialogTitle } from '../../react/ui/dialog';
@@ -41,13 +40,6 @@ const STYLE_TOKENS = {
   '--heading-tracking': '-0.04em',
 } as React.CSSProperties;
 
-const BRAND: BrandManifest = {
-  name: 'Acme',
-  website: 'https://example.com',
-  logo: { onLight: 'https://example.com/dark.svg', onDark: 'https://example.com/light.svg' },
-  webfont: null,
-};
-
 const CARD: Spec = {
   root: 'card',
   elements: { card: { type: 'Card', props: { title: 'A card on a produced page' }, children: [] } },
@@ -63,7 +55,7 @@ function Headings({ styled }: { styled: boolean }) {
       <Dialog>
         <DialogTitle>A dialog&apos;s title</DialogTitle>
       </Dialog>
-      <GenerativePage spec={CARD} store={store} scope={{}} brand={BRAND} />
+      <GenerativePage spec={CARD} store={store} scope={{}} />
     </div>
   );
 }

@@ -33,6 +33,8 @@ import * as planTrip from '../_generated/plan_trip';
 import { SPECS as PLANNER_SPECS } from '../_generated/plan_trip.specs';
 import * as files from '../_generated/files';
 import * as lists from '../_generated/lists';
+import * as meaning from '../_generated/meaning';
+import { SPECS as MEANING_SPECS } from '../_generated/meaning.specs';
 import { PAYLOADS as LIST_PAYLOADS } from '../_generated/lists.payloads';
 import * as results from '../_generated/results';
 import { PAYLOADS } from '../_generated/results.payloads';
@@ -84,6 +86,7 @@ interface CaseModule {
 const CASES: Record<string, CaseModule> = {
   files,
   lists,
+  meaning,
   results,
   scalars,
   states,
@@ -196,15 +199,15 @@ describe('the briefs', () => {
     }
   });
 
-  it("carry the style a moment of a host's app is designed in, and a whole page none", () => {
+  it("name the shell a moment of a host's app is drawn in, and a whole page none", () => {
     for (const hero of HEROES) {
       for (const variant of variantsOf(hero)) {
         const text = readFileSync(path.join(BRIEFS_DIR, `${briefKey(hero, variant)}.md`), 'utf8');
         const laidOut = text.slice(0, text.indexOf('<!-- The laid-out brief ends here.'));
-        if (variant.frame === 'page') expect(laidOut).not.toContain('\n## Style\n');
+        if (variant.frame === 'page') expect(laidOut).not.toContain('\n## Shell\n');
         else
           expect(laidOut, briefKey(hero, variant)).toMatch(
-            /\n## Style\n\nThe team's apps wear the \w+ style: /,
+            new RegExp(`\\n## Shell\\n\\nThe host draws this app in its ${variant.shell} shell `),
           );
       }
     }
@@ -375,6 +378,7 @@ describe('the captured layouts', () => {
     ...PLANNER_SPECS,
     ...RESULT_SPECS,
     ...DIRECTIONS_SPECS,
+    ...MEANING_SPECS,
   ];
   /** The model the designer method pins, which every hero's layouts are captured on. */
   const PINNED = 'pipelex-method--gpt-6.1-sol';
@@ -388,11 +392,11 @@ describe('the captured layouts', () => {
     }
   });
 
-  it("have, for every moment of a host's app a hero is, a seeded layout in every style", () => {
+  it("have, for every moment of a host's app a hero is, a seeded layout in the corpus shell", () => {
     for (const hero of HEROES) {
       for (const variant of variantsOf(hero)) {
         if (variant.frame === 'page') continue;
-        const id = `${PINNED}--${variant.frame}--${variant.style}--seeded`;
+        const id = `${PINNED}--${variant.frame}--${variant.shell.toLowerCase()}--seeded`;
         const ids = fixtures
           .filter((fixture) => fixture.pipeRef === pipeRefOf(hero))
           .map(fixtureId);
@@ -473,10 +477,10 @@ describe('the captured layouts', () => {
        * render; this is the same fact read off the corpus, so a capture with
        * no title, as the slide designer's once was, is refused twice over.
        */
-      it('has exactly one h1, counting a Hero, a Composer and a ResultHeader as one', () => {
+      it('has exactly one h1, counting a Hero, a Composer, a ResultHeader and a VerdictHeader as one', () => {
         const elements = Object.values(fixture.spec.elements);
         const heroes = elements.filter((element) =>
-          ['Hero', 'Composer', 'ResultHeader'].includes(element.type),
+          ['Hero', 'Composer', 'ResultHeader', 'VerdictHeader'].includes(element.type),
         ).length;
         const headings = elements.filter(
           (element) => element.type === 'Heading' && element.props.level === 'h1',

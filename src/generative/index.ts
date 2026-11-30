@@ -42,16 +42,10 @@ export { generativeRegistry } from './product-registry';
 // A host's own checked control, and a host's own panel that hides fields.
 export { RevealPanel, useCheckedField, type CheckedField } from './checked-fields';
 export { ResultSlotProvider, useResultSlot, type ResultSlot } from './result-slot';
-export { BrandProvider, useBrand } from './brand-context';
-// The brand's bar - what the catalog's `AppBar` draws - for a host to draw as
-// its own chrome, over a plain form or above a layout that has none.
-export { BrandBar, type BrandBarProps } from './brand-bar';
 // What a host's compose-then-result frame tells a layout's frame components:
-// how long a run takes, and the result's actions.
+// how long a run takes, the result's actions, and the value a reference was
+// last given. The page's chrome and the brand are the host's own.
 export { FrameHostProvider, useFrameHost, type FrameHost } from './frame-host';
-// The manifest lives with the rest of the brand in `./brand`, and is re-exported
-// here because the app bar reads it and `GenerativePage` takes it.
-export { brandManifestSchema, type BrandManifest } from '../brand/manifest';
 
 // The store a page reads and writes, created by the host with this entry's own
 // json-render, so the page recognises it: a second copy of the runtime resolved

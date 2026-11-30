@@ -4,7 +4,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import type { BrandManifest } from '../../brand/manifest';
 import type { RunField } from '../../core';
 import { catalog } from '../catalog';
 import { layoutProblems } from '../layout-fits';
@@ -27,13 +26,6 @@ import { validateAgainstCatalog } from '../validate';
  * is about layouts the checks accept.
  */
 
-const BRAND: BrandManifest = {
-  name: 'Acme',
-  website: 'https://example.com',
-  logo: { onLight: 'https://example.com/dark.svg', onDark: 'https://example.com/light.svg' },
-  webfont: null,
-};
-
 /** The values a scratch path can hold: whatever JSON a layout's own `setState` wrote. */
 const HOSTILE: readonly unknown[] = [
   undefined,
@@ -51,10 +43,20 @@ const HOSTILE: readonly unknown[] = [
 
 /**
  * The escape hatches read the descriptor's own trees, which a layout may not
- * write, and a `Picture` names its path literally, which the checks refuse to
- * see as an expression; each is asserted on its own below.
+ * write, and a `Picture` and the meaning blocks name their path literally,
+ * which the checks refuse to see as an expression; each is asserted on its
+ * own below.
  */
-const SKIPPED = new Set(['MthdsField', 'MthdsResult', 'Picture']);
+const MEANING_BLOCKS = [
+  'Amount',
+  'Meter',
+  'ToneBadge',
+  'VerdictHeader',
+  'DataTable',
+  'ExampleChips',
+  'ReferencePicker',
+] as const;
+const SKIPPED = new Set<string>(['MthdsField', 'MthdsResult', 'Picture', ...MEANING_BLOCKS]);
 
 /** The children a container's renderer lays out, where it takes a fixed number. */
 function childCount(type: string): number {
@@ -160,12 +162,7 @@ describe('a component whose props read scratch state', () => {
           : Object.fromEntries(Object.keys(shape).map((name) => [name, value]));
       logged = [];
       const { unmount } = render(
-        <GenerativePage
-          spec={spec}
-          store={createStateStore({ scratch })}
-          scope={{}}
-          brand={BRAND}
-        />,
+        <GenerativePage spec={spec} store={createStateStore({ scratch })} scope={{}} />,
       );
       unmount();
       for (const error of renderErrors())
@@ -178,9 +175,7 @@ describe('a component whose props read scratch state', () => {
 /** A result page's one element, over a store holding `result`. */
 function resultPage(type: string, props: Record<string, unknown>, result: unknown) {
   const spec: Spec = { root: 'only', elements: { only: { type, props, children: [] } } };
-  return render(
-    <GenerativePage spec={spec} store={createStateStore({ result })} scope={{}} brand={BRAND} />,
-  );
+  return render(<GenerativePage spec={spec} store={createStateStore({ result })} scope={{}} />);
 }
 
 const SHARE = {
@@ -265,7 +260,6 @@ describe('a picture whose path is not a literal', () => {
           result: { shots: [{ url: 'https://cdn.test/a.png', caption: 'A' }] },
         })}
         scope={{}}
-        brand={BRAND}
       />,
     );
     expect(renderErrors()).toEqual([]);
@@ -300,11 +294,44 @@ describe('a structure where a value is shown', () => {
         spec={spec}
         store={createStateStore({ ui: { place: { city: 'Lyon' } } })}
         scope={{}}
-        brand={BRAND}
       />,
     );
     expect(container.textContent).not.toContain('[object Object]');
     expect(container.textContent).toContain(shown);
+  });
+});
+
+/**
+ * A yes or no a renderer writes out is a word, as the kernel writes one: a
+ * `Fact` over an unpaid invoice's `paid` used to read "false", and a
+ * `SummaryRow` and a `Metric` over it still did after the `Fact` was fixed,
+ * until a whole result page of the invoice drew one.
+ */
+describe('a yes or no where a value is shown', () => {
+  it.each([
+    ['Fact', 'Fact', { label: 'Paid', value: { $state: '/ui/paid' }, detail: null }],
+    ['Detail', 'Detail', { label: 'Paid', value: { $state: '/ui/paid' } }],
+    ['SummaryRow value', 'SummaryRow', { label: 'Paid', value: { $state: '/ui/paid' } }],
+    [
+      'SummaryRow detail',
+      'SummaryRow',
+      { label: 'Invoice', value: 'INV-1', detail: { $state: '/ui/paid' } },
+    ],
+    ['Metric', 'Metric', { label: 'Paid', value: { $state: '/ui/paid' } }],
+  ])('is the word in a %s', (_name, type, props) => {
+    const spec: Spec = { root: 'only', elements: { only: { type, props, children: [] } } };
+    const shown = (paid: boolean) => {
+      const { container, unmount } = render(
+        <GenerativePage spec={spec} store={createStateStore({ ui: { paid } })} scope={{}} />,
+      );
+      const text = container.textContent ?? '';
+      unmount();
+      return text;
+    };
+    expect(shown(false)).toContain('No');
+    expect(shown(false)).not.toContain('false');
+    expect(shown(true)).toContain('Yes');
+    expect(shown(true)).not.toContain('true');
   });
 });
 
@@ -343,7 +370,6 @@ describe("a hatch's path that is not a text", () => {
         spec={spec}
         store={createStateStore({ inputs: { matrix: [['a']] }, ui: { index: 0 } })}
         scope={{ inputs: [matrix] }}
-        brand={BRAND}
       />,
     );
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -374,7 +400,7 @@ describe('tabs that share a value', () => {
         second: { type: 'Text', props: { text: 'Second panel', variant: null }, children: [] },
       },
     };
-    render(<GenerativePage spec={spec} store={createStateStore({})} scope={{}} brand={BRAND} />);
+    render(<GenerativePage spec={spec} store={createStateStore({})} scope={{}} />);
     expect(screen.getByText('First panel').closest('[hidden]')).toBeNull();
     expect(screen.getByText('Second panel').closest('[hidden]')).not.toBeNull();
     expect(logged.flat().join(' ')).not.toMatch(/same key/);
@@ -406,9 +432,7 @@ describe('tabs that share a value', () => {
       },
     };
     const store = createStateStore({});
-    const { rerender } = render(
-      <GenerativePage spec={three} store={store} scope={{}} brand={BRAND} />,
-    );
+    const { rerender } = render(<GenerativePage spec={three} store={store} scope={{}} />);
     await userEvent.click(screen.getByRole('tab', { name: 'Three' }));
     expect(screen.getByText('Third panel')).toBeTruthy();
     const two: Spec = {
@@ -427,7 +451,7 @@ describe('tabs that share a value', () => {
         },
       },
     };
-    rerender(<GenerativePage spec={two} store={store} scope={{}} brand={BRAND} />);
+    rerender(<GenerativePage spec={two} store={store} scope={{}} />);
     expect(screen.getByText('First panel').closest('[hidden]')).toBeNull();
   });
 
@@ -452,13 +476,110 @@ describe('tabs that share a value', () => {
     });
     const store = createStateStore({});
     const { rerender } = render(
-      <GenerativePage spec={tabsOf(['A', 'B', 'C'])} store={store} scope={{}} brand={BRAND} />,
+      <GenerativePage spec={tabsOf(['A', 'B', 'C'])} store={store} scope={{}} />,
     );
     await userEvent.click(screen.getByRole('tab', { name: 'B' }));
-    rerender(
-      <GenerativePage spec={tabsOf(['X', 'A', 'B', 'C'])} store={store} scope={{}} brand={BRAND} />,
-    );
+    rerender(<GenerativePage spec={tabsOf(['X', 'A', 'B', 'C'])} store={store} scope={{}} />);
     expect(screen.getByText('Panel B').closest('[hidden]')).toBeNull();
     expect(screen.getByText('Panel A').closest('[hidden]')).not.toBeNull();
+  });
+});
+
+/**
+ * A meaning block reads the descriptor at its literal path, of the kind it is
+ * checked to read, and the value the run put there - which a hosted worker
+ * may hand over in any shape. Each is rendered over every hostile value at
+ * that path, under a descriptor of its kind.
+ */
+const FIGURE: RunField = {
+  kind: 'number',
+  integer: false,
+  name: 'figure',
+  required: true,
+  unit: 'EUR',
+  min: 0,
+  max: 100,
+};
+const CHOICE = {
+  kind: 'enum',
+  name: 'choice',
+  required: true,
+  options: ['yes', 'no'],
+  optionDetails: [
+    { value: 'yes', label: 'Yes', tone: 'positive' },
+    { value: 'no', label: 'No', tone: 'negative' },
+  ],
+} as RunField;
+const LINES: RunField = {
+  kind: 'list',
+  name: 'lines',
+  required: true,
+  item: {
+    kind: 'object',
+    name: 'line',
+    required: true,
+    fields: [
+      { kind: 'text', name: 'label', required: true },
+      { ...CHOICE, name: 'state' },
+      { ...FIGURE, name: 'cost', aggregate: 'sum' },
+    ],
+  },
+};
+const RESULT: RunField = {
+  kind: 'object',
+  name: 'result',
+  required: true,
+  fields: [FIGURE, CHOICE, LINES],
+};
+const INPUTS: RunField[] = [
+  { kind: 'text', name: 'question', required: true, examples: ['What does it cost?'] },
+  { kind: 'text', name: 'playbook', required: false, hints: { role: 'reference' } },
+];
+
+const BLOCK_PROPS: Record<(typeof MEANING_BLOCKS)[number], Record<string, unknown>> = {
+  Amount: { path: '/result/figure', label: 'Figure', size: null },
+  Meter: { path: '/result/figure', label: null },
+  ToneBadge: { path: '/result/choice' },
+  VerdictHeader: { path: '/result/choice', title: 'Review', eyebrow: null, subtitle: null },
+  DataTable: {
+    path: '/result/lines',
+    columns: [
+      { path: 'label', label: 'Label' },
+      { path: 'state', label: 'State' },
+      { path: 'cost', label: 'Cost' },
+    ],
+    caption: null,
+  },
+  ExampleChips: { path: '/inputs/question' },
+  ReferencePicker: { path: '/inputs/playbook', label: 'Playbook', hint: null },
+};
+
+describe('a meaning block over whatever the run put at its path', () => {
+  it.each(MEANING_BLOCKS)('renders %s without throwing, whatever JSON the path holds', (type) => {
+    const props = BLOCK_PROPS[type];
+    const path = props.path as string;
+    const [, side, member] = path.split('/') as [string, 'inputs' | 'result', string];
+    const failures: string[] = [];
+    // A ReferencePicker places its input through an MthdsField, whose
+    // `/inputs` tree is the form's own rather than a run's - the reason
+    // MthdsField sits out the scratch property above - so it is held to what
+    // a form's input can hold.
+    const values = type === 'ReferencePicker' ? [undefined, null, 'text', 42, true] : HOSTILE;
+    for (const value of values) {
+      const tree = { [side]: value === undefined ? {} : { [member]: value } };
+      const spec: Spec = { root: 'only', elements: { only: { type, props, children: [] } } };
+      logged = [];
+      const { unmount } = render(
+        <GenerativePage
+          spec={spec}
+          store={createStateStore(tree)}
+          scope={side === 'inputs' ? { inputs: INPUTS } : { result: RESULT }}
+        />,
+      );
+      unmount();
+      for (const error of renderErrors())
+        failures.push(`${String(JSON.stringify(value))}: ${error}`);
+    }
+    expect(failures).toEqual([]);
   });
 });

@@ -123,7 +123,22 @@ interface RenderedWord {
   text: string;
   width: number;
   whole: boolean;
+  /**
+   * What the boxes around it take of its column: a chip's padding and border
+   * (`CHIP_CHROME`), a toned badge's padding, border, dot and gap
+   * (`BADGE_CHROME`), or both for a badge in a chip.
+   */
+  chrome: number;
 }
+
+/** What a chip's horizontal padding (`0.5rem` a side) and its 1px border take of its column. */
+const CHIP_CHROME = 18;
+/**
+ * What a toned badge takes of its column beside its words: its padding
+ * (`0.5rem` a side), its 1px border, its dot (`0.5rem`) and the gap after the
+ * dot (`0.375rem`).
+ */
+const BADGE_CHROME = 32;
 
 /**
  * The words of one cell as the browser laid them out. A word ends at a space, a
@@ -147,6 +162,9 @@ function wordsIn(cell: Element): RenderedWord[] {
         text: match[0],
         width: boxes.reduce((sum, box) => sum + box.width, 0),
         whole: new Set(boxes.map((box) => Math.round(box.top))).size <= 1,
+        chrome:
+          (parent.closest('[data-chips]') !== null ? CHIP_CHROME : 0) +
+          (parent.closest('[data-tone]') !== null ? BADGE_CHROME : 0),
       });
     }
   }
@@ -174,16 +192,21 @@ function shareBesideName(table: HTMLTableElement, columns: number): number {
 
 /**
  * The words promise: beside the name, no word that fits its column's share is
- * broken across two lines. The name column keeps its own floor and its own
- * rule, so it is not read here.
+ * broken across two lines, a word in a chip or a badge counting the box's own
+ * padding and border against that share. The name column keeps its own floor
+ * and its own rule, so it is not read here. A table whose rows cannot open
+ * passes its share, which no chevron column takes from.
  */
-async function expectWordsWholeBesideName(table: HTMLTableElement, columns: number) {
-  const share = shareBesideName(table, columns);
+async function expectWordsWholeBesideName(
+  table: HTMLTableElement,
+  columns: number,
+  share = shareBesideName(table, columns),
+) {
   const broken: string[] = [];
   for (let index = 1; index < columns; index++) {
     for (const cell of columnCells(table, index)) {
       for (const word of wordsIn(cell)) {
-        if (!word.whole && word.width <= share) {
+        if (!word.whole && word.width + word.chrome <= share) {
           broken.push(`${word.text} (${word.width.toFixed(1)}px of ${share.toFixed(1)}px)`);
         }
       }
@@ -425,6 +448,90 @@ export const InvoiceLinesPhone: Story = {
 };
 
 /**
+ * **An invoice's lines checked against their order, on a 375px phone, in a
+ * host's panel.** A line, its amount and what the check found, a choice whose
+ * options carry tones, so each finding is a badge in its tone. The rows
+ * cannot open, so no chevron column is drawn. A badge kept its words on one
+ * line, cut short with an ellipsis, so its longest option, "Unit price
+ * differs from purchase order", was its column's floor whole, and the table
+ * was wider than its box. In a table that fits, a badge's words wrap anywhere
+ * above a floor of its longest word, capped at the column's share less the
+ * badge's own padding, border and dot, as a chip's do.
+ */
+export const TonedFindingsPhone: Story = {
+  name: 'Toned findings, 375px → badges that wrap inside the box',
+  ...pinnedTo('phone'),
+  args: {
+    pipeCode: 'line_checks',
+    value: TABLE_RUNS['tables.line_checks'],
+    width: HOST_PANEL_ON_PHONE,
+  },
+  play: async ({ canvasElement }) => {
+    await atWidth('phone');
+    await expectNothingScrollsSideways(canvasElement);
+    const tables = tablesIn(canvasElement);
+    await expect(tables).toHaveLength(BOTH_THEMES);
+    for (const table of tables) {
+      await expectTable(table, 3);
+      await expect(table.querySelector('button')).toBeNull();
+      await expect(table.querySelectorAll('[data-tone]').length).toBe(
+        itemsOf(TABLE_RUNS['tables.line_checks']).length,
+      );
+      // Two columns beside the name split what the name's floor (28cqw) and
+      // three cells' padding leave of the box, and nothing for a chevron.
+      const box = table.parentElement as HTMLElement;
+      await expectWordsWholeBesideName(table, 3, (0.72 * box.clientWidth - 3 * 24) / 2);
+      await expectBadgesHugTheirWords(table);
+    }
+  },
+};
+
+/**
+ * The same findings in a desktop column, where each fits on one line: a
+ * badge is as wide as its words, its floor's copy adding nothing.
+ */
+export const TonedFindingsColumn: Story = {
+  name: 'Toned findings, 720px → badges as wide as their words',
+  args: {
+    pipeCode: 'line_checks',
+    value: TABLE_RUNS['tables.line_checks'],
+    width: COLUMN,
+  },
+  play: async ({ canvasElement }) => {
+    await expectNothingScrollsSideways(canvasElement);
+    for (const table of tablesIn(canvasElement)) {
+      await expectTable(table, 3);
+      await expect(table.querySelectorAll('[data-tone] > [data-fit]').length).toBe(
+        itemsOf(TABLE_RUNS['tables.line_checks']).length,
+      );
+      await expectBadgesHugTheirWords(table);
+    }
+  },
+};
+
+/**
+ * A badge whose words sit on one line is as wide as its words, no wider: the
+ * invisible copy that floors its label measures the label's own words in the
+ * label's own type, so it adds nothing to a badge that does not wrap. A copy
+ * set larger than the label would widen every short badge by the difference.
+ */
+async function expectBadgesHugTheirWords(table: HTMLTableElement) {
+  const wide: string[] = [];
+  for (const label of table.querySelectorAll<HTMLElement>('[data-tone] > [data-fit]')) {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const boxes = [...range.getClientRects()].filter((box) => box.width > 0);
+    if (new Set(boxes.map((box) => Math.round(box.top))).size !== 1) continue;
+    const words = boxes.reduce((sum, box) => sum + box.width, 0);
+    const width = label.getBoundingClientRect().width;
+    if (width > words + 0.5) {
+      wide.push(`${label.textContent} (${width.toFixed(1)}px for ${words.toFixed(1)}px of words)`);
+    }
+  }
+  await expect(wide).toEqual([]);
+}
+
+/**
  * **A contract's clauses on a 375px phone, in a host's panel.** Three columns
  * of sentences whose rows open: on a phone the chevron's column takes 3.25rem
  * around the 44px a finger is given, which leaves the two columns beside the
@@ -615,6 +722,55 @@ export const FileCellPhone: Story = {
     for (const table of tablesIn(canvasElement)) {
       await expectTable(table, 2);
       await expect(table.querySelectorAll('tbody img')).toHaveLength(REPORT.figures.length);
+    }
+  },
+};
+
+/**
+ * The outer width at which an open chapter row draws its sections table in a
+ * box whose inside is `HOST_PANEL_ON_PHONE` wide: the open row's cell starts
+ * after the outer chevron column (`2rem` above `sm`), pads its record by
+ * `0.875rem` a side, and each of the two tables' boxes has a 1px border.
+ */
+const SECTIONS_IN_HOST_PANEL = HOST_PANEL_ON_PHONE + 32 + 2 * 14 + 2 * 2;
+
+/**
+ * **Chips beside a name, in a 309px box.** A book's chapters, opened: each
+ * chapter's sections are a table of three columns, the heading, the page it
+ * starts on and the points it makes, whose rows open since a point is
+ * unbounded text, so a chevron column stands beside them. The points are
+ * chips, and a chip's words used to be the column's floor however long they
+ * were: "wavelength", "receptors" and "Combinations" held whole pushed the
+ * table about ten pixels past its box. A chip's words now keep their column no
+ * wider than its share, as a text cell's do, and break only where they are
+ * wider than it.
+ */
+export const ChipsBesideANameNested: Story = {
+  name: 'Chips beside a name, nested in a 309px box → a table that fits',
+  args: {
+    ...lists,
+    pipeCode: 'chapters',
+    value: LIST_RUNS['lists.chapters'],
+    width: SECTIONS_IN_HOST_PANEL,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const toggle of canvas.getAllByRole('button', {
+      name: DEFAULT_FIELD_STRINGS.toggleRowDetails(1),
+    })) {
+      await userEvent.click(toggle);
+    }
+    await waitFor(() => expect(tablesIn(canvasElement)).toHaveLength(2 * BOTH_THEMES));
+    const sections = tablesIn(canvasElement).filter((table) => table.closest('td') !== null);
+    await expect(sections).toHaveLength(BOTH_THEMES);
+    for (const table of sections) {
+      const box = table.parentElement as HTMLElement;
+      await expect(box.clientWidth).toBe(HOST_PANEL_ON_PHONE);
+    }
+    await expectNothingScrollsSideways(canvasElement);
+    for (const table of sections) {
+      await expectTable(table, 3);
+      await expectWordsWholeBesideName(table, 3);
     }
   },
 };

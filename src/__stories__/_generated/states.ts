@@ -21,17 +21,10 @@ export const CONTRACTS: PipeIOContracts = {
           description: 'How a report should be produced',
           properties: {
             copies: {
-              anyOf: [
-                {
-                  type: 'integer',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: 1,
               description: 'How many copies to produce',
               title: 'Copies',
+              type: 'integer',
             },
             footnote: {
               anyOf: [
@@ -47,31 +40,17 @@ export const CONTRACTS: PipeIOContracts = {
               title: 'Footnote',
             },
             format: {
-              anyOf: [
-                {
-                  enum: ['pdf', 'html', 'markdown'],
-                  type: 'string',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: 'pdf',
               description: 'Output format',
+              enum: ['pdf', 'html', 'markdown'],
               title: 'Format',
+              type: 'string',
             },
             include_raw: {
-              anyOf: [
-                {
-                  type: 'boolean',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: false,
               description: 'Attach the raw data too',
               title: 'Include Raw',
+              type: 'boolean',
             },
             recipient: {
               description: 'Who the report goes to',
@@ -93,13 +72,74 @@ export const CONTRACTS: PipeIOContracts = {
       json_schema: {
         description: 'A text',
         properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
           text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
             description: 'The text',
             title: 'Text',
-            type: 'string',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
           },
         },
-        required: ['text'],
         title: 'native.Text',
         type: 'object',
       },
@@ -116,17 +156,10 @@ export const CONTRACTS: PipeIOContracts = {
           description: 'How a report should be produced',
           properties: {
             copies: {
-              anyOf: [
-                {
-                  type: 'integer',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: 1,
               description: 'How many copies to produce',
               title: 'Copies',
+              type: 'integer',
             },
             footnote: {
               anyOf: [
@@ -142,31 +175,17 @@ export const CONTRACTS: PipeIOContracts = {
               title: 'Footnote',
             },
             format: {
-              anyOf: [
-                {
-                  enum: ['pdf', 'html', 'markdown'],
-                  type: 'string',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: 'pdf',
               description: 'Output format',
+              enum: ['pdf', 'html', 'markdown'],
               title: 'Format',
+              type: 'string',
             },
             include_raw: {
-              anyOf: [
-                {
-                  type: 'boolean',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: false,
               description: 'Attach the raw data too',
               title: 'Include Raw',
+              type: 'boolean',
             },
             recipient: {
               description: 'Who the report goes to',
@@ -188,17 +207,10 @@ export const CONTRACTS: PipeIOContracts = {
           description: 'How a report should be produced',
           properties: {
             copies: {
-              anyOf: [
-                {
-                  type: 'integer',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: 1,
               description: 'How many copies to produce',
               title: 'Copies',
+              type: 'integer',
             },
             footnote: {
               anyOf: [
@@ -214,31 +226,17 @@ export const CONTRACTS: PipeIOContracts = {
               title: 'Footnote',
             },
             format: {
-              anyOf: [
-                {
-                  enum: ['pdf', 'html', 'markdown'],
-                  type: 'string',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: 'pdf',
               description: 'Output format',
+              enum: ['pdf', 'html', 'markdown'],
               title: 'Format',
+              type: 'string',
             },
             include_raw: {
-              anyOf: [
-                {
-                  type: 'boolean',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: false,
               description: 'Attach the raw data too',
               title: 'Include Raw',
+              type: 'boolean',
             },
             recipient: {
               description: 'Who the report goes to',
@@ -260,17 +258,10 @@ export const CONTRACTS: PipeIOContracts = {
           description: 'How a report should be produced',
           properties: {
             copies: {
-              anyOf: [
-                {
-                  type: 'integer',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: 1,
               description: 'How many copies to produce',
               title: 'Copies',
+              type: 'integer',
             },
             footnote: {
               anyOf: [
@@ -286,31 +277,17 @@ export const CONTRACTS: PipeIOContracts = {
               title: 'Footnote',
             },
             format: {
-              anyOf: [
-                {
-                  enum: ['pdf', 'html', 'markdown'],
-                  type: 'string',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: 'pdf',
               description: 'Output format',
+              enum: ['pdf', 'html', 'markdown'],
               title: 'Format',
+              type: 'string',
             },
             include_raw: {
-              anyOf: [
-                {
-                  type: 'boolean',
-                },
-                {
-                  type: 'null',
-                },
-              ],
               default: false,
               description: 'Attach the raw data too',
               title: 'Include Raw',
+              type: 'boolean',
             },
             recipient: {
               description: 'Who the report goes to',
@@ -332,13 +309,74 @@ export const CONTRACTS: PipeIOContracts = {
       json_schema: {
         description: 'A text',
         properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
           text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
             description: 'The text',
             title: 'Text',
-            type: 'string',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
           },
         },
-        required: ['text'],
         title: 'native.Text',
         type: 'object',
       },

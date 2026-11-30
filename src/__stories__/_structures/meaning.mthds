@@ -1,0 +1,128 @@
+domain      = "meaning"
+description = "What a method states about the meaning of its values (MTHDS 9.2.0): units, bounds, formats, lengths, patterns and examples, options with words and tones, and the intent, role and part hints. The facts of a slot are the slot spec's; the facts of a field are written here, on the structures."
+
+# ─── Inputs ──────────────────────────────────────────────────────────────────
+
+# A concept refining Number may state its unit, which a slot of that concept
+# inherits. The fields below state theirs on a plain `number` instead: a field
+# typed by a concept holds that concept's content model, `{ number }`, rather
+# than the bare number a run's record carries.
+[concept.Amount]
+description = "An amount of money, in euros"
+refines     = "Number"
+unit        = "EUR"
+
+[concept.BankDetails]
+description = "Where a payment is sent"
+
+[concept.BankDetails.structure]
+holder = { type = "text", description = "Who holds the account", required = false, default_value = "Boutique Exemple SAS" }
+iban   = { type = "text", description = "The account number", required = true, pattern = "^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$", examples = [
+  "FR7630006000011234567890189",
+], hints = { intent = "identifier" } }
+
+[concept.Preferences]
+description = "How a report should be produced"
+
+[concept.Preferences.structure]
+recipient   = { type = "text", description = "Who the report goes to", required = true, format = "email" }
+format      = { type = "text", description = "Output format", required = false, default_value = "pdf", choices = [
+  { value = "pdf", label = "PDF", description = "A fixed page, ready to print or sign." },
+  { value = "html", label = "Web page", description = "Opens in any browser; reflows on a phone." },
+  { value = "markdown", label = "Markdown", description = "Plain text with light formatting, for an editor.", tone = "caution" },
+] }
+copies      = { type = "integer", description = "How many copies to produce", required = false, default_value = 1, minimum = 1, maximum = 20, hints = { intent = "quantity" } }
+include_raw = { type = "boolean", description = "Attach the raw data too", required = false, default_value = false }
+footnote    = { type = "text", description = "An optional footnote", required = false, max_length = 120 }
+
+[concept.TripRequest]
+description = "What the planner needs to draft an itinerary"
+
+[concept.TripRequest.structure]
+title       = { type = "text", description = "A name for the trip", required = true, hints = { intent = "label" } }
+city        = { type = "text", description = "The city", required = true, hints = { intent = "label" } }
+arriving_on = { type = "date", description = "The day they arrive", required = true }
+leaving_on  = { type = "date", description = "The day they leave", required = true }
+travellers  = { type = "integer", description = "How many people are going", required = true, minimum = 1, maximum = 12, hints = { intent = "quantity" } }
+budget      = { type = "number", description = "The total budget for the whole trip", required = true, unit = "EUR", minimum = 0 }
+pace        = { type = "text", description = "How full the days should be", required = true, choices = [
+  { value = "slow", label = "Slow", description = "One thing a day, long meals." },
+  { value = "balanced", label = "Balanced", description = "A morning and an afternoon plan." },
+  { value = "packed", label = "Packed", description = "Every hour used." },
+] }
+notes       = { type = "text", description = "Anything else the planner should know", required = false, hints = { intent = "question" } }
+
+# ─── Outputs (and the invoice the role layout reads as context) ──────────────
+
+[concept.LineItem]
+description = "One billable line of an invoice"
+
+[concept.LineItem.structure]
+label      = { type = "text", description = "What was sold", required = true }
+quantity   = { type = "integer", description = "How many units", required = true, aggregate = "sum", hints = { intent = "quantity" } }
+unit_price = { type = "number", description = "Price of one unit", required = true, unit = "EUR" }
+
+[concept.Invoice]
+description = "A commercial invoice"
+
+[concept.Invoice.structure]
+reference = { type = "text", description = "The invoice reference", required = true, hints = { part = "title" } }
+issued_on = { type = "date", description = "The date it was issued", required = true }
+total     = { type = "number", description = "Total amount due", required = true, unit = "EUR", hints = { part = "metric" } }
+paid      = { type = "boolean", description = "Whether it has been settled", required = false }
+lines     = { type = "list", item_type = "concept", item_concept_ref = "LineItem", description = "The billable lines", required = true }
+
+[concept.Sentiment]
+description = "How positive a piece of writing is"
+
+[concept.Sentiment.structure]
+label      = { type = "text", description = "The overall verdict", required = true, hints = { part = "verdict" }, choices = [
+  { value = "positive", label = "Positive", tone = "positive" },
+  { value = "neutral", label = "Neutral", tone = "neutral" },
+  { value = "negative", label = "Negative", tone = "negative" },
+] }
+confidence = { type = "number", description = "How sure the model is, from 0 to 1", required = true, minimum = 0, maximum = 1 }
+rationale  = { type = "text", description = "Why it landed there", required = false, hints = { intent = "prose", part = "summary" } }
+
+[concept.LinkCheck]
+description = "One checked link"
+
+[concept.LinkCheck.structure]
+url         = { type = "text", description = "The page's full address, exactly as it would be pasted into a browser", required = true, format = "uri", hints = { part = "title" } }
+status      = { type = "text", description = "What the check found", required = true, hints = { part = "verdict" }, choices = [
+  { value = "up", label = "Up", tone = "positive" },
+  { value = "redirect", label = "Redirect", tone = "caution" },
+  { value = "down", label = "Down", tone = "negative" },
+] }
+checked_on  = { type = "date", description = "When it was checked", required = true }
+response_ms = { type = "integer", description = "How long the page took to answer", required = true, unit = "ms", aggregate = "average", hints = { part = "metric" } }
+
+[concept.DayPlan]
+description = "One day of the trip"
+
+[concept.DayPlan.structure]
+day       = { type = "date", description = "The day", required = true }
+title     = { type = "text", description = "What the day is about, in a few words", required = true, hints = { part = "title" } }
+morning   = { type = "text", description = "What to do in the morning", hints = { part = "summary" } }
+midday    = { type = "text", description = "Where and what to eat at midday" }
+afternoon = { type = "text", description = "What to do in the afternoon" }
+evening   = { type = "text", description = "What to do in the evening" }
+
+[concept.CostLine]
+description = "One line of the trip's estimated cost"
+
+[concept.CostLine.structure]
+category = { type = "text", description = "What the money goes on", required = true, choices = ["stay", "food", "tickets", "transport", "buffer"] }
+amount   = { type = "number", description = "The estimated amount", required = true, unit = "EUR", aggregate = "sum" }
+
+[concept.Itinerary]
+description = "A day-by-day plan for a trip, with its estimated cost"
+
+[concept.Itinerary.structure]
+title           = { type = "text", description = "The trip's name", required = true, hints = { part = "title" } }
+overview        = { type = "text", description = "The plan in two or three sentences", required = true, hints = { part = "summary" } }
+days            = { type = "list", item_type = "concept", item_concept_ref = "DayPlan", description = "The plan for each day, in order", required = true }
+costs           = { type = "list", item_type = "concept", item_concept_ref = "CostLine", description = "The estimated cost, by category", required = true }
+estimated_total = { type = "number", description = "The estimated total cost of the trip", required = true, unit = "EUR", hints = { part = "metric" } }
+currency        = { type = "text", description = "The currency of every amount", required = true }
+practical_notes = { type = "list", item_type = "text", description = "Notes for getting around and staying comfortable" }

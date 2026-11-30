@@ -3,10 +3,8 @@ import { createStateStore } from '@json-render/core';
 import { act, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BrandManifest } from '../../brand/manifest';
-import { BrandProvider } from '../brand-context';
 import { contentOf } from '../element-errors';
-import { BrandBar, GenerativePage, generativeRegistry } from '../index';
+import { GenerativePage, generativeRegistry } from '../index';
 import type { ElementErrorInfo } from '../index';
 
 /**
@@ -16,13 +14,6 @@ import type { ElementErrorInfo } from '../index';
  * act on. `onElementError` is how the page tells it, so the documented
  * fallback - a render error means the plain view - can mean what it says.
  */
-
-const BRAND: BrandManifest = {
-  name: 'Acme',
-  website: 'https://example.com',
-  logo: { onLight: 'https://example.com/dark.svg', onDark: 'https://example.com/light.svg' },
-  webfont: null,
-};
 
 /** What json-render's own boundary logged. */
 let logged: unknown[][] = [];
@@ -37,17 +28,34 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A page whose app bar throws, for want of a brand, above a heading that renders. */
+/** A host's registry with one component that always throws, as a renderer with a defect does. */
+const THROWING = {
+  ...generativeRegistry,
+  Thrower: () => {
+    throw new Error('the element threw');
+  },
+};
+
+/** A page whose first element throws, above a heading that renders. */
 const BARRED: Spec = {
   root: 'page',
   elements: {
     page: { type: 'Stack', props: { direction: 'vertical' }, children: ['bar', 'title'] },
-    bar: { type: 'AppBar', props: { app: 'Trip planner', links: null, tag: null }, children: [] },
+    bar: { type: 'Thrower', props: {}, children: [] },
     title: {
       type: 'Heading',
       props: { text: 'Plan the trip', level: 'h1' },
       children: [],
     },
+  },
+};
+
+/** The same page without the element that throws. */
+const CLEAN: Spec = {
+  root: 'page',
+  elements: {
+    page: { type: 'Stack', props: { direction: 'vertical' }, children: ['title'] },
+    title: BARRED.elements.title!,
   },
 };
 
@@ -57,6 +65,7 @@ describe('an element that throws while rendering', () => {
     render(
       <GenerativePage
         spec={BARRED}
+        registry={THROWING}
         store={createStateStore({})}
         scope={{}}
         onElementError={(error, info) => reports.push([error, info])}
@@ -64,8 +73,8 @@ describe('an element that throws while rendering', () => {
     );
     expect(reports).toHaveLength(1);
     const [error, info] = reports[0]!;
-    expect(String(error)).toContain('no brand in scope');
-    expect(info.type).toBe('AppBar');
+    expect(String(error)).toContain('the element threw');
+    expect(info.type).toBe('Thrower');
     expect(typeof info.componentStack).toBe('string');
     expect(screen.getByRole('heading', { name: 'Plan the trip' })).toBeTruthy();
   });
@@ -78,6 +87,7 @@ describe('an element that throws while rendering', () => {
       ) : (
         <GenerativePage
           spec={BARRED}
+          registry={THROWING}
           store={createStateStore({})}
           scope={{}}
           onElementError={() => setFailed(true)}
@@ -110,7 +120,6 @@ describe('an element that throws while rendering', () => {
         spec={spec}
         store={createStateStore({ result: { lines: 'not a list' } })}
         scope={{}}
-        brand={BRAND}
         onElementError={onElementError}
       />,
     );
@@ -125,7 +134,15 @@ describe('an element that throws while rendering', () => {
     const { rerender } = render(
       <GenerativePage spec={null} store={store} scope={{}} onElementError={first} />,
     );
-    rerender(<GenerativePage spec={BARRED} store={store} scope={{}} onElementError={second} />);
+    rerender(
+      <GenerativePage
+        spec={BARRED}
+        registry={THROWING}
+        store={store}
+        scope={{}}
+        onElementError={second}
+      />,
+    );
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledTimes(1);
   });
@@ -151,7 +168,6 @@ describe('an element that throws while rendering', () => {
           spec={spec}
           store={createStateStore({ result: { name: { toString: 1 } } })}
           scope={{}}
-          brand={BRAND}
           onElementError={onElementError}
         />,
       );
@@ -201,9 +217,9 @@ describe('an element that throws while rendering', () => {
     const page = (onElementError?: () => void) => (
       <GenerativePage
         spec={BARRED}
+        registry={THROWING}
         store={store}
         scope={{}}
-        brand={BRAND}
         {...(onElementError ? { onElementError } : {})}
       />
     );
@@ -218,13 +234,7 @@ describe('an element that throws while rendering', () => {
   it('keeps every element mounted when the host hands a registry rebuilt on each render', () => {
     const store = createStateStore({});
     const page = () => (
-      <GenerativePage
-        spec={BARRED}
-        store={store}
-        scope={{}}
-        brand={BRAND}
-        registry={{ ...generativeRegistry }}
-      />
+      <GenerativePage spec={BARRED} store={store} scope={{}} registry={{ ...THROWING }} />
     );
     const { rerender } = render(page());
     const heading = screen.getByRole('heading', { name: 'Plan the trip' });
@@ -237,7 +247,13 @@ describe('an element that throws while rendering', () => {
     const store = createStateStore({});
     const { rerender } = render(<GenerativePage spec={null} store={store} scope={{}} />);
     rerender(
-      <GenerativePage spec={BARRED} store={store} scope={{}} onElementError={onElementError} />,
+      <GenerativePage
+        spec={BARRED}
+        registry={THROWING}
+        store={store}
+        scope={{}}
+        onElementError={onElementError}
+      />,
     );
     expect(onElementError).toHaveBeenCalledTimes(1);
   });
@@ -247,10 +263,10 @@ describe('an element that throws while rendering', () => {
     const { rerender } = render(
       <GenerativePage spec={null} store={store} scope={{}} onElementError={() => {}} />,
     );
-    rerender(<GenerativePage spec={BARRED} store={store} scope={{}} />);
+    rerender(<GenerativePage spec={BARRED} registry={THROWING} store={store} scope={{}} />);
     expect(
       logged.some(
-        (args) => typeof args[0] === 'string' && args[0].includes('Rendering error in <AppBar>'),
+        (args) => typeof args[0] === 'string' && args[0].includes('Rendering error in <Thrower>'),
       ),
     ).toBe(true);
   });
@@ -278,7 +294,6 @@ describe('an element that throws while rendering', () => {
           spec={JSON.parse(stored) as Spec}
           store={store}
           scope={{}}
-          brand={BRAND}
           onElementError={() => {
             reports += 1;
             setCount((count) => count + 1);
@@ -292,9 +307,12 @@ describe('an element that throws while rendering', () => {
 
   it('records a failure once, at json-render, when the host passes no callback', () => {
     const caught: unknown[] = [];
-    render(<GenerativePage spec={BARRED} store={createStateStore({})} scope={{}} />, {
-      onCaughtError: (error) => caught.push(error),
-    });
+    render(
+      <GenerativePage spec={BARRED} registry={THROWING} store={createStateStore({})} scope={{}} />,
+      {
+        onCaughtError: (error) => caught.push(error),
+      },
+    );
     expect(caught).toHaveLength(1);
   });
 
@@ -302,10 +320,9 @@ describe('an element that throws while rendering', () => {
     const onElementError = vi.fn();
     render(
       <GenerativePage
-        spec={BARRED}
+        spec={CLEAN}
         store={createStateStore({})}
         scope={{}}
-        brand={BRAND}
         onElementError={onElementError}
       />,
     );
@@ -313,11 +330,13 @@ describe('an element that throws while rendering', () => {
   });
 
   it('is still dropped and logged, as json-render does, when the host passes no callback', () => {
-    render(<GenerativePage spec={BARRED} store={createStateStore({})} scope={{}} />);
+    render(
+      <GenerativePage spec={BARRED} registry={THROWING} store={createStateStore({})} scope={{}} />,
+    );
     expect(screen.getByRole('heading', { name: 'Plan the trip' })).toBeTruthy();
     expect(
       logged.some(
-        (args) => typeof args[0] === 'string' && args[0].includes('Rendering error in <AppBar>'),
+        (args) => typeof args[0] === 'string' && args[0].includes('Rendering error in <Thrower>'),
       ),
     ).toBe(true);
   });
@@ -587,70 +606,5 @@ describe('the content a failed boundary compares', () => {
     let shared: object = { v: 1 };
     for (let level = 0; level < 30; level += 1) shared = { a: shared, b: shared };
     expect(contentOf(shared)).toBe('an input that cannot be written out');
-  });
-});
-
-/**
- * The brand's mark, for a host to draw as its own chrome: over a plain form,
- * or above a designed page whose layout has no app bar. It used to be drawn
- * only by the catalog's `AppBar`, so a host built a one-element spec and a
- * second page to show its own logo.
- */
-describe('the brand bar a host draws itself', () => {
-  it("draws the brand's logo pair and the app's name off the brand in scope", () => {
-    const { container } = render(
-      <BrandProvider manifest={BRAND}>
-        <BrandBar app="Trip planner" tag="travel.plan_trip" />
-      </BrandProvider>,
-    );
-    const banner = screen.getByRole('banner');
-    expect(banner.textContent).toContain('Trip planner');
-    expect(banner.textContent).toContain('travel.plan_trip');
-    const logos = [...container.querySelectorAll('img')];
-    expect(logos.map((img) => img.getAttribute('src'))).toEqual([
-      BRAND.logo.onLight,
-      BRAND.logo.onDark,
-    ]);
-    expect(logos.every((img) => img.getAttribute('referrerpolicy') === 'no-referrer')).toBe(true);
-  });
-
-  it("is what the catalog's AppBar draws", () => {
-    const own = render(
-      <BrandProvider manifest={BRAND}>
-        <BrandBar app="Trip planner" links={['Docs']} />
-      </BrandProvider>,
-    );
-    const ownHtml = own.container.innerHTML;
-    own.unmount();
-    const spec: Spec = {
-      root: 'bar',
-      elements: {
-        bar: {
-          type: 'AppBar',
-          props: { app: 'Trip planner', links: ['Docs'], tag: null },
-          children: [],
-        },
-      },
-    };
-    const page = render(
-      <GenerativePage spec={spec} store={createStateStore({})} scope={{}} brand={BRAND} />,
-    );
-    const root = page.container.firstElementChild!;
-    expect(root.className).toContain('@container');
-    expect(root.innerHTML).toBe(ownHtml);
-  });
-
-  it('draws a link the layout names twice twice, under keys React can tell apart', () => {
-    const { container } = render(
-      <BrandProvider manifest={BRAND}>
-        <BrandBar app="Trip planner" links={['Docs', 'Docs']} />
-      </BrandProvider>,
-    );
-    expect(container.querySelectorAll('nav a')).toHaveLength(2);
-    expect(logged.flat().join(' ')).not.toMatch(/same key/);
-  });
-
-  it('names the cure when no brand is in scope', () => {
-    expect(() => render(<BrandBar app="Trip planner" />)).toThrow(/no brand in scope/);
   });
 });

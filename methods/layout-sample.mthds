@@ -81,5 +81,5 @@ paths        = { from = "brief.paths" }
 run_control  = { from = "brief.run_control" }
 returns      = { from = "brief.returns" }
 frame        = { from = "brief.frame" }
-style        = { from = "brief.style" }
+shell        = { from = "brief.shell" }
 sample_state = { from = "written_sample" }

@@ -76,8 +76,8 @@ export {
   resultBrief,
   type BriefSubject,
   type DesignerBrief,
+  type DesignerOptionEntry,
   type DesignerPathEntry,
-  type DesignerStyle,
   type InputBriefOptions,
   type ResultBriefOptions,
 } from '../brief';

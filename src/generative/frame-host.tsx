@@ -10,7 +10,8 @@ import * as React from 'react';
  * through `Composer`, and one written for the `result` frame places the
  * host's actions through `ResultHeader`. What those rows SAY beyond the
  * layout's own words is the host's knowledge: how long a run usually takes,
- * what the result's actions are called and what they do. The layout names
+ * what the result's actions are called and what they do, and the value a
+ * reference was given last. The layout names
  * where they go; the host fills them.
  */
 export interface FrameHost {
@@ -20,6 +21,13 @@ export interface FrameHost {
   actions?: readonly string[];
   /** What an action does, by its label. */
   onAction?: (label: string) => void;
+  /**
+   * The value a reference input was given on the app's last run, by the
+   * input's path, with the words its one-tap button shows ("Use last: Q3
+   * playbook"): a `ReferencePicker` offers it. The host keeps its runs, so
+   * it alone knows; absent, the picker offers nothing.
+   */
+  lastValue?: (path: string) => { value: unknown; label: string } | undefined;
 }
 
 const FrameHostContext = React.createContext<FrameHost>({});

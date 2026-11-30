@@ -8,6 +8,7 @@ import { waitingFields } from '../core/readiness';
 import { useFieldStrings, useResolveUrl } from '../react';
 import { fieldLabel, useFieldPresentation } from '../react/field-presentation';
 import { focusOutlineClass, linkTextClass } from '../react/role-tokens';
+import { locatedProblemMessage } from '../react/value-problem';
 import {
   actionShadowClass,
   headingClass,
@@ -20,9 +21,10 @@ import { frameComponents } from './frame-definitions';
 import { shareAmount } from './share-amount';
 import { useFrameHost } from './frame-host';
 import { formatAmount, formatDay } from './format';
-import { INPUTS_ROOT, inputFieldAtPath, joinPath } from './paths';
+import { INPUTS_ROOT, inputFieldAtPath, joinPath, resultFieldAtPath } from './paths';
 import { type PlacedInput, usePlacedInputs } from './placed-inputs';
-import { useAbsolutePath, useDescriptorScope } from './registry';
+import { Unresolved, useAbsolutePath, useDescriptorScope, useValueText } from './registry';
+import { VerdictLine } from '../react/result-parts';
 
 /**
  * The renderers of the two frames' vocabularies (`frame-definitions.ts`): the
@@ -58,7 +60,8 @@ interface ComposerProps {
 const NAMED_WAITING = 3;
 
 /**
- * What the run waits for, in the action row's words: the fields to fill for
+ * What the run waits for, in the action row's words: the first value to fix,
+ * with what is wrong with it, then the fields to fill for
  * the inputs the kernel's readiness counts as missing (`waitingFields`), or
  * nothing once none is. Inside a structure those are the members it refuses,
  * since a composer commonly spreads one structure's members over the page,
@@ -75,13 +78,40 @@ function useRunWaitsFor(): string | undefined {
   const presentation = useFieldPresentation();
   const strings = useFieldStrings();
   const waiting = waitingFields(inputs ?? [], isRecord(values) ? values : undefined)
-    .map(({ field, path }) => {
+    .map(({ field, path, problem }) => {
       const at = joinPath(INPUTS_ROOT, ...path);
-      return { field, path, on: placed.get(at), rank: rankOf(placed, at) };
+      return { field, path, problem, on: placed.get(at), rank: rankOf(placed, at) };
     })
     // A stable sort: what the page does not place keeps the descriptor's order, after the rest.
     .sort((a, b) => a.rank - b.rank);
   if (waiting.length === 0) return undefined;
+  // An input holding a value its facts refuse is not to fill but to fix, and
+  // the line says what is wrong with it - the first one, before the inputs
+  // still to fill. A method's pattern is judged at the run's own checks, not
+  // here, since this line follows every keystroke.
+  const fixing = waiting.find((entry) => entry.problem !== undefined);
+  const fixLabel = fixing
+    ? (fixing.on?.label ?? fieldLabel(fixing.field.title, fixing.field.name, presentation))
+    : undefined;
+  const fixMessage = fixing?.problem
+    ? locatedProblemMessage(fixing.problem, strings, (leaf) =>
+        fieldLabel(leaf.title, leaf.name, presentation),
+      )
+    : undefined;
+  const fix =
+    fixLabel !== undefined && fixMessage !== undefined
+      ? strings.runWaitsToFix(fixLabel, fixMessage, 0)
+      : undefined;
+  const toFill = waiting.filter((entry) => entry.problem === undefined);
+  // Every input holding a refused value blocks the run as an empty one does,
+  // so the ones past the first, which the line does not name, are counted in
+  // its "N more": with what is still to fill when there is any, else after
+  // the fix itself.
+  const unnamedFixes = waiting.filter((entry) => entry.problem !== undefined).length - 1;
+  if (toFill.length === 0)
+    return fixLabel !== undefined && fixMessage !== undefined
+      ? strings.runWaitsToFix(fixLabel, fixMessage, unnamedFixes)
+      : undefined;
   const labelAt = (path: readonly string[]): string | undefined => {
     const field = inputFieldAtPath(inputs ?? [], joinPath(INPUTS_ROOT, ...path));
     if (!field) return undefined;
@@ -90,7 +120,7 @@ function useRunWaitsFor(): string | undefined {
       fieldLabel(field.title, field.name, presentation)
     );
   };
-  const named = waiting.slice(0, NAMED_WAITING);
+  const named = toFill.slice(0, NAMED_WAITING);
   const labels = named.map(
     ({ field, on }) => on?.label ?? fieldLabel(field.title, field.name, presentation),
   );
@@ -102,7 +132,8 @@ function useRunWaitsFor(): string | undefined {
     const around = shared && parent.length > 0 ? labelAt(parent) : undefined;
     return around ? `${label} (${around})` : label;
   });
-  return strings.runWaitsFor(names, waiting.length - names.length);
+  const fill = strings.runWaitsFor(names, toFill.length - names.length + Math.max(unnamedFixes, 0));
+  return fix ? `${fix} ${fill}` : fill;
 }
 
 /**
@@ -250,7 +281,6 @@ interface ResultHeaderProps {
 }
 
 function ResultHeader({ props }: BaseComponentProps<ResultHeaderProps>) {
-  const host = useFrameHost();
   return (
     <div className="flex items-start justify-between gap-6 @max-lg:flex-col">
       <div className="min-w-0">
@@ -269,26 +299,84 @@ function ResultHeader({ props }: BaseComponentProps<ResultHeaderProps>) {
           <p className="mt-2 text-[15px] text-muted-foreground">{props.subtitle}</p>
         ) : null}
       </div>
-      {host.actions && host.actions.length > 0 && host.onAction ? (
-        <div className="flex shrink-0 gap-2">
-          {host.actions.map((label, i) => (
-            <button
-              key={`${i}-${label}`}
-              type="button"
-              onClick={() => host.onAction?.(label)}
-              className={cn(
-                'inline-flex min-h-11 items-center rounded-[var(--radius,0.5rem)] px-4 text-sm font-semibold @lg:min-h-9',
-                focusOutlineClass,
-                i === 0
-                  ? 'bg-primary text-primary-foreground'
-                  : 'border border-border bg-background text-foreground',
-              )}
-            >
-              {label}
-            </button>
-          ))}
+      <HostActions />
+    </div>
+  );
+}
+
+/** The host's actions on the result, primary first, at the header's right. */
+function HostActions() {
+  const host = useFrameHost();
+  if (!host.actions || host.actions.length === 0 || !host.onAction) return null;
+  return (
+    <div className="flex shrink-0 gap-2">
+      {host.actions.map((label, i) => (
+        <button
+          key={`${i}-${label}`}
+          type="button"
+          onClick={() => host.onAction?.(label)}
+          className={cn(
+            'inline-flex min-h-11 items-center rounded-[var(--radius,0.5rem)] px-4 text-sm font-semibold @lg:min-h-9',
+            focusOutlineClass,
+            i === 0
+              ? 'bg-primary text-primary-foreground'
+              : 'border border-border bg-background text-foreground',
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ─── Result: VerdictHeader ───────────────────────────────────────────────────
+
+interface VerdictHeaderProps {
+  path: string;
+  eyebrow?: string | null;
+  title: string;
+  subtitle?: string | null;
+}
+
+/**
+ * The result's heading when its record states a verdict (`part = "verdict"`):
+ * the title as the h1 and, beside it, the verdict drawn as the plain page
+ * draws it first (`VerdictLine`): a choice in its option's words and tone, a
+ * yes or no as the word, a number in its unit. The verdict's path is literal,
+ * so the descriptor, never the layout, says what it reads as.
+ */
+function VerdictHeader({ props }: BaseComponentProps<VerdictHeaderProps>) {
+  const scope = useDescriptorScope();
+  const path = useAbsolutePath(props.path) ?? '';
+  const field = scope.result && path ? resultFieldAtPath(scope.result, path) : undefined;
+  const value = useStateValue<unknown>(path);
+  return (
+    <div className="flex items-start justify-between gap-6 @max-lg:flex-col">
+      <div className="min-w-0">
+        {props.eyebrow ? (
+          <p className={cn('mb-1.5 text-[13px] font-semibold', linkTextClass)}>{props.eyebrow}</p>
+        ) : null}
+        <h1
+          className={cn(
+            'text-[28px] leading-[1.12] text-balance text-foreground @lg:text-[32px]',
+            headingClass(700, true),
+          )}
+        >
+          {props.title}
+        </h1>
+        <div className="mt-3" data-verdict-header="">
+          {field ? (
+            <VerdictLine field={field} value={value} prominent />
+          ) : (
+            <Unresolved path={props.path} side="result" />
+          )}
         </div>
-      ) : null}
+        {props.subtitle ? (
+          <p className="mt-2 text-[15px] text-muted-foreground">{props.subtitle}</p>
+        ) : null}
+      </div>
+      <HostActions />
     </div>
   );
 }
@@ -489,7 +577,7 @@ function Fact({
 }: BaseComponentProps<{ label: string; value?: unknown; detail?: string | null }>) {
   // What the value writes out, so a structure, which writes out as nothing,
   // shows the dash an absent value shows.
-  const text = textOf(props.value);
+  const text = useValueText(props.value);
   return (
     <div className="flex flex-col gap-1 rounded-[var(--radius,0.5rem)] border border-border bg-background px-4 py-3">
       <span className="text-[13px] text-muted-foreground">{props.label}</span>
@@ -504,7 +592,7 @@ function Fact({
 }
 
 function Detail({ props }: BaseComponentProps<{ label: string; value?: unknown }>) {
-  const text = textOf(props.value);
+  const text = useValueText(props.value);
   if (text === '') return null;
   return (
     // A rule between the rows of a list of details, never under one set in a
@@ -587,6 +675,7 @@ export const frameRenderers = withDeclaredProps(
     Composer: (ctx: BaseComponentProps<ComposerProps>) => <Composer {...ctx} />,
     FieldGroup: (ctx: BaseComponentProps<{ title?: string | null }>) => <FieldGroup {...ctx} />,
     ResultHeader: (ctx: BaseComponentProps<ResultHeaderProps>) => <ResultHeader {...ctx} />,
+    VerdictHeader: (ctx: BaseComponentProps<VerdictHeaderProps>) => <VerdictHeader {...ctx} />,
     ProportionBar: (ctx: BaseComponentProps<ProportionBarProps>) => <ProportionBar {...ctx} />,
     Swatches: (ctx: BaseComponentProps<{ colors: string[] }>) => <Swatches {...ctx} />,
     Picture: (
@@ -602,5 +691,5 @@ export const frameRenderers = withDeclaredProps(
   // ceiling are read as written too: a decimal a payload carries as text is
   // a number the bar can draw, where its nearest value, nothing, would put
   // the parts' sum in its place.
-  { Picture: ['path'], ProportionBar: ['total', 'of'] },
+  { Picture: ['path'], VerdictHeader: ['path'], ProportionBar: ['total', 'of'] },
 );

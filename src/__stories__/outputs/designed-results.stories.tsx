@@ -1,0 +1,155 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, within } from 'storybook/test';
+import { ResultView } from '../result-view';
+import { CONTRACTS, OUTPUT_FORM } from '../_generated/meaning';
+import { PAYLOADS } from '../_generated/meaning.payloads';
+
+/**
+ * What a method's meaning draws on a result page (MTHDS `9.2.0`): the verdict
+ * first, in its tone; a record's title, summary and headline numbers; cards
+ * for a list of records with a title; badges from an option's tone; money,
+ * percentages and measures from a `unit`; a meter between two bounds; the
+ * totals and averages a field declares; and a list counted by its verdict.
+ *
+ * Each descriptor is an output carrier of the `meaning` case
+ * (`src/__stories__/_structures/meaning.mthds`), projected by the engine with
+ * those facts stated, and each payload is what running that carrier returned
+ * (`_generated/meaning.payloads.ts`, from `make fixtures-runs ONLY=meaning`).
+ * Every story renders twice - the `ThemePair` decorator shows both themes.
+ */
+
+const meta = {
+  title: 'Outputs/Designed Results',
+  component: ResultView,
+  args: {
+    contracts: CONTRACTS,
+    outputForm: OUTPUT_FORM,
+    domain: 'meaning',
+    pipeCode: 'links_checked',
+    value: PAYLOADS['meaning.links_checked'],
+    presentation: 'app',
+    maxWidth: 720,
+  },
+} satisfies Meta<typeof ResultView>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const BOTH_THEMES = 2;
+
+/** An amount as the English locale writes euros, so an assertion follows the payload a run returned. */
+const euros = (amount: number): string =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' }).format(amount);
+
+interface Link {
+  status: string;
+  response_ms: number;
+}
+const links = PAYLOADS['meaning.links_checked'] as Link[];
+const itinerary = PAYLOADS['meaning.itinerary'] as { estimated_total: number };
+const invoice = PAYLOADS['meaning.invoice'] as { total: number };
+
+/**
+ * A list of link checks, as cards: each its url as a title and its status as
+ * a toned verdict, the list counted by status above them and the average
+ * response time below them, in milliseconds.
+ */
+export const CountedCardsWithAverage: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.querySelectorAll('[data-verdict-counts]')).toHaveLength(BOTH_THEMES);
+    const up = links.filter((link) => link.status === 'up').length;
+    await expect(canvas.getAllByRole('list', { name: 'By verdict' })[0]).toHaveTextContent(
+      `${up} Up`,
+    );
+    await expect(canvasElement.querySelectorAll('[data-record-cards]')).toHaveLength(BOTH_THEMES);
+    await expect(canvasElement.querySelectorAll('[data-aggregate="average"]')).toHaveLength(
+      BOTH_THEMES,
+    );
+  },
+};
+
+/** The same list in `studio`: a table, its status column as badges, the response times right-aligned in their unit. */
+export const TableInStudio: Story = {
+  args: { presentation: 'studio' },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('table')).toHaveLength(BOTH_THEMES);
+    await expect(
+      canvasElement.querySelectorAll('td [data-tone="negative"]').length,
+    ).toBeGreaterThan(0);
+  },
+};
+
+/**
+ * An itinerary: its title as the heading, its overview as the lead, the
+ * estimated total as a tile in euros, the days as cards, and the costs in
+ * euros with their total under them.
+ */
+export const RecordAnatomy: Story = {
+  args: {
+    pipeCode: 'itinerary',
+    value: PAYLOADS['meaning.itinerary'],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('[data-record-title]').length).toBeGreaterThan(0);
+    // The total is looked for inside the tiles: the costs add up to it, so the
+    // summed footer under them shows the same amount and would satisfy a query
+    // over the whole canvas whatever the tile showed.
+    const tiles = [...canvasElement.querySelectorAll<HTMLElement>('[data-metric-tiles]')];
+    await expect(tiles).toHaveLength(BOTH_THEMES);
+    for (const tile of tiles) {
+      await expect(within(tile).getByText(euros(itinerary.estimated_total))).toBeTruthy();
+    }
+    await expect(canvasElement.querySelectorAll('[data-aggregate="sum"]')).toHaveLength(
+      BOTH_THEMES,
+    );
+    // The practical notes are sentences in chips: each wraps inside its row,
+    // where a one-line chip wider than the pane ran out of it to the left.
+    const chips = [...canvasElement.querySelectorAll<HTMLElement>('[data-chips] > *')];
+    await expect(chips.length).toBeGreaterThan(0);
+    for (const chip of chips) {
+      const row = chip.closest<HTMLElement>('[data-chips]')!.getBoundingClientRect();
+      const box = chip.getBoundingClientRect();
+      await expect(box.left).toBeGreaterThanOrEqual(row.left - 0.5);
+      await expect(box.right).toBeLessThanOrEqual(row.right + 0.5);
+    }
+  },
+};
+
+/** A sentiment: the verdict first and large, in its tone, the confidence as a meter between 0 and 1. */
+export const VerdictAndMeter: Story = {
+  args: {
+    pipeCode: 'sentiment',
+    value: PAYLOADS['meaning.sentiment'],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('[data-verdict-line]')).toHaveLength(BOTH_THEMES);
+    await expect(canvasElement.querySelectorAll('[role="meter"]')).toHaveLength(BOTH_THEMES);
+  },
+};
+
+/** An invoice in euros: its total as a tile, its lines' prices in euros and their quantities summed. */
+export const MoneyAndTotals: Story = {
+  args: {
+    pipeCode: 'invoice',
+    value: PAYLOADS['meaning.invoice'],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText(euros(invoice.total)).length).toBeGreaterThanOrEqual(
+      BOTH_THEMES,
+    );
+    await expect(canvasElement.querySelectorAll('[data-aggregate="sum"]')).toHaveLength(
+      BOTH_THEMES,
+    );
+  },
+};
+
+/** The same invoice in French: the euro after the amount, a comma for the decimals. */
+export const MoneyInFrench: Story = {
+  args: {
+    pipeCode: 'invoice',
+    value: PAYLOADS['meaning.invoice'],
+    locale: 'fr',
+  },
+};

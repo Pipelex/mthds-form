@@ -1,7 +1,7 @@
 /**
  * Generated from src/__stories__/_structures/tables.mthds - DO NOT EDIT.
  *
- * Record lists whose values press on the table's own rules rather than on the choice of a table. A link checker's report is a table whose name column holds web addresses: each one a single token, and some of them longer than any panel is wide, which is the value the name cell has to wrap without widening the table. A services contract's clauses are a table of four columns of full sentences, run once in English and once in French, whose long words are what a column that wraps must still fit. Every pipe runs for real.
+ * Record lists whose values press on the table's own rules rather than on the choice of a table. A link checker's report is a table whose name column holds web addresses: each one a single token, and some of them longer than any panel is wide, which is the value the name cell has to wrap without widening the table. A services contract's clauses are a table of four columns of full sentences, run once in English and once in French, whose long words are what a column that wraps must still fit. Every pipe runs for real. An invoice's lines checked against their purchase order are a table whose finding is a toned choice, each option drawn as a badge in its tone, and the longest option's words are wider than the column a narrow panel leaves it.
  *
  * Regenerate with `make fixtures`. The pipes below are synthesized carriers:
  * the authored bundle declares structures only. See scripts/generate-fixtures.mjs.
@@ -9,7 +9,12 @@
 import type { InputForm, OutputForm, PipeIOContracts } from 'mthds/protocol';
 
 /** Every pipe_ref this case projects, in sorted order. */
-export const PIPE_REFS = ['tables.clauses', 'tables.clauses_fr', 'tables.links'] as const;
+export const PIPE_REFS = [
+  'tables.clauses',
+  'tables.clauses_fr',
+  'tables.line_checks',
+  'tables.links',
+] as const;
 
 export const CONTRACTS: PipeIOContracts = {
   'tables.clauses': {
@@ -20,13 +25,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -41,7 +107,7 @@ export const CONTRACTS: PipeIOContracts = {
         $defs: {
           tables__Clause: {
             description:
-              'One clause of a services contract, summarised for the client who signs it — four columns of full sentences, none of\nwhich a cell can hold on one line',
+              'One clause of a services contract, summarised for the client who signs it — four columns of full sentences, none of which a cell can hold on one line',
             properties: {
               exception: {
                 description: 'When the obligation does not apply, in one full sentence',
@@ -95,13 +161,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -116,7 +243,7 @@ export const CONTRACTS: PipeIOContracts = {
         $defs: {
           tables__Clause: {
             description:
-              'One clause of a services contract, summarised for the client who signs it — four columns of full sentences, none of\nwhich a cell can hold on one line',
+              'One clause of a services contract, summarised for the client who signs it — four columns of full sentences, none of which a cell can hold on one line',
             properties: {
               exception: {
                 description: 'When the obligation does not apply, in one full sentence',
@@ -162,6 +289,138 @@ export const CONTRACTS: PipeIOContracts = {
       optional: false,
     },
   },
+  'tables.line_checks': {
+    inputs: {
+      note: {
+        concept_ref: 'native.Text',
+        item_count: null,
+        json_schema: {
+          description: 'A text',
+          properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
+            text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The text',
+              title: 'Text',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+            },
+          },
+          title: 'native.Text',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'plain',
+      },
+    },
+    output: {
+      concept_ref: 'tables.LineCheck',
+      item_count: null,
+      json_schema: {
+        $defs: {
+          tables__LineCheck: {
+            description:
+              "One line of a supplier's invoice checked against its purchase order — a record whose finding is a toned choice, some of whose options' words are longer than a narrow column is wide",
+            properties: {
+              amount: {
+                description: 'What the line bills, in euros',
+                title: 'Amount',
+                type: 'number',
+              },
+              finding: {
+                description: 'What the check found',
+                enum: ['matches', 'price_differs', 'not_ordered'],
+                title: 'Finding',
+                type: 'string',
+              },
+              item: {
+                description: 'What the line bills for, in a few words',
+                maxLength: 60,
+                title: 'Item',
+                type: 'string',
+              },
+            },
+            required: ['item', 'amount', 'finding'],
+            title: 'tables__LineCheck',
+            type: 'object',
+          },
+        },
+        properties: {
+          items: {
+            items: {
+              $ref: '#/$defs/tables__LineCheck',
+            },
+            title: 'Items',
+            type: 'array',
+          },
+        },
+        required: ['items'],
+        title: 'ListContent[tables__LineCheck]',
+        type: 'object',
+      },
+      multiplicity: 'variable',
+      optional: false,
+    },
+  },
   'tables.links': {
     inputs: {
       note: {
@@ -170,13 +429,74 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'A text',
           properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
             text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
               description: 'The text',
               title: 'Text',
-              type: 'string',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
             },
           },
-          required: ['text'],
           title: 'native.Text',
           type: 'object',
         },
@@ -256,6 +576,19 @@ export const INPUT_FORM: InputForm = {
     ],
   },
   'tables.clauses_fr': {
+    fields: [
+      {
+        concept_ref: 'native.Text',
+        description: 'A text',
+        gating: true,
+        kind: 'prose',
+        name: 'note',
+        presence: 'plain',
+        required: true,
+      },
+    ],
+  },
+  'tables.line_checks': {
     fields: [
       {
         concept_ref: 'native.Text',
@@ -378,6 +711,63 @@ export const OUTPUT_FORM: OutputForm = {
       required: true,
     },
   },
+  'tables.line_checks': {
+    field: {
+      concept_ref: 'tables.LineCheck',
+      description:
+        "One line of a supplier's invoice checked against its purchase order — a record whose finding is a toned choice, some of whose options' words are longer than a narrow column is wide",
+      item: {
+        concept_ref: 'tables.LineCheck',
+        description:
+          "One line of a supplier's invoice checked against its purchase order — a record whose finding is a toned choice, some of whose options' words are longer than a narrow column is wide",
+        fields: [
+          {
+            description: 'What the line bills for, in a few words',
+            kind: 'text',
+            max_length: 60,
+            name: 'item',
+            required: true,
+          },
+          {
+            description: 'What the line bills, in euros',
+            integer: false,
+            kind: 'number',
+            name: 'amount',
+            required: true,
+          },
+          {
+            choices: ['matches', 'price_differs', 'not_ordered'],
+            description: 'What the check found',
+            kind: 'enum',
+            name: 'finding',
+            options: [
+              {
+                label: 'Matches the purchase order',
+                tone: 'positive',
+                value: 'matches',
+              },
+              {
+                label: 'Unit price differs from purchase order',
+                tone: 'caution',
+                value: 'price_differs',
+              },
+              {
+                label: 'Not on the purchase order',
+                tone: 'negative',
+                value: 'not_ordered',
+              },
+            ],
+            required: true,
+          },
+        ],
+        kind: 'object',
+        required: true,
+      },
+      kind: 'list',
+      name: 'output',
+      required: true,
+    },
+  },
   'tables.links': {
     field: {
       concept_ref: 'tables.Link',
@@ -435,6 +825,8 @@ export const OUTPUT_FORM: OutputForm = {
 export const PIPE_DESCRIPTIONS: Record<string, string> = {
   'tables.clauses': 'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'tables.clauses_fr': 'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
+  'tables.line_checks':
+    'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'tables.links': 'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
 };
 

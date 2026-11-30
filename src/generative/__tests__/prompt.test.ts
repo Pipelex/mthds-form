@@ -87,7 +87,7 @@ describe('the catalog as the designer method receives it', () => {
     expect(byName.Stack!.accepts_children).toBe(true);
     expect(byName.Metric!.accepts_children).toBe(false);
     expect(byName.Cta!.events).toEqual(['press']);
-    expect(byName.Footer!.events).toEqual([]);
+    expect(byName.Hero!.events).toEqual([]);
   });
 });
 
@@ -293,7 +293,7 @@ describe('the catalog of each frame', () => {
 
   it('leaves out of both moments what the host draws, and the side panel', () => {
     for (const frame of ['composer', 'result'] as const) {
-      for (const name of ['AppBar', 'Footer', 'Workspace', 'Rail', 'Cta', 'Button', 'Hero']) {
+      for (const name of ['Workspace', 'Rail', 'Cta', 'Button', 'Hero']) {
         expect(names(frame), `${frame}: ${name}`).not.toContain(name);
       }
     }

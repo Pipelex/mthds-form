@@ -908,26 +908,49 @@ describe('a host catalog of its own', () => {
 });
 
 describe('a component a page has one of', () => {
-  it("refuses a second AppBar or Footer, which render the page's landmarks", () => {
-    const verdict = validateAgainstCatalog({
-      root: 'page',
-      elements: {
-        page: { type: 'Stack', props: {}, children: ['bar', 'hero', 'bar2', 'foot', 'foot2'] },
-        bar: { type: 'AppBar', props: { app: 'Trips' }, children: [] },
-        bar2: { type: 'AppBar', props: { app: 'Trips, again' }, children: [] },
-        hero: { type: 'Hero', props: { headline: 'Plan a trip' }, children: [] },
-        foot: { type: 'Footer', props: { text: 'Runs on Pipelex.' }, children: [] },
-        foot2: { type: 'Footer', props: { text: 'Twice.' }, children: [] },
+  it("refuses a ResultHeader beside a VerdictHeader, or a second VerdictHeader: each renders the result's header", () => {
+    const head = { type: 'ResultHeader', props: { title: 'Trip' }, children: [] };
+    const verdictHeader = {
+      type: 'VerdictHeader',
+      props: { path: '/result/verdict', title: 'Trip', eyebrow: null, subtitle: null },
+      children: [],
+    };
+    const both = validateAgainstCatalog(
+      {
+        root: 'page',
+        elements: {
+          page: { type: 'Stack', props: {}, children: ['head', 'verdict'] },
+          head,
+          verdict: verdictHeader,
+        },
       },
+      frameCatalog('result'),
+    );
+    expect(both.ok).toBe(false);
+    expect(formatProblems(both.problems)).toContain(
+      "[verdict] a second h1 (VerdictHeader's h1, after ResultHeader's h1 at [head])",
+    );
+    const twice = validateAgainstCatalog(
+      {
+        root: 'page',
+        elements: {
+          page: { type: 'Stack', props: {}, children: ['one', 'two'] },
+          one: verdictHeader,
+          two: verdictHeader,
+        },
+      },
+      frameCatalog('result'),
+    );
+    expect(formatProblems(twice.problems)).toContain('[two] a second VerdictHeader (after [one])');
+  });
+
+  it("refuses an AppBar or a Footer, whose chrome is the host shell's own now", () => {
+    const verdict = validateAgainstCatalog({
+      root: 'bar',
+      elements: { bar: { type: 'AppBar', props: { app: 'Trips' }, children: [] } },
     });
     expect(verdict.ok).toBe(false);
-    const text = formatProblems(verdict.problems);
-    expect(text).toContain(
-      "[bar2] a second AppBar (after [bar]): at most one on a page, since it renders as the page's banner.",
-    );
-    expect(text).toContain(
-      "[foot2] a second Footer (after [foot]): at most one on a page, since it renders as the page's contentinfo.",
-    );
+    expect(formatProblems(verdict.problems)).toContain('AppBar');
   });
 });
 
@@ -970,8 +993,8 @@ describe('a closed vocabulary nested inside a prop', () => {
         t: {
           type: 'DataTable',
           props: {
-            rows: { $state: '/result/rows' },
-            columns: [{ key: 'when', label: 'When', format: { $state: '/ui/format' } }],
+            path: '/result/rows',
+            columns: [{ path: 'when', label: 'When', format: { $state: '/ui/format' } }],
             caption: null,
           },
           children: [],

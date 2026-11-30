@@ -2,8 +2,8 @@ import type { z } from 'zod';
 
 /**
  * A component's props, as the one-line signature the designer method lists it
- * under: `{ text: string, tag?: string }` for a `Footer`, whose `tag` is
- * declared `.nullable()`, or `{ label: string, value: unknown, unit?: string,
+ * under: `{ title?: string, lede?: string }` for a `SettingsFold`, whose two
+ * props are declared `.nullable()`, or `{ label: string, value: unknown, unit?: string,
  * format?: "plain" | "integer" | "decimal" | "compact" }` for a `Metric`.
  *
  * It renders the SAME text json-render's own prompt renders for a zod schema,

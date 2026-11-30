@@ -23,3 +23,15 @@ subject    = { type = "text", description = "What the clause is about, in a few 
 obligation = { type = "text", description = "What the clause obliges a party to do, in one or two full sentences", required = true }
 exception  = { type = "text", description = "When the obligation does not apply, in one full sentence", required = true }
 remedy     = { type = "text", description = "What happens when the obligation is not met, in one or two full sentences", required = true }
+
+[concept.LineCheck]
+description = "One line of a supplier's invoice checked against its purchase order — a record whose finding is a toned choice, some of whose options' words are longer than a narrow column is wide"
+
+[concept.LineCheck.structure]
+item    = { type = "text", description = "What the line bills for, in a few words", required = true, max_length = 60 }
+amount  = { type = "number", description = "What the line bills, in euros", required = true }
+finding = { description = "What the check found", required = true, choices = [
+  { value = "matches", label = "Matches the purchase order", tone = "positive" },
+  { value = "price_differs", label = "Unit price differs from purchase order", tone = "caution" },
+  { value = "not_ordered", label = "Not on the purchase order", tone = "negative" },
+] }

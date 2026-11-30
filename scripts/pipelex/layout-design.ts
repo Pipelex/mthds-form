@@ -4,14 +4,14 @@ import { fileURLToPath } from 'node:url';
 import type { RunResults, WaitForResultOptions } from '@pipelex/sdk';
 import {
   parsePagePlan,
-  parseText,
+  parseTextWire,
   serializeBrief,
   serializeCatalog,
 } from '../../src/generated/layout-design/binder';
 import type { Brief, Catalog, PagePlan } from '../../src/generated/layout-design/types';
 import { DESIGNER_BRIEF_CONCEPT } from '../../src/generative/brief';
 import { DESIGNER_CATALOG_CONCEPT } from '../../src/generative/designer-catalog';
-import { getPipelexClient } from './client';
+import { getPipelexClient, servesPlainHttp } from './client';
 
 /**
  * The designer method, `generative.design_layout`, as one typed call.
@@ -127,8 +127,51 @@ function planOf(results: RunResults): PagePlan {
  * The pass compares it with the brief it recorded, so the record on disk is
  * held to what the model actually saw.
  */
-function briefTextOf(results: RunResults): string {
-  return parseText(stuffOf(results, BRIEF_STUFF)).text;
+function briefTextOf(results: RunResults): Promise<string> {
+  return textOf(results, stuffOf(results, BRIEF_STUFF), BRIEF_STUFF);
+}
+
+/**
+ * The most a stored text the pass reads back may weigh: a page's JSONL or a
+ * laid-out brief is tens of kilobytes, so this is a guard against a runaway
+ * artifact held whole in memory, far below the SDK's own default of 1 GiB.
+ */
+const STORED_TEXT_MAX_BYTES = 16 * 1024 * 1024;
+
+/**
+ * A `native.Text` the run returned, read whole. The runtime keeps a long text
+ * in storage and hands back its `url` and `size` in place of the text itself,
+ * so a page's JSONL or a laid-out brief past that size arrives as a
+ * reference. Every such `url` is read through the SDK's bounded artifact fetch,
+ * as a host reads one: the link minted fresh by the platform, redirects
+ * refused, a timeout over the whole exchange, and `STORED_TEXT_MAX_BYTES`
+ * enforced before and while the body arrives. A run hands its stored texts
+ * back as `pipelex-storage://` references, so a link of any other scheme is
+ * refused there by the platform's resolve route rather than fetched here
+ * without those bounds, as the global `fetch` once did. A text with neither a
+ * text nor a url is a payload this was not written against. Every failure
+ * names the run.
+ */
+async function textOf(results: RunResults, content: unknown, what: string): Promise<string> {
+  const wire = parseTextWire(content);
+  if (typeof wire.text === 'string') return wire.text;
+  if (typeof wire.url === 'string' && wire.url.length > 0) {
+    try {
+      const response = await getPipelexClient().fetchArtifact(wire.url, {
+        maxBytes: STORED_TEXT_MAX_BYTES,
+        allowHttp: servesPlainHttp(),
+      });
+      return await response.text();
+    } catch (error) {
+      throw new Error(
+        `run ${results.pipeline_run_id}: the stored ${what} could not be read: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
+  }
+  throw new Error(
+    `run ${results.pipeline_run_id}: the ${what} text carries neither a text nor a url.`,
+  );
 }
 
 /**
@@ -217,8 +260,8 @@ export async function designLayout(
     { onPoll: options.onPoll },
   );
   return {
-    jsonl: parseText(results.main_stuff).text,
-    brief: briefTextOf(results),
+    jsonl: await textOf(results, results.main_stuff, 'page'),
+    brief: await briefTextOf(results),
     plan: planOf(results),
     results,
   };
@@ -252,10 +295,10 @@ export async function designFromWrittenSample(
     { onPoll: options.onPoll },
   );
   return {
-    jsonl: parseText(results.main_stuff).text,
-    brief: briefTextOf(results),
+    jsonl: await textOf(results, results.main_stuff, 'page'),
+    brief: await briefTextOf(results),
     plan: planOf(results),
-    writtenSample: parseText(stuffOf(results, WRITTEN_SAMPLE_STUFF)).text,
+    writtenSample: await textOf(results, stuffOf(results, WRITTEN_SAMPLE_STUFF), 'written sample'),
     results,
   };
 }
@@ -302,5 +345,5 @@ export async function repairLayout(
     },
     { onPoll: options.onPoll },
   );
-  return { jsonl: parseText(results.main_stuff).text, results };
+  return { jsonl: await textOf(results, results.main_stuff, 'page'), results };
 }

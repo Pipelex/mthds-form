@@ -30,6 +30,11 @@
  * None of that is interesting to a story, and all of it is easy to get wrong.
  * So `synthesizeCarrier` owns it, and the author's file stays about structures.
  *
+ * What a method says about one slot (MTHDS `9.2.0`: its description, hints,
+ * options and contract facts) is a fact of the slot too, so the slot spec
+ * states it beside the slot's concept and the carrier declares that slot in
+ * the expanded slot form - see `SLOT_FACT_KEYS` and `slotDeclaration`.
+ *
  * ## The other kind of case: an AUTHORED method
  *
  * A structures case exists to vary the axes of a slot. An authored case is the
@@ -59,6 +64,9 @@
  *   --capture            a spec another producer wrote, validated the same way
  *   --reemit             every committed specs and payloads module, written
  *                        again from itself
+ *   --prune-stale        every stored layout stamped with an older prompt
+ *                        hash, dropped once a sweep has designed the corpus
+ *                        again
  *
  * The first is offline and free: `pipe_io_contracts`, `input_form` and the
  * output half are all projections of a declaration, so they need no run, no
@@ -146,6 +154,35 @@ const OUT_DIR = path.join(REPO, 'src/__stories__/_generated');
 const PIPELEX_PYTHON =
   process.env.PIPELEX_PYTHON ?? path.resolve(REPO, '..', 'pipelex', '.venv', 'bin', 'python');
 
+/**
+ * The oldest engine the corpus projects on. The structures state MTHDS `9.2.0`
+ * facts (a slot's `unit` and `examples`, options with words, `role` and `part`
+ * hints), which an older engine refuses in a `.mthds` file or projects without,
+ * so a fixture generated on one would silently lose them. Raise it when the
+ * corpus starts using what a newer engine adds; the refusal names both versions.
+ */
+const MIN_PIPELEX_VERSION = '0.122.0';
+
+/**
+ * The runtime's home for the passes that boot pipelex as a library. An authored
+ * method that pins a model handle loads only when an enabled backend of the
+ * deck serves it (`design_slides` pins an image model, the verdict carriers
+ * name the judgment deck), and the sibling checkout's own `.pipelex` directory
+ * is the deck that does. `PIPELEX_HOME` in the environment wins; without it,
+ * that directory is used when it exists, so a machine's personal deck does not
+ * decide whether the corpus loads.
+ */
+const PIPELEX_HOME =
+  process.env.PIPELEX_HOME ??
+  (existsSync(path.resolve(REPO, '..', 'pipelex', '.pipelex'))
+    ? path.resolve(REPO, '..', 'pipelex', '.pipelex')
+    : undefined);
+
+/** The environment every library-booting pass runs the interpreter in. */
+function pythonEnv(extra = {}) {
+  return { ...process.env, ...(PIPELEX_HOME ? { PIPELEX_HOME } : {}), ...extra };
+}
+
 /** The carrier types whose declaration carries a `prompt`. See `synthesizeCarrier`. */
 const PROMPTED_PIPE_TYPES = new Set(['PipeLLM', 'PipeImgGen', 'PipeJudge', 'PipeSearch']);
 
@@ -153,21 +190,98 @@ const MULTIPLICITIES = new Set(['single', 'variable', 'fixed']);
 const PRESENCES = new Set(['plain', 'optional', 'force']);
 const PRESENCE_SUFFIX = { plain: '', optional: '?', force: '!' };
 
+/**
+ * What a slot may state about itself beyond its concept, written into the
+ * carrier's expanded slot form (`name = { concept = "Number", unit = "EUR" }`)
+ * exactly as given: the slot's own `description`, its `hints` (`intent`,
+ * `role`), the options of a text-valued slot, and the contract facts of its
+ * value. The list is the language's, and it is closed here so a misspelt key
+ * fails against the slot spec the author wrote rather than as a TOML error in
+ * a bundle they never saw. Whether a fact APPLIES to the slot - a `unit` on a
+ * text, a fact on a structured concept - is the engine's to judge, and it
+ * refuses one that does not as `contract_fact_invalid`. `aggregate` is not
+ * here: it describes a column of records, which a slot never is.
+ */
+const SLOT_FACT_KEYS = [
+  'description',
+  'hints',
+  'choices',
+  'minimum',
+  'maximum',
+  'exclusive_minimum',
+  'exclusive_maximum',
+  'min_length',
+  'max_length',
+  'pattern',
+  'format',
+  'unit',
+  'examples',
+];
+const SLOT_KEYS = new Set([
+  'name',
+  'concept',
+  'multiplicity',
+  'presence',
+  'itemCount',
+  ...SLOT_FACT_KEYS,
+]);
+
 function die(message) {
   process.stderr.write(`generate-fixtures: ${message}\n`);
   process.exit(1);
 }
 
+/** `0.122.0` against `0.121.1`: -1, 0 or 1, by the release numbers alone. */
+function compareVersions(a, b) {
+  const parts = (version) =>
+    version
+      .split(/[.+-]/)
+      .slice(0, 3)
+      .map((n) => Number.parseInt(n, 10) || 0);
+  const [left, right] = [parts(a), parts(b)];
+  for (let i = 0; i < 3; i += 1) {
+    if (left[i] !== right[i]) return left[i] < right[i] ? -1 : 1;
+  }
+  return 0;
+}
+
+let pythonChecked = false;
+
 function requirePython() {
-  if (existsSync(PIPELEX_PYTHON)) return;
-  die(
-    `cannot find the pipelex venv interpreter at ${PIPELEX_PYTHON}.\n` +
-      `  These fixtures are projections of real bundles, so generating them needs pipelex\n` +
-      `  as a LIBRARY - a 'pipelex' on PATH is not enough. Either check out the pipelex\n` +
-      `  repo beside this one and create its venv, or set PIPELEX_PYTHON to an interpreter\n` +
-      `  that has pipelex installed. Regenerating is dev-only: the committed .ts fixtures\n` +
-      `  are what the stories read, so this is never needed just to run Storybook.`,
-  );
+  if (pythonChecked) return;
+  if (!existsSync(PIPELEX_PYTHON)) {
+    die(
+      `cannot find the pipelex venv interpreter at ${PIPELEX_PYTHON}.\n` +
+        `  These fixtures are projections of real bundles, so generating them needs pipelex\n` +
+        `  as a LIBRARY - a 'pipelex' on PATH is not enough. Either check out the pipelex\n` +
+        `  repo beside this one and create its venv, or set PIPELEX_PYTHON to an interpreter\n` +
+        `  that has pipelex installed. Regenerating is dev-only: the committed .ts fixtures\n` +
+        `  are what the stories read, so this is never needed just to run Storybook.`,
+    );
+  }
+  let version;
+  try {
+    version = execFileSync(
+      PIPELEX_PYTHON,
+      ['-c', "import importlib.metadata as m; print(m.version('pipelex'))"],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    ).trim();
+  } catch (error) {
+    die(
+      `the interpreter at ${PIPELEX_PYTHON} has no pipelex installed.` +
+        (error.stderr ? `\n${error.stderr}` : ''),
+    );
+  }
+  if (compareVersions(version, MIN_PIPELEX_VERSION) < 0) {
+    die(
+      `the interpreter at ${PIPELEX_PYTHON} runs pipelex ${version}; the corpus needs ` +
+        `${MIN_PIPELEX_VERSION} or later.\n` +
+        `  The structures state facts an older engine refuses or projects without, so a\n` +
+        `  fixture generated on it would lose them. Update the sibling checkout and its venv\n` +
+        `  (or point PIPELEX_PYTHON at a newer one).`,
+    );
+  }
+  pythonChecked = true;
 }
 
 /**
@@ -366,10 +480,13 @@ function validateSlot(caseName, pipeCode, slot, seen) {
   } else if (slot.itemCount !== undefined) {
     die(`${where}: 'itemCount' applies only to a fixed slot.`);
   }
-  // A slot's presentation intent (`{ intent = "label" }`), which the standard
-  // states on the slot rather than on the concept: a `Text` meant as one line.
-  if (slot.hints !== undefined && (typeof slot.hints !== 'object' || slot.hints === null)) {
-    die(`${where}: 'hints' must be a table, e.g. { "intent": "label" }.`);
+  for (const key of Object.keys(slot)) {
+    if (!SLOT_KEYS.has(key)) {
+      die(
+        `${where}: unknown key '${key}'. A slot states its name, concept, multiplicity, ` +
+          `presence and itemCount, and beside them ${SLOT_FACT_KEYS.join(', ')}.`,
+      );
+    }
   }
   return { ...slot, multiplicity, presence };
 }
@@ -379,6 +496,19 @@ function slotTypeExpression(slot) {
   if (slot.multiplicity === 'variable') return `${slot.concept}[]`;
   if (slot.multiplicity === 'fixed') return `${slot.concept}[${slot.itemCount}]`;
   return `${slot.concept}${PRESENCE_SUFFIX[slot.presence]}`;
+}
+
+/**
+ * A slot as the carrier declares it: the plain form `"Invoice?"` when the slot
+ * states nothing beyond its concept, else the expanded form, a table carrying
+ * the same concept expression and the slot's facts in the order the author
+ * wrote them. The two forms are the same slot when the table holds nothing
+ * else, so a slot spec with no facts writes exactly what it always did.
+ */
+function slotDeclaration(slot) {
+  const facts = Object.entries(slot).filter(([key]) => SLOT_FACT_KEYS.includes(key));
+  if (facts.length === 0) return `"${slotTypeExpression(slot)}"`;
+  return tomlValue({ concept: slotTypeExpression(slot), ...Object.fromEntries(facts) });
 }
 
 /**
@@ -433,13 +563,7 @@ function synthesizeCarrier(pipe) {
   // `Text` can only ever produce one output descriptor, which describes nothing.
   const output = pipe.output ?? 'Text';
   const type = pipe.type ?? 'PipeLLM';
-  const inputs = pipe.slots
-    .map((slot) =>
-      slot.hints
-        ? `${slot.name} = { concept = "${slotTypeExpression(slot)}", hints = ${tomlValue(slot.hints)} }`
-        : `${slot.name} = "${slotTypeExpression(slot)}"`,
-    )
-    .join(', ');
+  const inputs = pipe.slots.map((slot) => `${slot.name} = ${slotDeclaration(slot)}`).join(', ');
   // An authored prompt is for a case that needs the pipe to DO something
   // specific when the payload pass runs it - an image generator has nothing to
   // reference, and a synthesized wall of `@slot` lines is not an instruction.
@@ -578,7 +702,12 @@ function dumpViews(entry) {
     const stdout = execFileSync(
       PIPELEX_PYTHON,
       [path.join(REPO, 'scripts/dump-validate-views.py'), bundlePath],
-      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] },
+      {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: pythonEnv(),
+      },
     );
     return JSON.parse(stdout);
   } catch (error) {
@@ -1083,7 +1212,6 @@ async function loadGenerative() {
     core,
     run,
     fits,
-    styles,
   ] = await Promise.all([
     import('../src/__stories__/heroes.ts'),
     import('../src/generative/brief.ts'),
@@ -1097,12 +1225,10 @@ async function loadGenerative() {
     import('../src/core/index.ts'),
     import('../src/generative/designer-run.ts'),
     import('../src/generative/layout-fits.ts'),
-    import('../src/brand/styles.ts'),
   ]);
   return {
     ...run,
     ...fits,
-    ...styles,
     ...heroes,
     ...brief,
     ...catalog,
@@ -1187,18 +1313,16 @@ async function pinPromptHash() {
 
 /**
  * The variants of a hero this pass designs (`variantsOf`): each of its frames,
- * a whole product page with no style, and a moment of a host's
- * compose-then-result app in every app style. One brief file and one capture
- * per variant; `FRAME=` and `STYLE=` narrow a pass to some of them, as
- * `selectVariants` reads them: a style drops the unstyled pages unless
- * `FRAME=page`, and a frame or a style that is not one stops the pass before
- * anything is spent.
+ * a whole product page with no shell, and a moment of a host's
+ * compose-then-result app in the corpus shell. One brief file and one capture
+ * per variant; `FRAME=` narrows a pass to some of them, as `selectVariants`
+ * reads it, and a frame that is not one stops the pass before anything is
+ * spent.
  */
 function variantsOf(hero, g) {
   try {
     return g.selectVariants(g.variantsOf(hero), {
       frame: process.env.FRAME,
-      style: process.env.STYLE,
     });
   } catch (error) {
     die(error.message);
@@ -1236,7 +1360,7 @@ async function heroBrief(hero, g, variant = { frame: 'page' }) {
       : undefined;
     return g.inputBrief({ pipeRef, description, name }, fields, {
       frame: variant.frame,
-      style: variant.style,
+      shell: variant.shell,
       result,
     });
   }
@@ -1252,7 +1376,7 @@ async function heroBrief(hero, g, variant = { frame: 'page' }) {
     g.payloadToState(field, PAYLOADS[pipeRef]),
     {
       frame: variant.frame,
-      style: variant.style,
+      shell: variant.shell,
     },
   );
 }
@@ -1273,8 +1397,8 @@ const BRIEFS_DIR = path.join(REPO, 'data/briefs');
 
 /**
  * `data/briefs/<key>.md`, repo-relative - the provenance a spec fixture names:
- * `<pipeRef>.md` for a whole page, `<pipeRef>.<frame>.<style>.md` for a moment
- * of a host's app in a style (`briefKey`).
+ * `<pipeRef>.md` for a whole page, `<pipeRef>.<frame>.md` for a moment of a
+ * host's app (`briefKey`).
  */
 function briefRelPath(key) {
   return path.relative(REPO, path.join(BRIEFS_DIR, `${key}.md`));
@@ -1314,7 +1438,7 @@ function renderBriefs(briefs) {
         encoding: 'utf8',
         maxBuffer: 64 * 1024 * 1024,
         stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...process.env, PIPELEX_NO_DECK_NOTICE: '1' },
+        env: pythonEnv({ PIPELEX_NO_DECK_NOTICE: '1' }),
       },
     );
     return JSON.parse(stdout);
@@ -1511,7 +1635,7 @@ function writeSpecsModule(caseName, specs) {
  *
  * The third pass, and the second that costs anything. For each hero and each
  * of its variants - a whole product page, and the moment of a host's app it is
- * (`composer` or `result`) in every app style - it builds the brief as data
+ * (`composer` or `result`) in the corpus shell - it builds the brief as data
  * exactly as the briefs pass does, hands it and that frame's catalog (and,
  * with `SEED=`, a creative seed) to `methods/layout-design.mthds` on the
  * HOSTED API through `@pipelex/sdk`, compiles the text that came back as JSONL
@@ -1533,10 +1657,10 @@ function writeSpecsModule(caseName, specs) {
  * overrides every pin's temperature, for a model that fixes its own;
  * `SEED=1` generates a fresh seed per variant and `SEED=<string>` hands that
  * one over, and the fixture records it. Every fixture records the model that
- * produced it, its frame and its style, and a run with the same provenance
+ * produced it, its frame and its shell, and a run with the same provenance
  * REPLACES the earlier one; the other fixtures of the case are carried over.
- * `ONLY=<pipe code or case>` narrows the pass to some heroes, `FRAME=` and
- * `STYLE=` to some variants, and `CONCURRENCY=<n>` (default 4) runs that many
+ * `ONLY=<pipe code or case>` narrows the pass to some heroes, `FRAME=` to some
+ * variants, and `CONCURRENCY=<n>` (default 4) runs that many
  * variants at once.
  *
  * The record is held to the run at both ends. Before a variant runs, its brief
@@ -1547,9 +1671,14 @@ function writeSpecsModule(caseName, specs) {
  * that file carries: the file is the record of what the model saw, and a
  * difference means the template rendered differently there than here, which
  * is a fact to read, never one to store over.
+ *
+ * `dryRun` (`DRY=1`) checks every variant exactly as a sweep does, then lists
+ * what it would design with which model and stops there: it asks for no
+ * credentials, starts no run and writes nothing. It used to be ignored by this
+ * pass, so a sweep meant as a dry run designed for real and spent.
  */
-async function generateSpecs(only) {
-  await hostedApi('specs');
+async function generateSpecs(only, { dryRun = false } = {}) {
+  if (!dryRun) await hostedApi('specs');
   const { designerModel, designLayout, repairLayout } = await import('./pipelex/layout-design.ts');
   const g = await loadGenerative();
   const { hash } = currentPrompt(g);
@@ -1598,7 +1727,14 @@ async function generateSpecs(only) {
       jobs.push({ hero, pipeRef, variant, key, committed, descriptor });
     }
   }
-  if (jobs.length === 0) die('no variant left to design after FRAME= and STYLE=.');
+  if (jobs.length === 0) die('no variant left to design after FRAME=.');
+  if (dryRun) {
+    process.stdout.write(
+      'generate-fixtures: a dry run of the specs pass - nothing is run or written.\n',
+    );
+    for (const { key } of jobs) process.stdout.write(`  ${key}: would design with ${model}\n`);
+    return;
+  }
 
   // One module per case, carrying over what the pass does not regenerate.
   const byCase = new Map();
@@ -1621,7 +1757,7 @@ async function generateSpecs(only) {
       producer: 'pipelex-method',
       model,
       seed,
-      ...(frame ? { frame, style: variant.style } : {}),
+      ...(frame ? { frame, shell: variant.shell } : {}),
     };
     const id = g.fixtureId(provenance);
     const catalog = g.designerCatalog({ frame: variant.frame });
@@ -1799,7 +1935,7 @@ function runCost(results) {
  * discipline as the method's.
  *
  *   --capture <file.jsonl> --pipe <pipeRef> --producer <producer> --model <id>
- *             [--frame composer|result --style <style>] [--seed <string>]
+ *             [--frame composer|result [--shell <name>]] [--seed <string>]
  *             [--critic <model>:<rounds>] [--check]
  *
  * `--check` validates and reports without storing anything - for a producer
@@ -1831,15 +1967,12 @@ async function captureSpec(args) {
   if (!PRODUCERS.has(producer))
     die(`unknown producer '${producer}'. One of: ${[...PRODUCERS].join(', ')}.`);
   const frame = option('--frame') ?? 'page';
-  const style = option('--style');
+  const shell = option('--shell') ?? g.CORPUS_SHELL;
   const hero = g.HEROES.find(
     (candidate) => g.pipeRefOf(candidate) === pipeRef && g.framesOf(candidate).includes(frame),
   );
   if (!hero) die(`${pipeRef} is not a hero designed in the ${frame} frame.`);
-  if (frame !== 'page' && !g.isAppStyle(style)) {
-    die(`--frame ${frame} needs --style, one of: ${g.APP_STYLE_IDS.join(', ')}.`);
-  }
-  const variant = frame === 'page' ? { frame } : { frame, style };
+  const variant = frame === 'page' ? { frame } : { frame, shell };
   const key = g.briefKey(hero, variant);
   let critic;
   if (criticText) {
@@ -1860,7 +1993,7 @@ async function captureSpec(args) {
     model,
     ...(seed ? { seed } : {}),
     ...(critic ? { critic } : {}),
-    ...(frame === 'page' ? {} : { frame, style }),
+    ...(frame === 'page' ? {} : { frame, shell }),
   };
   const id = g.fixtureId(provenance);
   const spec = compileOrDie(g, key, id, jsonl, {
@@ -1886,6 +2019,35 @@ async function captureSpec(args) {
     `  ${pipeRef} (${id}): ${Object.keys(spec.elements).length} elements, valid\n`,
   );
   writeSpecsModule(hero.caseName, specs);
+}
+
+/**
+ * The PRUNE command: drop every stored layout stamped with a prompt hash other
+ * than the pin, once a full sweep has designed the corpus again under it. A
+ * sweep replaces a capture with the same provenance and carries every other
+ * over, so one whose variant no longer exists (a moment once designed in
+ * every app style, now in the corpus shell alone) stays behind, stale, and the
+ * corpus test then refuses it. Free: it runs nothing, and keeps every capture
+ * at the current hash as it is.
+ */
+async function pruneStale() {
+  const g = await loadGenerative();
+  const { hash } = currentPrompt(g);
+  const modules = existsSync(OUT_DIR)
+    ? readdirSync(OUT_DIR)
+        .filter((entry) => entry.endsWith('.specs.ts'))
+        .map((entry) => entry.slice(0, -'.specs.ts'.length))
+        .sort()
+    : [];
+  for (const caseName of modules) {
+    const specs = await loadSpecs(caseName);
+    const kept = specs.filter((fixture) => fixture.promptHash === hash);
+    if (kept.length === specs.length) continue;
+    process.stdout.write(
+      `  ${caseName}: dropping ${specs.length - kept.length} layout${specs.length - kept.length === 1 ? '' : 's'} stamped with an older prompt hash\n`,
+    );
+    writeSpecsModule(caseName, kept);
+  }
 }
 
 /**
@@ -1922,8 +2084,8 @@ async function reemitModules() {
   for (const caseName of specsModules) {
     // Each capture's brief under the key the sweep stored it by, `briefKey`
     // over the hero it was written for and its variant, so the two cannot
-    // name a brief differently: a framed capture's by its frame and style as
-    // well, a page capture's by its pipe alone.
+    // name a brief differently: a framed capture's by its frame as well, a
+    // page capture's by its pipe alone.
     const specs = (await loadSpecs(caseName)).map((fixture) => {
       const hero = g.heroOfCapture(fixture);
       if (!hero) {
@@ -1933,7 +2095,7 @@ async function reemitModules() {
       }
       const variant =
         fixture.frame && fixture.frame !== 'page'
-          ? { frame: fixture.frame, style: fixture.style }
+          ? { frame: fixture.frame, shell: fixture.shell }
           : { frame: 'page' };
       return { ...fixture, brief: briefRelPath(g.briefKey(hero, variant)) };
     });
@@ -2007,11 +2169,15 @@ function main() {
     return;
   }
   if (args.includes('--specs')) {
-    generateSpecs(only).catch((error) => die(error?.stack ?? String(error)));
+    generateSpecs(only, { dryRun: args.includes('--dry-run') }).catch((error) => die(error?.stack ?? String(error)));
     return;
   }
   if (args.includes('--capture')) {
     captureSpec(args).catch((error) => die(error?.stack ?? String(error)));
+    return;
+  }
+  if (args.includes('--prune-stale')) {
+    pruneStale().catch((error) => die(error?.stack ?? String(error)));
     return;
   }
   if (args.includes('--reemit')) {

@@ -98,7 +98,7 @@ describe('the server entry, ./generative/headless', () => {
     expect(produced.code).toBe(0);
     const answer = JSON.parse(produced.stdout.trim().split('\n').pop() ?? '{}');
     expect(answer.components).toContain('Composer');
-    expect(answer.components).not.toContain('AppBar');
+    expect(answer.components).not.toContain('Cta');
     expect(answer.briefFrame).toBe('composer');
     expect(answer.paths).toContain('/inputs/topic');
     expect(answer.seed).toBe(server.seedLine('7'));
@@ -140,6 +140,35 @@ describe('the server entry, ./generative/headless', () => {
     expect(entry).toMatch(/main_pipe\s*=\s*"design_from_written_sample"/);
     expect(server.promptHashSubject(method)).not.toContain(entry);
     expect(server.promptHashSubject(method)).not.toContain('layout_sample');
+  });
+
+  it("builds the brief again with every member the designer's Brief declares, and only those", () => {
+    // The entry's `brief_with_sample` copies the brief member by member, so a
+    // member the Brief gains or renames is lost on that path unless the copy
+    // follows: `style` became `shell` and the copy kept `style`, so the host's
+    // shell never reached the designer from the written-sample entry.
+    const members = (text: string, table: string): string[] => {
+      const start = text.indexOf(`[${table}]`);
+      expect(start).toBeGreaterThanOrEqual(0);
+      const body = text.slice(start + table.length + 2).split(/\n\[/)[0] ?? '';
+      return [...body.matchAll(/^([a-z_]+)\s*=/gm)].map((match) => match[1] ?? '');
+    };
+    const method = readFileSync(
+      new URL('../../../methods/layout-design.mthds', import.meta.url),
+      'utf8',
+    );
+    const entry = readFileSync(
+      new URL('../../../methods/layout-sample.mthds', import.meta.url),
+      'utf8',
+    );
+    const declared = members(method, 'concept.Brief.structure');
+    const copied = members(entry, 'pipe.brief_with_sample.construct');
+    expect(declared).toContain('shell');
+    expect([...copied].sort()).toEqual([...declared].sort());
+    for (const line of entry.split('\n')) {
+      const copy = /^([a-z_]+)\s*=\s*\{\s*from\s*=\s*"brief\.([a-z_]+)"/.exec(line);
+      if (copy) expect(copy[2]).toBe(copy[1]);
+    }
   });
 
   it('ships the written-sample entry and its check beside the designer', () => {
