@@ -116,7 +116,8 @@ fixtures-specs:
 # from `src/`. Every edit to the method's text moves the pin, and the captured
 # layouts stay stamped with the older one until `make fixtures-specs` re-runs
 # them - which costs inference budget and returns pages that want a design
-# review. While the method is still being worked on, `METHOD_WIP=1 make test`
+# review. While the method is still being worked on,
+# `METHOD_WIP=1 npx vitest run src/__stories__/__tests__/generative.test.ts`
 # says that instead of failing on it; CI ignores the variable and holds the
 # stamps. See src/__stories__/__tests__/method-wip.ts.
 prompt-hash:
