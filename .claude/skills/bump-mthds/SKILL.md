@@ -70,12 +70,12 @@ npm install
 ### 4. Run the gate
 
 ```bash
-make check && npx vitest run src/core/__tests__/protocol-types.test.ts src/core/__tests__/contracts.test.ts
+make check
 ```
 
-`make check` typechecks the kernel against the new declarations. The focused run is the part that earns its place here: `src/core/__tests__/protocol-types.test.ts` asserts type **identity** between every re-exported contract name and the standard's, not merely assignability — so a version that quietly narrows or reshapes a type fails there instead of surfacing as a rendering bug in a host. Read a failure as a real signal about the new surface, never as a test to update.
+`make check` is the whole local gate for a bump, because its `tsc --noEmit` is what reads the new declarations. It typechecks the kernel against them, and it typechecks `src/core/__tests__/protocol-types.test.ts` too, whose assertions are type annotations asserting type **identity** between every re-exported contract name and the standard's, not merely assignability — so a version that quietly narrows or reshapes a type fails `make check` instead of surfacing as a rendering bug in a host. Running that file under vitest proves nothing here: vitest strips types without checking them, so its runtime array is always `true`. Read a failure as a real signal about the new surface, never as a test to update.
 
-The whole suite is not run here: in this public repository an agent does not run it locally, and the pull request that carries the bump runs it in `quality-checks.yml` on every push, draft or not. If nothing failed, the build and `make assert-bundle` are unnecessary too: a types-only import is erased before a bundle exists, so a version move on its own cannot affect them. If you had to change source to adapt, run `make build && make assert-bundle` as well, and the focused tests of whatever you changed.
+The test suite is not run here: in this public repository an agent does not run it locally, and the pull request that carries the bump runs it in `quality-checks.yml` on every push, draft or not. If nothing failed, the build and `make assert-bundle` are unnecessary too: a types-only import is erased before a bundle exists, so a version move on its own cannot affect them. If you had to change source to adapt, run `make build && make assert-bundle` as well, and the focused tests of whatever you changed.
 
 ### 5. Adapt the kernel if the surface moved
 
@@ -96,4 +96,4 @@ Summarise `OLD → NEW`, whether the protocol diff was empty, and what the gate 
 Two follow-ups worth naming if they apply:
 
 - **Consumers pinning `@pipelex/mthds-form`** may need their own floors moved once this ships. That work belongs to those repos — file it rather than reaching into them (`ledger new --owner <repo> …`, or invoke the `/ledger` skill).
-- **If a ledger item tracked this floor**, close it with the evidence this run produced: the two version strings and the gate result.
+- **If a ledger item tracked this floor**, leave it open: it closes when the pull request carrying the bump lands in `dev`, with this run's two version strings and the green CI of that pull request's last head as its evidence.
