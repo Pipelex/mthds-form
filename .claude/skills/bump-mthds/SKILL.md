@@ -70,12 +70,12 @@ npm install
 ### 4. Run the gate
 
 ```bash
-make check && make test
+make check && npx vitest run src/core/__tests__/protocol-types.test.ts src/core/__tests__/contracts.test.ts
 ```
 
-`make check` typechecks the kernel against the new declarations. `make test` is the part that earns its place here: `src/core/__tests__/protocol-types.test.ts` asserts type **identity** between every re-exported contract name and the standard's, not merely assignability — so a version that quietly narrows or reshapes a type fails there instead of surfacing as a rendering bug in a host. Read a failure as a real signal about the new surface, never as a test to update.
+`make check` typechecks the kernel against the new declarations. The focused run is the part that earns its place here: `src/core/__tests__/protocol-types.test.ts` asserts type **identity** between every re-exported contract name and the standard's, not merely assignability — so a version that quietly narrows or reshapes a type fails there instead of surfacing as a rendering bug in a host. Read a failure as a real signal about the new surface, never as a test to update.
 
-If nothing failed, `make all` is unnecessary: a types-only import is erased before a bundle exists, so the build and `make assert-bundle` cannot be affected by a version move on its own. Run the full `make all` only if you had to change source to adapt.
+The whole suite is not run here: in this public repository an agent does not run it locally, and the pull request that carries the bump runs it in `quality-checks.yml` on every push, draft or not. If nothing failed, the build and `make assert-bundle` are unnecessary too: a types-only import is erased before a bundle exists, so a version move on its own cannot affect them. If you had to change source to adapt, run `make build && make assert-bundle` as well, and the focused tests of whatever you changed.
 
 ### 5. Adapt the kernel if the surface moved
 
