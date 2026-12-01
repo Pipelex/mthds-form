@@ -47,7 +47,7 @@ git fetch --tags --prune origin && git tag --list vX.Y.Z                        
 
 In this public repository the release does not run the test suite on the laptop: `quality-checks.yml` runs it on the release pull request, and **that pull request's green CI on its last head is the gate before the merge**. What runs locally is the part that is not a test suite. Run it in the worktree, before the commit:
 
-1. **`make check`** — lint, `prettier --check`, `tsc --noEmit` and the codegen drift check. Beware that `npm run check` is a different thing from `make check`, and neither one contains the other: the npm script chains the whole test suite on, but its lint step reads `src/` alone where the Makefile's reads `.storybook/` as well. `make check` is the one both workflows run, so run the Makefile target.
+1. **`make check`** — lint, `prettier --check`, `tsc --noEmit` and the codegen drift check. Beware that `npm run check` is a different thing from `make check`, and neither one contains the other: the npm script chains the whole test suite on, but its lint step leaves out `.storybook/`, which the Makefile's reads. `make check` is the one both workflows run, so run the Makefile target.
 
    Nothing in it rewrites a tracked file: eslint runs without `--fix` and the format step only checks. So a red step is fixed rather than absorbed — `make format` when `format-check` is red, the source itself when lint or the typecheck is red, and never a loosened target.
 
