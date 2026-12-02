@@ -8,6 +8,7 @@ import type {
   Readiness,
   RunField,
 } from '../core';
+import { isFileField } from '../core/descriptor';
 import { buildRunFields } from '../core/derive';
 import { ownProp } from '../core/own-property';
 import {
@@ -1356,6 +1357,7 @@ function weightOf(field: RunField): 7 | 5 | 4 {
       return 7;
     case 'document':
     case 'image':
+    case 'audio':
     case 'prose':
     case 'unknown':
       return 5;
@@ -1381,7 +1383,7 @@ export function packInputs(
   const light = fields.filter((field) => weightOf(field) === 4);
   const cells: InputCell[] = [];
   const grows = (field: RunField, span: number) =>
-    (field.kind === 'document' || field.kind === 'image') && !filled(field) && span < 12;
+    isFileField(field) && !filled(field) && span < 12;
   const one = (field: RunField, span: InputCell['span']): InputCell => ({
     fields: [field],
     span,

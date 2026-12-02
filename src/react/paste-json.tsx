@@ -252,6 +252,7 @@ function misshapen(field: RunField, value: unknown, path: string): string | null
     }
     case 'document':
     case 'image':
+    case 'audio':
       return isRecord(value) ? null : path;
     default:
       return null;
@@ -279,6 +280,7 @@ function outline(field: RunField): unknown {
       return false;
     case 'document':
     case 'image':
+    case 'audio':
       return null;
     default:
       return '';

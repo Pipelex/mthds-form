@@ -141,7 +141,8 @@ function fromRjsf(field: RunField, value: unknown): unknown {
       }
       return String(value);
     case 'document':
-    case 'image': {
+    case 'image':
+    case 'audio': {
       if (value && typeof value === 'object') {
         const o = value as { url?: unknown; filename?: unknown };
         return o.url
@@ -202,7 +203,8 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
     case 'unknown':
       return typeof value === 'string' ? value : '';
     case 'document':
-    case 'image': {
+    case 'image':
+    case 'audio': {
       const url = value && typeof value === 'object' ? (value as { url?: unknown }).url : value;
       const filename =
         value && typeof value === 'object' ? (value as { filename?: unknown }).filename : undefined;

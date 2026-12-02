@@ -192,6 +192,7 @@ const KIND_WORDS: Record<ConceptCategory, readonly string[]> = {
   date: ['date', 'day'],
   document: ['document', 'file'],
   image: ['image', 'picture', 'photo'],
+  audio: ['audio', 'recording', 'sound', 'file'],
   number: ['number'],
   boolean: [],
   choice: [],

@@ -12,7 +12,7 @@ import { Plus, Trash2, X } from 'lucide-react';
 import { focusOutlineClass, selectedHoverBorderClass } from './role-tokens';
 import { cn, isThenable } from './utils';
 import type { ListRunField, RunField } from '../core';
-import { conceptCategory } from '../core/descriptor';
+import { conceptCategory, isFileField } from '../core/descriptor';
 import { ConceptPill } from './concept-pill';
 import {
   fieldLabel,
@@ -202,8 +202,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // reports `uploadingIds`. One entry per upload, because a row still waiting
   // can take a second file dropped on it directly, and the first answer must
   // not free it. A throw is not caught here: the row's dropzone reports it.
-  const fileItem =
-    field.item.kind === 'document' || field.item.kind === 'image' ? field.item : null;
+  const fileItem = isFileField(field.item) ? field.item : null;
   const tracksUploads = fileItem !== null;
   const rowEnv = useMemo<FieldEnv | undefined>(() => {
     if (!env || (staleErrors.size === 0 && !tracksUploads && !env.onPreparingFile)) return env;
@@ -1178,6 +1177,7 @@ function emptyValue(field: RunField): unknown {
       return [];
     case 'document':
     case 'image':
+    case 'audio':
       return undefined;
     default:
       return undefined;

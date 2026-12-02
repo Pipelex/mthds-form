@@ -164,6 +164,10 @@ async function makeFile(
   kind: FileRunField['kind'],
   label: string,
 ): Promise<File> {
+  // The camera is offered only where `takesPhotos` says so, which no audio
+  // input is; reaching here with one is a caller's bug, said rather than
+  // turned into a PDF named for a recording.
+  if (kind === 'audio') throw new Error('An audio input takes no photos.');
   const name = photoFileName(label, kind);
   const { type } = PHOTO_FILE[kind];
   if (kind === 'image') {

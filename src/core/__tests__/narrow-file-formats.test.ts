@@ -32,16 +32,22 @@ const PNG = 'image/png';
 const JPEG = 'image/jpeg';
 const WEBP = 'image/webp';
 
-const file = (name: string, kind: 'document' | 'image'): FileRunField => ({
+const CONCEPT_OF_KIND = {
+  document: 'native.Document',
+  image: 'native.Image',
+  audio: 'native.Audio',
+} as const;
+
+const file = (name: string, kind: FileRunField['kind']): FileRunField => ({
   kind,
   name,
-  conceptRef: kind === 'document' ? 'native.Document' : 'native.Image',
+  conceptRef: CONCEPT_OF_KIND[kind],
   required: true,
   formats: formatsForKind(kind),
 });
 
 const labels = (field: RunField | undefined): string[] => {
-  if (field?.kind !== 'document' && field?.kind !== 'image') {
+  if (field?.kind !== 'document' && field?.kind !== 'image' && field?.kind !== 'audio') {
     throw new Error(`expected a file field, got ${field?.kind}`);
   }
   return field.formats.map((format) => format.label);
@@ -55,6 +61,18 @@ describe('one list, intersected with each slot', () => {
     );
     expect(labels(contract)).toEqual(['PDF', 'JPG', 'PNG']);
     expect(labels(photo)).toEqual(['PNG', 'JPG']);
+  });
+
+  it('narrows an audio slot with the same list, and leaves it what it takes', () => {
+    const [contract, memo] = narrowFileFormats(
+      [file('contract', 'document'), file('memo', 'audio')],
+      [PDF, 'audio/mpeg', 'audio/mp4'],
+    );
+    expect(labels(contract)).toEqual(['PDF']);
+    expect(labels(memo)).toEqual(['MP3', 'M4A']);
+    expect(() => narrowFileFormats([file('memo', 'audio')], [PDF])).toThrow(
+      'the audio field "memo" would accept no format',
+    );
   });
 
   it('never widens a slot: a MIME type its kind cannot take is not added', () => {

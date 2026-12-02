@@ -30,7 +30,7 @@
 
 import type { RoleWord } from 'mthds/protocol';
 
-import type { RunField } from './descriptor';
+import { isFileField, type RunField } from './descriptor';
 import { roleOf } from './hints';
 import { isOptionalStructure, mustBeFilled } from './readiness';
 
@@ -41,9 +41,8 @@ export type FormGroup = 'subject' | 'main' | 'folded';
 export function effectiveRole(field: RunField, formHasRoles: boolean): RoleWord | undefined {
   const stated = roleOf(field);
   if (stated !== undefined || !formHasRoles) return stated;
-  if (field.kind === 'document' || field.kind === 'image') return 'subject';
-  if (field.kind === 'list' && (field.item.kind === 'document' || field.item.kind === 'image'))
-    return 'subject';
+  if (isFileField(field)) return 'subject';
+  if (field.kind === 'list' && isFileField(field.item)) return 'subject';
   if (!field.required && field.kind === 'prose') return 'guidance';
   if (!field.required && (field.kind === 'enum' || field.kind === 'number')) return 'setting';
   return 'context';

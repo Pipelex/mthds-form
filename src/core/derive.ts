@@ -228,6 +228,7 @@ function mapNode(
       };
     case 'document':
     case 'image':
+    case 'audio':
       // `formats` is a renderer-side affordance the wire deliberately does not
       // state - which bytes a runtime can decode is a property of the runtime,
       // not of the method. The list is therefore ours, and it is one table

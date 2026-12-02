@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  AudioLines,
   Braces,
   CalendarDays,
   FileText,
@@ -19,6 +20,7 @@ const CATEGORY_ICON: Record<ConceptCategory, typeof Type> = {
   date: CalendarDays,
   document: FileText,
   image: ImageIcon,
+  audio: AudioLines,
   number: Hash,
   boolean: ToggleLeft,
   choice: ListChecks,

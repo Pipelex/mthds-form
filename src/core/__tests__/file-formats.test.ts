@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AUDIO_FORMATS,
   DOCUMENT_FORMATS,
   IMAGE_FORMATS,
   acceptLabel,
@@ -368,5 +369,41 @@ describe('acceptMap', () => {
     first['image/png']!.push('.gif');
     expect(acceptMap(DOCUMENT_FORMATS)['application/pdf']).toEqual(['.pdf']);
     expect(DOCUMENT_FORMATS.find((format) => format.label === 'PNG')?.extensions).toEqual(['.png']);
+  });
+});
+
+describe('the audio table', () => {
+  it('is what the runtime recognises as audio, named once each', () => {
+    expect(formatsForKind('audio')).toBe(AUDIO_FORMATS);
+    expect(acceptLabel(AUDIO_FORMATS)).toBe('WAV, MP3, M4A, OGG, FLAC, AAC, AIFF');
+  });
+
+  it('leaves WebM out, which the runtime reads as a video', () => {
+    const types = AUDIO_FORMATS.map((format) => format.mimeType);
+    expect(types).not.toContain('audio/webm');
+    expect(isAcceptedFile(AUDIO_FORMATS, { name: 'memo.webm', type: 'audio/webm' })).toBe(false);
+  });
+
+  it.each([
+    ['memo.wav', 'audio/wav', 'WAV'],
+    ['memo.wav', 'audio/x-wav', 'WAV'],
+    ['memo.mp3', 'audio/mpeg', 'MP3'],
+    ['memo.m4a', 'audio/mp4', 'M4A'],
+    ['memo.m4a', 'audio/x-m4a', 'M4A'],
+    ['memo.ogg', 'audio/ogg', 'OGG'],
+    ['memo.opus', 'audio/opus', 'OGG'],
+    ['memo.flac', 'audio/x-flac', 'FLAC'],
+    ['memo.aac', 'audio/aac', 'AAC'],
+    ['memo.aiff', 'audio/x-aiff', 'AIFF'],
+    ['memo.m4a', '', 'M4A'],
+  ])('takes %s reported as %j as %s', (name, type, label) => {
+    expect(formatOfFile(AUDIO_FORMATS, { name, type })?.label).toBe(label);
+  });
+
+  it('refuses a document, and an alias without the extension it belongs to', () => {
+    expect(isAcceptedFile(AUDIO_FORMATS, { name: 'notes.pdf', type: 'application/pdf' })).toBe(
+      false,
+    );
+    expect(isAcceptedFile(AUDIO_FORMATS, { name: 'memo.bin', type: 'audio/x-wav' })).toBe(false);
   });
 });

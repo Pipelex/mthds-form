@@ -1,4 +1,5 @@
 import {
+  AUDIO_FORMATS,
   buildRunFields,
   computeReadiness,
   conceptCategory,
@@ -460,6 +461,59 @@ describe('a list bound the wire did not put there', () => {
         'applicant',
       ]);
     });
+  });
+});
+
+// ─── The audio kind (MTHDS standard 10.0.0) ──────────────────────────────────
+
+describe('buildRunFields over an audio input', () => {
+  const AUDIO_SCHEMA = {
+    type: 'object',
+    properties: { url: { type: 'string' } },
+    required: ['url'],
+  };
+  const INPUTS: Record<string, PipeInputContract> = {
+    recording: { ...PLAIN_SINGLE, concept_ref: 'native.Audio', json_schema: AUDIO_SCHEMA },
+    takes: {
+      ...PLAIN_VARIABLE,
+      concept_ref: 'native.Audio',
+      json_schema: { type: 'array', items: AUDIO_SCHEMA },
+    },
+  };
+  const DESCRIPTOR = descriptorOf(
+    { ...WIRE_PLAIN, kind: 'audio', name: 'recording', concept_ref: 'native.Audio' },
+    {
+      ...WIRE_VARIABLE,
+      kind: 'list',
+      name: 'takes',
+      concept_ref: 'native.Audio',
+      item: { kind: 'audio', required: true, concept_ref: 'native.Audio' },
+    },
+  );
+
+  it('maps an audio node to a file field carrying the audio table, as a list item too', () => {
+    const [recording, takes] = buildRunFields(DESCRIPTOR, INPUTS);
+    expect(recording).toMatchObject({
+      kind: 'audio',
+      name: 'recording',
+      conceptRef: 'native.Audio',
+      formats: AUDIO_FORMATS,
+    });
+    expect(recording?.contentKey).toBeUndefined();
+    expect(takes?.kind === 'list' && takes.item).toMatchObject({
+      kind: 'audio',
+      formats: AUDIO_FORMATS,
+    });
+    expect(conceptCategory(recording!)).toBe('audio');
+  });
+
+  it('gates a required recording until it holds a file', () => {
+    const fields = buildRunFields(DESCRIPTOR, INPUTS);
+    expect(computeReadiness(fields, {}).missing).toEqual(['recording']);
+    expect(
+      computeReadiness(fields, { recording: { url: 'https://files.example.com/memo.m4a' } })
+        .missing,
+    ).toEqual([]);
   });
 });
 

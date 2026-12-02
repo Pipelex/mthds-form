@@ -2,7 +2,7 @@
 
 import type * as React from 'react';
 import type { EnumRunField, NumberRunField, ObjectRunField, RunField } from '../core';
-import { conceptCategory } from '../core/descriptor';
+import { conceptCategory, isFileField } from '../core/descriptor';
 import type {
   CompositeMember,
   DateContentView,
@@ -22,6 +22,7 @@ import {
   isNativeSearchResultNode,
   isNativeValueNode,
   nativeVerdictOf,
+  readAudioContent,
   readChoiceContent,
   readCompositeContent,
   readDateContent,
@@ -87,6 +88,7 @@ import { absoluteUrl } from './absolute-url';
 import { ResultAt, ResultRoot, useResultLocation } from './result-location';
 import { createContext, Fragment, use, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  AudioLines,
   Check,
   ChevronDown,
   ChevronRight,
@@ -1491,6 +1493,45 @@ function DocumentValue({
 }
 
 /**
+ * An `audio` result, named as its file: the recording's title when it says
+ * something its file's name does not, then the link with its copy and download
+ * controls, as a document that offers no preview. There is no player and no
+ * waveform yet; the designed look of a recording comes later, and until then a
+ * recording is a file the reader opens or saves.
+ */
+function AudioValue({ value }: { value: unknown }) {
+  const s = useFieldStrings();
+  // Above the early return, as in `DocumentValue`: a hook after one would run
+  // conditionally.
+  const resolve = useResolveUrl();
+  const file = useStuffFile('audio', value);
+  const content = readAudioContent(value);
+  if (!content) return <Absent />;
+  const label = fileLabel(content.url, content.filename, s);
+  const title = content.title?.trim();
+  const heading = title && title !== label ? title : undefined;
+  return (
+    <div className="flex min-w-0 items-start gap-2.5">
+      <AudioLines
+        aria-hidden
+        className={cn('mt-0.5 size-4 shrink-0 text-muted-foreground', !heading && 'max-sm:mt-3.5')}
+      />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        {heading && <span className="block truncate text-[13px] text-foreground">{heading}</span>}
+        <FileRef
+          url={paintableUrl(content, resolve) ?? content.url}
+          label={label}
+          storageUrl={content.url}
+          mimeType={content.mimeType}
+          {...(content.filename ? { filename: content.filename } : {})}
+          file={file}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
  * What a smaller copy of a picture must cover, in the picture's own pixels:
  * twice the box the view draws it in, so it stays sharp on a high-density
  * screen. A gallery's tile is a square narrower than 288 CSS pixels (a column
@@ -1851,6 +1892,8 @@ function LeafValue({
       return <DocumentValue value={value} />;
     case 'image':
       return <ImageValue value={value} compact={compact} />;
+    case 'audio':
+      return <AudioValue value={value} />;
     case 'object':
       // In a cell, a record is NAMED rather than printed. Anywhere else it never
       // reaches here - `ResultField` lays a record out as its own grid - so the
@@ -2531,7 +2574,7 @@ function cellWords(
  */
 function clampsInStack(column: RunField, name: RunField | undefined): boolean {
   if (column === name || fitsACellWhole(column)) return false;
-  return column.kind !== 'list' && column.kind !== 'document' && column.kind !== 'image';
+  return column.kind !== 'list' && !isFileField(column);
 }
 
 /**
@@ -3515,7 +3558,13 @@ function ViewerFileActions({ value, src }: { value: unknown; src: string }) {
  * an index spends the chrome of a structure on two fields. Rows keep them
  * scannable, which is what a list of sources is for.
  */
-function FileRows({ items, kind }: { items: readonly unknown[]; kind: 'document' | 'image' }) {
+function FileRows({
+  items,
+  kind,
+}: {
+  items: readonly unknown[];
+  kind: 'document' | 'image' | 'audio';
+}) {
   return (
     <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
       {items.map((item, index) => (
@@ -3523,6 +3572,8 @@ function FileRows({ items, kind }: { items: readonly unknown[]; kind: 'document'
           <ResultAt segment={String(index)}>
             {kind === 'document' ? (
               <DocumentValue value={item} />
+            ) : kind === 'audio' ? (
+              <AudioValue value={item} />
             ) : (
               <ImageValue value={item} inRow />
             )}
@@ -4588,8 +4639,8 @@ function ResultNode({
             <ScalarLines field={field.item} items={items} />
           ) : field.item.kind === 'image' ? (
             <ImageGallery items={items} />
-          ) : field.item.kind === 'document' ? (
-            <FileRows items={items} kind="document" />
+          ) : field.item.kind === 'document' || field.item.kind === 'audio' ? (
+            <FileRows items={items} kind={field.item.kind} />
           ) : (
             // Nested, or carrying prose: a card per entry is what a table cell
             // cannot hold. The index label earns its place here, where the
@@ -4617,6 +4668,7 @@ function ResultNode({
     case 'date':
     case 'document':
     case 'image':
+    case 'audio':
     case 'text':
     case 'prose':
     case 'number':

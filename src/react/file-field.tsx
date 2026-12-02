@@ -310,6 +310,15 @@ export function ImageField(props: FileFieldProps) {
   return <FileField {...props} category="image" />;
 }
 
+/**
+ * Audio variant: a recording taken as a file, shown as the file's chip. It has
+ * no look of its own yet - no player and no waveform - so it is a document
+ * field that reads the audio table of formats and offers no camera.
+ */
+export function AudioField(props: FileFieldProps) {
+  return <FileField {...props} category="audio" />;
+}
+
 function FileField({
   field,
   value,
@@ -330,7 +339,7 @@ function FileField({
   error,
   disabled,
   category,
-}: FileFieldProps & { category: 'document' | 'image' }) {
+}: FileFieldProps & { category: 'document' | 'image' | 'audio' }) {
   // In an app, a file in a list's row is one line of that list (a document)
   // or one picture of its grid (an image); the list draws the remove cross.
   const inRow = use(ListRowContext);

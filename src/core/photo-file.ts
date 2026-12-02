@@ -13,9 +13,15 @@ import { isAcceptedFile } from './file-formats';
  * without it keeps the plain control.
  */
 
+/**
+ * The file kinds a camera can fill: a `document` and an `image`. An `audio`
+ * input takes no photos.
+ */
+export type PhotoKind = 'document' | 'image';
+
 /** The file the photos make, by kind: its extension and its MIME type. */
 export const PHOTO_FILE: Readonly<
-  Record<FileRunField['kind'], { readonly extension: string; readonly type: string }>
+  Record<PhotoKind, { readonly extension: string; readonly type: string }>
 > = {
   document: { extension: 'pdf', type: 'application/pdf' },
   image: { extension: 'jpg', type: 'image/jpeg' },
@@ -26,7 +32,7 @@ export const PHOTO_FILE: Readonly<
  * `image` input whose formats accept the file its photos make, a PDF for a
  * document and a JPEG for an image. A list is not one; each of its rows is.
  */
-export function takesPhotos(field: RunField): field is FileRunField {
+export function takesPhotos(field: RunField): field is FileRunField & { kind: PhotoKind } {
   if (field.kind !== 'document' && field.kind !== 'image') return false;
   const { extension, type } = PHOTO_FILE[field.kind];
   return isAcceptedFile(field.formats, { name: `photo.${extension}`, type });
@@ -41,7 +47,7 @@ const UNSAFE_IN_NAME = /[\\/:*?"<>|\u0000-\u001f]+/g;
  * reads as what it is ("Purchase order.pdf"), with the characters no file
  * name may carry taken out, and "Photo" when nothing of the label is left.
  */
-export function photoFileName(label: string, kind: FileRunField['kind']): string {
+export function photoFileName(label: string, kind: PhotoKind): string {
   const base = label.replace(UNSAFE_IN_NAME, ' ').replace(/\s+/g, ' ').trim() || 'Photo';
   return `${base}.${PHOTO_FILE[kind].extension}`;
 }

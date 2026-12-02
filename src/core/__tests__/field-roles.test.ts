@@ -4,7 +4,7 @@ import { effectiveRole, formGroupOf, formHasRoles, orderByRole } from '..';
 
 const field = (
   name: string,
-  kind: 'text' | 'prose' | 'number' | 'document',
+  kind: 'text' | 'prose' | 'number' | 'document' | 'audio',
   facts: Partial<RunField> = {},
 ): RunField =>
   ({
@@ -13,7 +13,7 @@ const field = (
     required: true,
     gating: true,
     ...(kind === 'number' ? { integer: false } : {}),
-    ...(kind === 'document' ? { formats: [] } : {}),
+    ...(kind === 'document' || kind === 'audio' ? { formats: [] } : {}),
     ...facts,
   }) as RunField;
 
@@ -37,6 +37,13 @@ describe('the role layout', () => {
 
   it('reads the standard’s defaults for a field with no role, once the form states some', () => {
     expect(effectiveRole(field('d', 'document'), true)).toBe('subject');
+    expect(effectiveRole(field('r', 'audio'), true)).toBe('subject');
+    expect(
+      effectiveRole(
+        { kind: 'list', name: 'takes', required: true, item: field('take', 'audio') },
+        true,
+      ),
+    ).toBe('subject');
     expect(effectiveRole(field('p', 'prose', { required: false }), true)).toBe('guidance');
     expect(effectiveRole(field('n', 'number', { required: false }), true)).toBe('setting');
     expect(effectiveRole(field('t', 'text'), true)).toBe('context');

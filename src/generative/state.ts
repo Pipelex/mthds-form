@@ -70,6 +70,7 @@ export function payloadToState(field: RunField, payload: unknown): unknown {
     }
     case 'document':
     case 'image':
+    case 'audio':
     case 'text':
     case 'prose':
     case 'number':
