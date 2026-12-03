@@ -394,6 +394,7 @@ describe('the audio table', () => {
     ['memo.opus', 'audio/opus', 'OGG'],
     ['memo.flac', 'audio/x-flac', 'FLAC'],
     ['memo.aac', 'audio/aac', 'AAC'],
+    ['memo.aac', 'audio/vnd.dlna.adts', 'AAC'],
     ['memo.aiff', 'audio/x-aiff', 'AIFF'],
     ['memo.m4a', '', 'M4A'],
   ])('takes %s reported as %j as %s', (name, type, label) => {

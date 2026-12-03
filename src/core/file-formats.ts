@@ -189,7 +189,12 @@ export const AUDIO_FORMATS: readonly FileFormat[] = [
     label: 'FLAC',
     alsoReportedAs: ['audio/x-flac'],
   },
-  { mimeType: 'audio/aac', extensions: ['.aac'], label: 'AAC', alsoReportedAs: ['audio/x-aac'] },
+  {
+    mimeType: 'audio/aac',
+    extensions: ['.aac'],
+    label: 'AAC',
+    alsoReportedAs: ['audio/x-aac', 'audio/vnd.dlna.adts'],
+  },
   {
     mimeType: 'audio/aiff',
     extensions: ['.aif', '.aiff'],
