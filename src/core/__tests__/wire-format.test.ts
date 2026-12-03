@@ -100,9 +100,9 @@ describe('deflateInput', () => {
   // refuses a bare list of per-item `{ concept, content }` envelopes for one.
   describe('Audio concepts', () => {
     it('deflates a recording to its URL', () => {
-      expect(
-        deflateInput({ url: 'memo.m4a', filename: 'memo.m4a' }, 'native.Audio'),
-      ).toBe('memo.m4a');
+      expect(deflateInput({ url: 'memo.m4a', filename: 'memo.m4a' }, 'native.Audio')).toBe(
+        'memo.m4a',
+      );
     });
 
     it('deflates a list of recordings to a list of URLs, never per-item envelopes', () => {
