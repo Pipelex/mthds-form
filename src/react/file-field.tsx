@@ -561,14 +561,15 @@ function FileField({
   // input accepts the file the photos make. The pages live here, and the file
   // they make is stored through `storeFile` whenever they settle, so the value
   // is always an ordinary stored file. See docs/camera.md.
-  const camera = canUpload && takesPhotos(field);
+  const photoKind = takesPhotos(field) ? field.kind : null;
+  const camera = canUpload && photoKind !== null;
   // One label for the camera's button, the page strip, the file it makes, the
   // PDF's title and the chip: the field's, as the form shows it. A list's row
   // shows none, so its file is named for what it is.
   const label = fieldLabel(field.title, field.name, presentation);
   const photoName = label || (field.kind === 'document' ? s.photoDocument : s.photoImage);
   const photos = usePhotoPages({
-    field,
+    kind: photoKind,
     label: photoName,
     valueUrl: value?.url || undefined,
     uploadFailure: failure,
@@ -1342,11 +1343,11 @@ function FileField({
     }
 
     let content;
-    if (photos.held) {
+    if (photos.held && photoKind) {
       content = (
         <div role="group" aria-label={label || undefined} className="space-y-2" data-photo-pages="">
           <PhotoPageStrip
-            kind={field.kind}
+            kind={photoKind}
             pages={photos.pages}
             reading={photos.reading}
             disabled={disabled}
@@ -1597,12 +1598,12 @@ function FileField({
           onTake={() => openCamera(null)}
         />
       )}
-      {photos.held ? (
+      {photos.held && photoKind ? (
         // The pages in place of the dropzone, and under them the file they
         // made once it is stored, or its upload while it is on its way.
         <div role="group" aria-label={label || undefined} className="space-y-2" data-photo-pages="">
           <PhotoPageStrip
-            kind={field.kind}
+            kind={photoKind}
             pages={photos.pages}
             reading={photos.reading}
             disabled={disabled}
