@@ -4,6 +4,7 @@ import type * as React from 'react';
 import type { EnumRunField, NumberRunField, ObjectRunField, RunField } from '../core';
 import { conceptCategory, isFileField } from '../core/descriptor';
 import type {
+  AudioContentView,
   CompositeMember,
   DateContentView,
   DocumentContentView,
@@ -3088,9 +3089,10 @@ function ObjectTable({
  *
  * A bare string is text and a bare array is a list. A record holding only
  * `inner_html` and `css_class` is a page, only a date's members a date, only an
- * image's a picture, only a document's a file, only `items` a list and only
- * `text` a text; a picture and a file share their `url`, so the media type
- * decides between them when the record holds only the members both declare. A
+ * image's a picture, only a recording's or a document's a file, only `items` a
+ * list and only `text` a text; a picture, a recording and a document share
+ * their `url`, so the media type decides between them when the record holds
+ * only the members they share. A
  * list whose entries are all records none of those claim is a list of
  * structures, and is drawn as a table.
  */
@@ -3165,6 +3167,15 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
           {...(content.document.filename !== undefined
             ? { filename: content.document.filename }
             : {})}
+        />
+      );
+    case 'audio':
+      // Named as its file, as a document member is, with no file controls.
+      return (
+        <FileRef
+          url={content.audio.url}
+          {...(content.audio.mimeType !== undefined ? { mimeType: content.audio.mimeType } : {})}
+          {...(content.audio.filename !== undefined ? { filename: content.audio.filename } : {})}
         />
       );
     case 'list':
@@ -3243,6 +3254,15 @@ const IMAGE_MEMBERS: ReadonlySet<string> = new Set([
   'height',
   'filename',
 ]);
+const AUDIO_MEMBERS: ReadonlySet<string> = new Set([
+  'url',
+  'public_url',
+  'mime_type',
+  'filename',
+  'title',
+  'duration_seconds',
+  'source_text',
+]);
 const LIST_MEMBERS: ReadonlySet<string> = new Set(['items']);
 
 /** Whether every member the record holds is one the model declares. */
@@ -3256,6 +3276,7 @@ type MemberContent =
   | { model: 'date'; date: DateContentView }
   | { model: 'image' }
   | { model: 'document'; document: DocumentContentView }
+  | { model: 'audio'; audio: AudioContentView }
   | { model: 'list'; items: readonly unknown[] }
   | { model: 'text'; text: string };
 
@@ -3266,11 +3287,13 @@ type MemberContent =
  * never one a member would have drawn as a content, nor the other way round.
  *
  * Each model claims a record only when the record holds nothing that model
- * does not declare and carries the member its reader requires. A picture and
- * a document both carry a `url`: a record holding a member only an image
- * declares (a caption, a prompt, a pixel size) is a picture, and one holding
- * only the members both declare is a picture when its media type is an
- * image's, and a document otherwise.
+ * does not declare and carries the member its reader requires. A picture, a
+ * recording and a document all carry a `url`: a record holding a member only an
+ * image declares (a caption, a prompt, a pixel size) is a picture, one holding a
+ * member only a recording declares (a duration, the text spoken) is a
+ * recording, and one holding only the members they share is a picture when its
+ * media type is an image's, a recording when it is an audio type, and a
+ * document otherwise.
  */
 function readMemberContent(record: Record<string, unknown>): MemberContent | undefined {
   if (holdsOnly(record, HTML_MEMBERS)) {
@@ -3289,6 +3312,16 @@ function readMemberContent(record: Record<string, unknown>): MemberContent | und
         image.mimeType?.toLowerCase().startsWith('image/') === true)
     ) {
       return { model: 'image' };
+    }
+  }
+  if (holdsOnly(record, AUDIO_MEMBERS)) {
+    const audio = readAudioContent(record);
+    if (
+      audio &&
+      (!holdsOnly(record, DOCUMENT_MEMBERS) ||
+        audio.mimeType?.toLowerCase().startsWith('audio/') === true)
+    ) {
+      return { model: 'audio', audio };
     }
   }
   if (holdsOnly(record, DOCUMENT_MEMBERS)) {
