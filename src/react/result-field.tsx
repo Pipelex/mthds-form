@@ -4778,8 +4778,8 @@ function ResultNode({
     }
   }
 
-  // Unreachable while the switch covers `RunFieldKind`. A twelfth kind added to
-  // the descriptor fails to compile HERE — which is the point of the assertion,
+  // Unreachable while the switch covers `RunFieldKind`. A kind added to the
+  // descriptor fails to compile HERE — which is the point of the assertion,
   // and is what a `default:` returning `String(value)` cost: a `document` result
   // rendered as `[object Object]`, silently, with nothing to notice it.
   field satisfies never;
