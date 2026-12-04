@@ -79,7 +79,7 @@
     "lucide-react": "^0.462.0",
     "marked": "^18.0.11",
     "modern-screenshot": "^4.7.0",
-    "mthds": "github:mthds-ai/mthds-js#aecd854739342daa983afd57d67769acbb106fe0",
+    "mthds": "^0.39.0",
     "react-dropzone": "^14.3.8",
     "react-pdf": "^11.1.0",
     "tailwind-merge": "^3.6.0",
