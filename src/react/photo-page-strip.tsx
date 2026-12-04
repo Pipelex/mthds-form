@@ -2,6 +2,7 @@
 
 import { Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useFieldStrings } from './field-strings';
+import type { PhotoKind } from '../core/photo-file';
 import type { PhotoPage, PhotoRead } from './photo-pages';
 import { focusOutlineClass } from './role-tokens';
 import {
@@ -21,7 +22,7 @@ const TILE = 'relative h-22 w-16 shrink-0 overflow-hidden rounded-md';
 
 export interface PhotoPageStripProps {
   /** A document's pages, numbered with "Add page" after them, or an image input's photo. */
-  kind: 'document' | 'image';
+  kind: PhotoKind;
   pages: readonly PhotoPage[];
   /**
    * The photos being read: a retake spins over the page it replaces, and a new

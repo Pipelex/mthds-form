@@ -1,8 +1,8 @@
 /**
- * What a `document` or an `image` slot actually accepts.
+ * What a `document`, an `image` or an `audio` slot actually accepts.
  *
  * **This is a client-side mirror of a runtime fact.** The wire says a slot's
- * kind is `document` or `image` and stops there — which bytes a runtime can
+ * kind is `document`, `image` or `audio` and stops there — which bytes a runtime can
  * read is a property of that runtime, not of the method — so the list has to
  * live on this side, and the only honest place is one module that says where
  * it came from.
@@ -52,6 +52,15 @@
  * an unsupported format. A document slot's JPG and PNG work in an extract pipe,
  * whose model declares them, and WEBP does not, which is why the two slots'
  * image formats differ.
+ *
+ * **An audio slot takes what the runtime recognises as audio** (MTHDS standard
+ * `10.0.0` added the kind, for `native.Audio`): WAV, MP3, M4A, Ogg, FLAC, AAC
+ * and AIFF, the formats the runtime's file sniffing names as audio. Which of
+ * them a given transcription model reads differs by model, and is refused by
+ * the runtime before the model is paid for, as a document's consumer is. WebM
+ * is deliberately not listed yet, although a browser's recorder writes it: the
+ * runtime's sniffing reads it as a video, so the run would refuse it. It joins
+ * the list when the runtime converts audio.
  *
  * A stale entry here is worse than no list at all, because it refuses a file
  * the runtime would have taken, or advertises one it cannot. If the runtime
@@ -146,14 +155,70 @@ export const IMAGE_FORMATS: readonly FileFormat[] = [
 ];
 
 /**
- * The source table: every format a slot of this kind can take, before a host
- * narrows it. `buildRunFields` stamps this onto each `document` and `image`
- * field as its `formats`, and everything downstream reads the field's list
- * rather than coming back here - which is what lets a host narrow one list and
- * have the hint, the picker and the check all follow it.
+ * What an `audio` slot takes: WAV, MP3, M4A, Ogg, FLAC, AAC and AIFF.
+ *
+ * The canonical types are the ones a current browser reports. A browser or a
+ * system reports most of these formats under more than one name - the runtime's
+ * own sniffing names WAV `audio/x-wav` and FLAC `audio/x-flac` - so each
+ * carries its other names, which accept a file only beside the format's own
+ * extension, as for the Office formats.
  */
-export function formatsForKind(kind: 'document' | 'image'): readonly FileFormat[] {
-  return kind === 'image' ? IMAGE_FORMATS : DOCUMENT_FORMATS;
+export const AUDIO_FORMATS: readonly FileFormat[] = [
+  {
+    mimeType: 'audio/wav',
+    extensions: ['.wav'],
+    label: 'WAV',
+    alsoReportedAs: ['audio/x-wav', 'audio/wave', 'audio/vnd.wave'],
+  },
+  { mimeType: 'audio/mpeg', extensions: ['.mp3'], label: 'MP3', alsoReportedAs: ['audio/mp3'] },
+  {
+    mimeType: 'audio/mp4',
+    extensions: ['.m4a'],
+    label: 'M4A',
+    alsoReportedAs: ['audio/x-m4a', 'audio/m4a'],
+  },
+  {
+    mimeType: 'audio/ogg',
+    extensions: ['.ogg', '.oga', '.opus'],
+    label: 'OGG',
+    alsoReportedAs: ['audio/opus', 'application/ogg'],
+  },
+  {
+    mimeType: 'audio/flac',
+    extensions: ['.flac'],
+    label: 'FLAC',
+    alsoReportedAs: ['audio/x-flac'],
+  },
+  {
+    mimeType: 'audio/aac',
+    extensions: ['.aac'],
+    label: 'AAC',
+    alsoReportedAs: ['audio/x-aac', 'audio/vnd.dlna.adts'],
+  },
+  {
+    mimeType: 'audio/aiff',
+    extensions: ['.aif', '.aiff'],
+    label: 'AIFF',
+    alsoReportedAs: ['audio/x-aiff'],
+  },
+];
+
+/**
+ * The source table: every format a slot of this kind can take, before a host
+ * narrows it. `buildRunFields` stamps this onto each `document`, `image` and
+ * `audio` field as its `formats`, and everything downstream reads the field's
+ * list rather than coming back here - which is what lets a host narrow one list
+ * and have the hint, the picker and the check all follow it.
+ */
+export function formatsForKind(kind: 'document' | 'image' | 'audio'): readonly FileFormat[] {
+  switch (kind) {
+    case 'image':
+      return IMAGE_FORMATS;
+    case 'audio':
+      return AUDIO_FORMATS;
+    case 'document':
+      return DOCUMENT_FORMATS;
+  }
 }
 
 /**

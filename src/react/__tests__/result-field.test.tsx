@@ -1717,6 +1717,29 @@ describe('native.Composite', () => {
     expect(screen.getAllByText('brief.pdf')).toHaveLength(1);
   });
 
+  it('names a recording member as its file, as the runtime dumps it with its unset members', () => {
+    const { container } = render(
+      <ResultField
+        field={composite}
+        value={{
+          speech: {
+            url: 'https://example.com/s.ogg',
+            public_url: null,
+            mime_type: 'audio/ogg',
+            filename: 'speech.ogg',
+            title: null,
+            duration_seconds: null,
+            source_text: null,
+          },
+          memo: { url: 'https://example.com/m.m4a', mime_type: 'audio/mp4', filename: 'memo.m4a' },
+        }}
+      />,
+    );
+    expect(screen.getAllByText('speech.ogg')).toHaveLength(1);
+    expect(screen.getAllByText('memo.m4a')).toHaveLength(1);
+    expect(container.textContent).not.toContain('duration_seconds');
+  });
+
   it('falls back to raw for a member whose model it does not know', () => {
     // The honest floor: shown, not dropped, and not guessed at.
     const { container } = render(

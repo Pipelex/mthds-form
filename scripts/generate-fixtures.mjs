@@ -1266,7 +1266,7 @@ function currentPrompt(g) {
   if (hash !== g.PROMPT_HASH) {
     die(
       `the method and the catalog hash to ${hash}, and src/generative/prompt-hash.ts pins ${g.PROMPT_HASH}.\n` +
-        `  Update the pin to ${hash} and run \`make test\`, then run this pass again - a fixture\n` +
+        `  Update the pin to ${hash} with \`make prompt-hash\`, then run this pass again - a fixture\n` +
         `  stamped with a hash the entry does not ship is one no host will render.`,
     );
   }
@@ -1307,7 +1307,8 @@ async function pinPromptHash() {
   process.stdout.write(`  PROMPT_HASH ${found[1]} -> ${hash}  (src/generative/prompt-hash.ts)\n`);
   process.stdout.write(
     '  The captured layouts are stamped with the older hash until `make fixtures-specs` re-runs\n' +
-      '  them. Until it does, `METHOD_WIP=1 make test` says so instead of failing on it.\n',
+      '  them. Until it does, `METHOD_WIP=1 npx vitest run src/__stories__/__tests__/generative.test.ts`\n' +
+      '  says so instead of failing on it.\n',
   );
 }
 

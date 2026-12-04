@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { collectStuffFiles } from '../stuff-files';
 import type { RunField } from '../descriptor';
-import { DOCUMENT_FORMATS, IMAGE_FORMATS } from '../file-formats';
+import { AUDIO_FORMATS, DOCUMENT_FORMATS, IMAGE_FORMATS } from '../file-formats';
 
 const image = (name: string): RunField => ({
   kind: 'image',
@@ -122,6 +122,54 @@ describe('collectStuffFiles', () => {
       publicUrl: 'https://s3.test/y.png?sig=1',
       filename: 'headshot.png',
     });
+  });
+});
+
+describe('collectStuffFiles — audio', () => {
+  const audio = (name: string): RunField => ({
+    kind: 'audio',
+    name,
+    conceptRef: 'native.Audio',
+    required: true,
+    formats: AUDIO_FORMATS,
+  });
+
+  it('reads an audio recording as a file of its own kind', () => {
+    const files = collectStuffFiles(audio('speech'), {
+      url: 'pipelex-storage://x/speech.ogg',
+      mime_type: 'audio/ogg',
+      filename: 'speech.ogg',
+      duration_seconds: 12.5,
+      source_text: 'Bonjour.',
+    });
+    expect(files).toEqual([
+      {
+        url: 'pipelex-storage://x/speech.ogg',
+        publicUrl: undefined,
+        filename: 'speech.ogg',
+        mimeType: 'audio/ogg',
+        path: 'speech',
+        kind: 'audio',
+      },
+    ]);
+  });
+
+  it('indexes recordings inside a list', () => {
+    const field: RunField = {
+      kind: 'list',
+      name: 'takes',
+      conceptRef: 'native.Audio[]',
+      required: true,
+      item: audio('take'),
+    };
+    const files = collectStuffFiles(field, [
+      { url: 'https://example.test/1.m4a' },
+      { url: 'https://example.test/2.m4a' },
+    ]);
+    expect(files.map((file) => [file.path, file.kind])).toEqual([
+      ['takes.0', 'audio'],
+      ['takes.1', 'audio'],
+    ]);
   });
 });
 

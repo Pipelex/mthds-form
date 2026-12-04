@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.47.0] - 2026-12-04
+
+### Added
+
+- **The `audio` kind (MTHDS standard `10.0.0`)**: a `native.Audio` input, or a list of them, is a file input that takes a recording by drop, pick, link or the host's file source, and gives `{url, filename}` as a document input does, which the simplified wire form (`deflateInput`) writes as a bare URL, and a list of them as a list of URLs, as it does a document's; it shows the file's line and offers no camera, player or waveform yet. An `audio` result is drawn as its file's line with its copy and download controls, and a recording inside a `native.Composite` is named as its file, as a document member is. `ConceptCategory` and `StuffFileKind` gain `audio`; `AUDIO_FORMATS` (WAV, MP3, M4A, OGG, FLAC, AAC, AIFF), `formatsForKind('audio')`, `readAudioContent`, `AudioContentView` and `isFileField` are exported from `.`, and `AudioField` from `./react`. See [docs/upload-seam.md](docs/upload-seam.md#what-a-slot-accepts-is-one-list-and-a-host-narrows-it-once) and [docs/result-view.md](docs/result-view.md#files).
+
+### Changed
+
+- **`RunFieldKind` and `FileRunField['kind']` include `audio` (Breaking)**: the kernel follows MTHDS standard `10.0.0`, so a host's own exhaustive switch over either needs an `audio` arm. `takesPhotos` narrows to a `document` or `image` field, since an audio input takes no photos.
+
 ## [v0.46.0] - 2026-11-30
 
 ### Added

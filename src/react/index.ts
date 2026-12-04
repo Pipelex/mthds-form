@@ -15,7 +15,7 @@ export { EnumField } from './enum-field';
 // `openExternal`, typed below with the result view's seam) and a resolver of
 // either shape (`FormResolveUrl`). See docs/upload-seam.md.
 export type { FileValue, FormResolveUrl, UploadedFile } from './file-field';
-export { DocumentField, ImageField } from './file-field';
+export { AudioField, DocumentField, ImageField } from './file-field';
 export { ListField } from './list-field';
 export { NumberField } from './number-field';
 export { ObjectField } from './object-field';

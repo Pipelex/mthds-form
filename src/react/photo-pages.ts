@@ -1,8 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FileRunField } from '../core';
-import { PHOTO_FILE, photoFileName } from '../core/photo-file';
+import { PHOTO_FILE, photoFileName, type PhotoKind } from '../core/photo-file';
 import { blobDataUrl } from './local-file-preview';
 import { readPhoto, UndecodablePhotoError, type JpegImage } from './photo-reading';
 import { loadJsPdf, pagesToPdf } from './photos-pdf';
@@ -93,7 +92,12 @@ interface Handed {
 }
 
 export interface PhotoPagesOptions {
-  field: FileRunField;
+  /**
+   * What the photos make: the field's kind when it takes photos
+   * (`takesPhotos`), or `null` for an input that takes none, such as an audio
+   * input, which never holds a page.
+   */
+  kind: PhotoKind | null;
   /** The input's label as the form shows it: the made file's name and its PDF's title. */
   label: string;
   /** The URL the field's value holds, if any. */
@@ -149,7 +153,7 @@ function pagesKey(pages: readonly PhotoPage[]): string {
  */
 function withPage(
   pages: readonly PhotoPage[],
-  kind: FileRunField['kind'],
+  kind: PhotoKind,
   replaces: string | null,
   page: PhotoPage,
 ): PhotoPage[] | null {
@@ -161,7 +165,7 @@ function withPage(
 /** The file the pages make: one PDF of them for a document, the photo's JPEG for an image. */
 async function makeFile(
   pages: readonly PhotoPage[],
-  kind: FileRunField['kind'],
+  kind: PhotoKind,
   label: string,
 ): Promise<File> {
   const name = photoFileName(label, kind);
@@ -361,7 +365,14 @@ export function usePhotoPages(options: PhotoPagesOptions): PhotoPages {
         thumbnail,
         page: read.page,
       };
-      const pages = withPage(current.pages, latest.current.field.kind, wanted.replaces, page);
+      // An input that stopped taking photos meanwhile (a host narrowed its
+      // formats) keeps none: the read is dropped.
+      const { kind } = latest.current;
+      if (kind === null) {
+        commit({ ...current, reading });
+        return;
+      }
+      const pages = withPage(current.pages, kind, wanted.replaces, page);
       if (!pages) {
         commit({ ...current, reading });
         return;
@@ -382,6 +393,8 @@ export function usePhotoPages(options: PhotoPagesOptions): PhotoPages {
 
   const take = useCallback(
     (photo: File, replaces: string | null) => {
+      const { kind } = latest.current;
+      if (kind === null) return;
       const current = held.current;
       if (replaces !== null && !current.pages.some((page) => page.id === replaces)) return;
       counter.current += 1;
@@ -389,7 +402,7 @@ export function usePhotoPages(options: PhotoPagesOptions): PhotoPages {
       commit({ ...current, reading: [...current.reading, marker], refusal: null });
       changing();
       // The first photo of a document: fetch `jspdf` now, so the file is made at once.
-      if (latest.current.field.kind === 'document') void loadJsPdf().catch(() => undefined);
+      if (kind === 'document') void loadJsPdf().catch(() => undefined);
       queue.current = queue.current.then(() => readOne(marker, photo));
     },
     [changing, commit, readOne],
@@ -498,8 +511,12 @@ export function usePhotoPages(options: PhotoPagesOptions): PhotoPages {
       setPreparing(false);
       return;
     }
-    const { kind } = latest.current.field;
-    makeFile(state.pages, kind, latest.current.label).then(
+    const { kind, label } = latest.current;
+    const made =
+      kind === null
+        ? Promise.reject(new Error('This input no longer takes photos.'))
+        : makeFile(state.pages, kind, label);
+    made.then(
       (file) => {
         if (alive.current && making.current === generation) handOver(file, key);
       },

@@ -96,6 +96,28 @@ describe('deflateInput', () => {
     });
   });
 
+  // The runtime reads an audio input as a bare URL, as it does a document, and
+  // refuses a bare list of per-item `{ concept, content }` envelopes for one.
+  describe('Audio concepts', () => {
+    it('deflates a recording to its URL', () => {
+      expect(deflateInput({ url: 'memo.m4a', filename: 'memo.m4a' }, 'native.Audio')).toBe(
+        'memo.m4a',
+      );
+    });
+
+    it('deflates a list of recordings to a list of URLs, never per-item envelopes', () => {
+      expect(
+        deflateInput(
+          [
+            { url: 'take-1.m4a', filename: 'take-1.m4a' },
+            { url: 'take-2.ogg', filename: 'take-2.ogg' },
+          ],
+          'native.Audio[]',
+        ),
+      ).toEqual(['take-1.m4a', 'take-2.ogg']);
+    });
+  });
+
   describe('List concepts', () => {
     it('deflates Text[] from objects to strings', () => {
       const full = [{ text: 'a' }, { text: 'b' }];
@@ -251,6 +273,16 @@ describe('inflateInput', () => {
   describe('Page concepts', () => {
     it('inflates "page.html" to { url: "page.html" }', () => {
       expect(inflateInput('page.html', 'native.Page')).toEqual({ url: 'page.html' });
+    });
+  });
+
+  describe('Audio concepts', () => {
+    it('inflates a bare URL to { url }, and a list of them to one each', () => {
+      expect(inflateInput('memo.mp3', 'native.Audio')).toEqual({ url: 'memo.mp3' });
+      expect(inflateInput(['1.mp3', '2.mp3'], 'native.Audio[]')).toEqual([
+        { url: '1.mp3' },
+        { url: '2.mp3' },
+      ]);
     });
   });
 

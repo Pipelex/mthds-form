@@ -2,6 +2,7 @@ import { ownProp } from './own-property';
 import {
   isNativeHtmlNode,
   isNativeSearchResultNode,
+  readAudioContent,
   readDocumentContent,
   readHtmlContent,
   readImageContent,
@@ -45,11 +46,11 @@ export interface StuffFile {
 }
 
 /**
- * What a file is: a picture, a document, or a page of markup the stuff carries
- * inline. It is the descriptor's statement (the node's kind, or its concept for
+ * What a file is: a picture, a document, an audio recording, or a page of
+ * markup the stuff carries inline. It is the descriptor's statement (the node's kind, or its concept for
  * `native.Html`), never a reading of the bytes.
  */
-export type StuffFileKind = 'image' | 'document' | 'markup';
+export type StuffFileKind = 'image' | 'document' | 'audio' | 'markup';
 
 /**
  * One file value, read as the file it is declared to be — or `undefined` when
@@ -72,7 +73,12 @@ export function readStuffFile(
       ? { text: content.innerHtml, extension: 'html', path, kind }
       : undefined;
   }
-  const content = kind === 'image' ? readImageContent(value) : readDocumentContent(value);
+  const content =
+    kind === 'image'
+      ? readImageContent(value)
+      : kind === 'audio'
+        ? readAudioContent(value)
+        : readDocumentContent(value);
   if (!content?.url) return undefined;
   return {
     url: content.url,
@@ -92,7 +98,8 @@ export function readStuffFile(
  * `.pdf`. That is the guessing this package exists to remove, and it is wrong in
  * both directions — a method whose output legitimately has a `url` field of its
  * own is not a document, and a stored image whose reference carries no extension
- * is. The descriptor already states `kind: "image"` or `kind: "document"`, so
+ * is. The descriptor already states `kind: "image"`, `kind: "document"` or
+ * `kind: "audio"`, so
  * the walk reads the declaration and consults the value only for the members
  * that declaration promises.
  *
@@ -128,7 +135,8 @@ function walk(field: RunField, raw: unknown, path: string[], out: StuffFile[]): 
 
   switch (field.kind) {
     case 'image':
-    case 'document': {
+    case 'document':
+    case 'audio': {
       const file = readStuffFile(field.kind, value, here.join('.'));
       if (file) out.push(file);
       return;
