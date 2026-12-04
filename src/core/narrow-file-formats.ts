@@ -1,7 +1,7 @@
 /**
  * Narrowing what a form's file slots accept to what a host will take.
  *
- * `buildRunFields` gives every `document` and `image` field the whole of its
+ * `buildRunFields` gives every `document`, `image` and `audio` field the whole of its
  * kind's table (`./file-formats`): everything the runtime can decode. A host's
  * own upload path can be narrower - a method that only ever reads photographs,
  * a server that stores only some types - and a dropzone that advertises more
@@ -29,7 +29,7 @@ import type { RunField } from './descriptor';
 import { acceptLabel, normalizeMimeType } from './file-formats';
 
 /**
- * The field tree with every `document` and `image` field narrowed to the
+ * The field tree with every `document`, `image` and `audio` field narrowed to the
  * formats whose MIME type is in `mimeTypes`, walking nested structures and
  * list items.
  *
@@ -61,7 +61,8 @@ export function narrowFileFormats(
   const narrow = (field: RunField, path: string): RunField => {
     switch (field.kind) {
       case 'document':
-      case 'image': {
+      case 'image':
+      case 'audio': {
         const formats = field.formats.filter((format) => allowed.has(format.mimeType));
         if (formats.length === 0) {
           throw new Error(

@@ -1,7 +1,7 @@
 import type { Spec } from '@json-render/core';
 import { describe, expect, it } from 'vitest';
 import type { RunField } from '../../core';
-import { DOCUMENT_FORMATS } from '../../core/file-formats';
+import { AUDIO_FORMATS, DOCUMENT_FORMATS } from '../../core/file-formats';
 import { layoutFits, layoutProblems } from '../layout-fits';
 
 /**
@@ -480,6 +480,38 @@ describe('a path shown as a value', () => {
     ]);
     expect(layoutProblems({ inputs }, bar('/inputs/request/city'))).toEqual([
       'bar: items takes a list, and /inputs/request/city is a value; a prop that takes a list reads a list path',
+    ]);
+  });
+
+  it('is refused when a value prop shows a recording, or a list prop takes a list of them, as for any file', () => {
+    const recording: RunField = {
+      kind: 'audio',
+      name: 'recording',
+      required: false,
+      formats: AUDIO_FORMATS,
+    };
+    const takes: RunField = { kind: 'list', name: 'takes', required: false, item: recording };
+    const withAudio = [...inputs, recording, takes];
+    expect(
+      layoutProblems(
+        { inputs: withAudio },
+        page({
+          row: {
+            type: 'SummaryRow',
+            props: { label: 'Recording', value: { $state: '/inputs/recording' } },
+          },
+        }),
+      ),
+    ).toEqual([
+      "row: value shows /inputs/recording, which is a file and not a value; a prop that shows a value takes a scalar path, and a file is delegated to the kernel's own control",
+    ]);
+    expect(
+      layoutProblems(
+        { inputs: withAudio },
+        page({ bar: { type: 'TextList', props: { items: { $state: '/inputs/takes' } } } }),
+      ),
+    ).toEqual([
+      'bar: items takes a list of values, and /inputs/takes is a list of files; a list of files is laid out as a repeat or a DataTable',
     ]);
   });
 

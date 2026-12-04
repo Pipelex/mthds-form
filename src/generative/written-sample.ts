@@ -1,5 +1,6 @@
 import type { RunField } from '../core';
 import { isAcceptableDate } from '../core/date-format';
+import { isFileField } from '../core/descriptor';
 import { isDelegatedResult } from './brief';
 import { RESULT_ROOT, joinPath } from './paths';
 
@@ -35,7 +36,7 @@ const CODE_FENCE = /^```[\w-]*[ \t]*\r?\n([\s\S]*?)\r?\n?```$/;
  * page with no run to read is a result page.
  */
 function isLeftOut(field: RunField): boolean {
-  return field.kind === 'document' || field.kind === 'image' || isDelegatedResult(field, 'result');
+  return isFileField(field) || isDelegatedResult(field, 'result');
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -62,6 +63,7 @@ function kindInWords(field: RunField): string {
       return 'a list';
     case 'document':
     case 'image':
+    case 'audio':
     case 'unknown':
       return 'nothing';
     default:
@@ -93,6 +95,7 @@ function holdsKind(field: RunField, value: unknown): boolean {
       return Array.isArray(value);
     case 'document':
     case 'image':
+    case 'audio':
     case 'unknown':
       return false;
     default:

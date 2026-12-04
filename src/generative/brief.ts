@@ -5,6 +5,7 @@ import {
   isNativeHtmlNode,
   isNativeValueNode,
 } from '../core/native-content';
+import { isFileField } from '../core/descriptor';
 import { effectiveRole, formHasRoles } from '../core/field-roles';
 import { intentOf, partOf, toneWord } from '../core/hints';
 import type { Brief, OptionEntry, PathEntry } from '../generated/layout-design/types';
@@ -89,8 +90,7 @@ export interface BriefSubject {
  */
 export function isDelegatedInput(field: RunField): boolean {
   return (
-    field.kind === 'document' ||
-    field.kind === 'image' ||
+    isFileField(field) ||
     field.kind === 'date' ||
     field.kind === 'list' ||
     field.kind === 'unknown' ||
@@ -117,8 +117,7 @@ export function isDelegatedResult(field: RunField, frame: Frame = 'page'): boole
     return false;
   if (field.kind === 'list' && isNativeValueNode(field.item)) return true;
   return (
-    field.kind === 'document' ||
-    field.kind === 'image' ||
+    isFileField(field) ||
     field.kind === 'date' ||
     field.kind === 'prose' ||
     field.kind === 'unknown'
@@ -147,6 +146,8 @@ function kindLabel(field: RunField): string {
       return 'document (a file)';
     case 'image':
       return 'image (a file)';
+    case 'audio':
+      return 'audio (a file)';
     case 'object':
       return `structure${field.conceptRef ? ` ${field.conceptRef}` : ''}`;
     case 'list':

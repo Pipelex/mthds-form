@@ -6,6 +6,7 @@ import { StoredValueField } from './stored-value-field';
 import { BooleanField } from './boolean-field';
 import { DateField } from './date-field';
 import {
+  AudioField,
   DocumentField,
   ImageField,
   type FileValue,
@@ -363,6 +364,29 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
     case 'image':
       return (
         <ImageField
+          field={field}
+          value={value as FileValue | undefined}
+          onChange={onChange}
+          onDropFile={drop ? (file) => drop(id, file) : undefined}
+          onPreparingFile={preparing ? () => preparing(id) : undefined}
+          allowUrl={env?.allowUrl}
+          uploading={env?.uploadingIds?.has(id)}
+          uploadError={env?.uploadErrors?.get(id)}
+          resolveUrl={env?.resolveUrl}
+          loadBytes={env?.loadBytes}
+          pdfWorker={env?.pdfWorker}
+          openExternal={env?.openExternal}
+          fileSource={env?.fileSource}
+          maxFileBytes={env?.maxFileBytes}
+          upgradeHref={env?.upgradeHref}
+          id={id}
+          error={error}
+          disabled={disabled}
+        />
+      );
+    case 'audio':
+      return (
+        <AudioField
           field={field}
           value={value as FileValue | undefined}
           onChange={onChange}

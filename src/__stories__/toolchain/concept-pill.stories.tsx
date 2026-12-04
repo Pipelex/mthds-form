@@ -16,7 +16,7 @@ import { ConceptPill } from '../../react';
  *
  * It also happens to be permanent coverage rather than scaffolding: the pill's
  * icon table is a `Record<ConceptCategory, ...>`, so this is the canvas that
- * answers whether all nine categories read as one set.
+ * answers whether every category reads as one set.
  */
 
 const CATEGORIES: ConceptCategory[] = [
@@ -24,6 +24,7 @@ const CATEGORIES: ConceptCategory[] = [
   'date',
   'document',
   'image',
+  'audio',
   'number',
   'boolean',
   'choice',
@@ -36,6 +37,7 @@ const EXAMPLE_REF: Record<ConceptCategory, string> = {
   date: 'native.Date',
   document: 'native.Document',
   image: 'native.Image',
+  audio: 'native.Audio',
   number: 'native.Number',
   boolean: 'native.YesNo',
   choice: 'demo.Priority',

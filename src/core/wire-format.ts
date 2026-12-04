@@ -5,8 +5,9 @@
  * - Text:       "my text"                     (instead of { text: "my text" })
  * - Document:   "file.pdf" or { url: "..." }  (instead of { url: "...", ... })
  * - Image:      same as Document
+ * - Audio:      same as Document
  * - Text[]:     ["t1", "t2"]
- * - Document[]: ["f1.pdf"] or [{ url: "..." }]
+ * - Document[]: ["f1.pdf"] or [{ url: "..." }] (and so Image[], Page[], Audio[])
  * - Text[] holding a stored text, and every Markdown[], Html[] and JSON[]:
  *               { concept, content: [item, item] } (one list-level envelope)
  * - Custom:     { concept, content }           (no simplification)
@@ -44,7 +45,7 @@ function nativeSet(...names: string[]): ReadonlySet<string> {
 const WIRE_TEXT_CONCEPTS = nativeSet('Text');
 
 /** Concepts whose simplified wire form is a bare URL string. */
-const WIRE_DOCUMENT_LIKE_CONCEPTS = nativeSet('Document', 'Image', 'Page');
+const WIRE_DOCUMENT_LIKE_CONCEPTS = nativeSet('Document', 'Image', 'Page', 'Audio');
 
 /**
  * Concepts whose items have no bare form, so a list of them travels as one
@@ -96,6 +97,7 @@ function isListConcept(conceptCode: string): { isList: boolean; baseConcept: str
  * - Document { url: "file.pdf", ... } → "file.pdf" (if only url) or { url, ... }
  * - Image: same as Document
  * - Page: same as Document
+ * - Audio: same as Document
  * - List types → array of deflated items, except a text list holding a stored
  *   text and a non-empty Markdown, Html or JSON list → one `{ concept, content }`
  * - Custom → { concept, content }
@@ -203,7 +205,7 @@ function deflateSingleValue(value: unknown, concept: string): unknown {
  *
  * Rules:
  * - "hello" → { text: "hello" } (for Text concepts)
- * - "file.pdf" → { url: "file.pdf" } (for Document/Image/Page concepts)
+ * - "file.pdf" → { url: "file.pdf" } (for Document/Image/Page/Audio concepts)
  * - { url: "..." } → passthrough (already full)
  * - ["t1", "t2"] → inflated array of items
  * - { concept, content } → content (for custom concepts)

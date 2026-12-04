@@ -26,6 +26,7 @@ export type RunFieldKind =
   | 'enum' // pick one of a fixed set
   | 'document' // a file (PDF, docx…) by upload or URL
   | 'image' // a file rendered with a preview
+  | 'audio' // a recording, taken and shown as a file
   | 'object' // a structured concept with nested fields
   | 'list' // an array of one element type
   | 'unknown'; // anything we can't map → raw JSON escape hatch
@@ -182,8 +183,14 @@ export interface EnumRunField extends RunFieldCommon {
   optionDetails?: ChoiceOption[];
 }
 
+/**
+ * A slot that takes a file: a `document`, an `image` or an `audio` recording.
+ * All three are entered the same way, by upload or URL, and carry the formats
+ * they accept; what differs is the table those formats come from
+ * (`formatsForKind`) and, for `image`, the preview the control draws.
+ */
 export interface FileRunField extends RunFieldCommon {
-  kind: 'document' | 'image';
+  kind: 'document' | 'image' | 'audio';
   /**
    * The formats this slot accepts, in the order the hint names them. The ONE
    * list the file control reads for all three of its answers - the hint under
@@ -251,9 +258,28 @@ export type RunField =
   | ListRunField
   | UnknownRunField;
 
+/**
+ * Whether a field takes a file - `document`, `image` or `audio` - which is the
+ * one question most callers mean when they ask about either kind. A predicate
+ * rather than a pair of comparisons at each site, so a file kind the standard
+ * adds is taken everywhere a file is, instead of only where a switch noticed.
+ */
+export function isFileField(field: RunField): field is FileRunField {
+  return field.kind === 'document' || field.kind === 'image' || field.kind === 'audio';
+}
+
 /** The short, friendly category label for a concept_ref (drives the pill dot). */
 export type ConceptCategory =
-  'text' | 'date' | 'document' | 'image' | 'number' | 'boolean' | 'choice' | 'structured' | 'list';
+  | 'text'
+  | 'date'
+  | 'document'
+  | 'image'
+  | 'audio'
+  | 'number'
+  | 'boolean'
+  | 'choice'
+  | 'structured'
+  | 'list';
 
 export function conceptCategory(field: RunField): ConceptCategory {
   switch (field.kind) {
@@ -266,6 +292,8 @@ export function conceptCategory(field: RunField): ConceptCategory {
       return 'document';
     case 'image':
       return 'image';
+    case 'audio':
+      return 'audio';
     case 'number':
       return 'number';
     case 'boolean':

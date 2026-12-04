@@ -426,7 +426,7 @@ export interface DownloadDisplay {
   /**
    * Each file's own download button: on every file when `true` (the default),
    * on none when `false`, or only on the kinds listed — `'image'`,
-   * `'document'`, and `'markup'` for an HTML page.
+   * `'document'`, `'audio'`, and `'markup'` for an HTML page.
    */
   files?: boolean | readonly StuffFileKind[];
   /**

@@ -25,7 +25,7 @@ export type {
   TextRunField,
   UnknownRunField,
 } from './descriptor';
-export { conceptCategory } from './descriptor';
+export { conceptCategory, isFileField } from './descriptor';
 
 // What a person reads in place of an identifier. The descriptor carries an
 // enum's values and no display label, and the standard is not asked for one:
@@ -111,7 +111,7 @@ export type {
 } from './save-plan';
 export { planFileSave, planStuffSave } from './save-plan';
 
-// What a `document` or `image` slot accepts - a mirror of the runtime's format
+// What a `document`, `image` or `audio` slot accepts - a mirror of the runtime's format
 // table, exported because a host that uploads files needs the same answer the
 // control uses. The helpers take a format LIST (a field's `formats`), and
 // `narrowFileFormats` narrows a whole field tree to the MIME types a host's
@@ -119,6 +119,7 @@ export { planFileSave, planStuffSave } from './save-plan';
 // and ./narrow-file-formats.
 export type { FileFormat } from './file-formats';
 export {
+  AUDIO_FORMATS,
   DOCUMENT_FORMATS,
   IMAGE_FORMATS,
   acceptLabel,
@@ -134,13 +135,14 @@ export { takesPhotos } from './photo-file';
 
 // ...and how to READ what one comes back as. The result side's twin of that
 // table: the pinned content models of `native.Document`, `native.Image`,
-// `native.Date`, `native.Page`, the verdicts (yes/no, rating, choice) and a
+// `native.Audio`, `native.Date`, `native.Page`, the verdicts (yes/no, rating, choice) and a
 // search's answer with its sources, read by the kind or the concept the
 // descriptor STATES. It lives in core rather
 // than beside the control that renders it for the same reason the format table
 // does - a host showing a result its own way needs the same answer, and two
 // copies of an answer is two places for it to drift. See ./native-content.
 export type {
+  AudioContentView,
   ChoiceContentView,
   CitationSegment,
   CompositeMember,
@@ -175,6 +177,7 @@ export {
   isNativeSearchResultNode,
   isViewableUrl,
   nativeVerdictOf,
+  readAudioContent,
   readChoiceContent,
   readCompositeContent,
   readDataUrl,

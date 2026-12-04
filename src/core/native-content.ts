@@ -85,6 +85,21 @@ export interface ImageContentView {
   sourcePrompt?: string;
 }
 
+/**
+ * `native.Audio`, read (MTHDS standard `10.0.0`). `url` is the one required
+ * member, as for a document. `sourceText` is the text a speech step was given,
+ * and `durationSeconds` the recording's length when the producer measured it.
+ */
+export interface AudioContentView {
+  url: string;
+  publicUrl?: string;
+  mimeType?: string;
+  filename?: string;
+  title?: string;
+  durationSeconds?: number;
+  sourceText?: string;
+}
+
 /** `native.Date` (and the typed-scalar envelope a nested `date` field arrives in). */
 export interface DateContentView {
   /** ISO 8601 calendar date, `YYYY-MM-DD`. */
@@ -126,6 +141,22 @@ export function readImageContent(value: unknown): ImageContentView | undefined {
     width: readNumber(value, 'width'),
     height: readNumber(value, 'height'),
     sourcePrompt: readText(value, 'source_prompt'),
+  };
+}
+
+/** Read an `audio`-kind value. Same contract as `readDocumentContent`. */
+export function readAudioContent(value: unknown): AudioContentView | undefined {
+  if (!isRecord(value)) return undefined;
+  const url = readText(value, 'url');
+  if (url === undefined) return undefined;
+  return {
+    url,
+    publicUrl: readText(value, 'public_url'),
+    mimeType: readText(value, 'mime_type'),
+    filename: readText(value, 'filename'),
+    title: readText(value, 'title'),
+    durationSeconds: readNumber(value, 'duration_seconds'),
+    sourceText: readText(value, 'source_text'),
   };
 }
 

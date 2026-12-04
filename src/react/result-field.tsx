@@ -2,8 +2,9 @@
 
 import type * as React from 'react';
 import type { EnumRunField, NumberRunField, ObjectRunField, RunField } from '../core';
-import { conceptCategory } from '../core/descriptor';
+import { conceptCategory, isFileField } from '../core/descriptor';
 import type {
+  AudioContentView,
   CompositeMember,
   DateContentView,
   DocumentContentView,
@@ -22,6 +23,7 @@ import {
   isNativeSearchResultNode,
   isNativeValueNode,
   nativeVerdictOf,
+  readAudioContent,
   readChoiceContent,
   readCompositeContent,
   readDateContent,
@@ -87,6 +89,7 @@ import { absoluteUrl } from './absolute-url';
 import { ResultAt, ResultRoot, useResultLocation } from './result-location';
 import { createContext, Fragment, use, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  AudioLines,
   Check,
   ChevronDown,
   ChevronRight,
@@ -1491,6 +1494,45 @@ function DocumentValue({
 }
 
 /**
+ * An `audio` result, named as its file: the recording's title when it says
+ * something its file's name does not, then the link with its copy and download
+ * controls, as a document that offers no preview. There is no player and no
+ * waveform yet; the designed look of a recording comes later, and until then a
+ * recording is a file the reader opens or saves.
+ */
+function AudioValue({ value }: { value: unknown }) {
+  const s = useFieldStrings();
+  // Above the early return, as in `DocumentValue`: a hook after one would run
+  // conditionally.
+  const resolve = useResolveUrl();
+  const file = useStuffFile('audio', value);
+  const content = readAudioContent(value);
+  if (!content) return <Absent />;
+  const label = fileLabel(content.url, content.filename, s);
+  const title = content.title?.trim();
+  const heading = title && title !== label ? title : undefined;
+  return (
+    <div className="flex min-w-0 items-start gap-2.5">
+      <AudioLines
+        aria-hidden
+        className={cn('mt-0.5 size-4 shrink-0 text-muted-foreground', !heading && 'max-sm:mt-3.5')}
+      />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        {heading && <span className="block truncate text-[13px] text-foreground">{heading}</span>}
+        <FileRef
+          url={paintableUrl(content, resolve) ?? content.url}
+          label={label}
+          storageUrl={content.url}
+          mimeType={content.mimeType}
+          {...(content.filename ? { filename: content.filename } : {})}
+          file={file}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
  * What a smaller copy of a picture must cover, in the picture's own pixels:
  * twice the box the view draws it in, so it stays sharp on a high-density
  * screen. A gallery's tile is a square narrower than 288 CSS pixels (a column
@@ -1851,6 +1893,8 @@ function LeafValue({
       return <DocumentValue value={value} />;
     case 'image':
       return <ImageValue value={value} compact={compact} />;
+    case 'audio':
+      return <AudioValue value={value} />;
     case 'object':
       // In a cell, a record is NAMED rather than printed. Anywhere else it never
       // reaches here - `ResultField` lays a record out as its own grid - so the
@@ -2531,7 +2575,7 @@ function cellWords(
  */
 function clampsInStack(column: RunField, name: RunField | undefined): boolean {
   if (column === name || fitsACellWhole(column)) return false;
-  return column.kind !== 'list' && column.kind !== 'document' && column.kind !== 'image';
+  return column.kind !== 'list' && !isFileField(column);
 }
 
 /**
@@ -3045,9 +3089,10 @@ function ObjectTable({
  *
  * A bare string is text and a bare array is a list. A record holding only
  * `inner_html` and `css_class` is a page, only a date's members a date, only an
- * image's a picture, only a document's a file, only `items` a list and only
- * `text` a text; a picture and a file share their `url`, so the media type
- * decides between them when the record holds only the members both declare. A
+ * image's a picture, only a recording's or a document's a file, only `items` a
+ * list and only `text` a text; a picture, a recording and a document share
+ * their `url`, so the media type decides between them when the record holds
+ * only the members they share. A
  * list whose entries are all records none of those claim is a list of
  * structures, and is drawn as a table.
  */
@@ -3122,6 +3167,15 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
           {...(content.document.filename !== undefined
             ? { filename: content.document.filename }
             : {})}
+        />
+      );
+    case 'audio':
+      // Named as its file, as a document member is, with no file controls.
+      return (
+        <FileRef
+          url={content.audio.url}
+          {...(content.audio.mimeType !== undefined ? { mimeType: content.audio.mimeType } : {})}
+          {...(content.audio.filename !== undefined ? { filename: content.audio.filename } : {})}
         />
       );
     case 'list':
@@ -3200,6 +3254,15 @@ const IMAGE_MEMBERS: ReadonlySet<string> = new Set([
   'height',
   'filename',
 ]);
+const AUDIO_MEMBERS: ReadonlySet<string> = new Set([
+  'url',
+  'public_url',
+  'mime_type',
+  'filename',
+  'title',
+  'duration_seconds',
+  'source_text',
+]);
 const LIST_MEMBERS: ReadonlySet<string> = new Set(['items']);
 
 /** Whether every member the record holds is one the model declares. */
@@ -3213,6 +3276,7 @@ type MemberContent =
   | { model: 'date'; date: DateContentView }
   | { model: 'image' }
   | { model: 'document'; document: DocumentContentView }
+  | { model: 'audio'; audio: AudioContentView }
   | { model: 'list'; items: readonly unknown[] }
   | { model: 'text'; text: string };
 
@@ -3223,11 +3287,13 @@ type MemberContent =
  * never one a member would have drawn as a content, nor the other way round.
  *
  * Each model claims a record only when the record holds nothing that model
- * does not declare and carries the member its reader requires. A picture and
- * a document both carry a `url`: a record holding a member only an image
- * declares (a caption, a prompt, a pixel size) is a picture, and one holding
- * only the members both declare is a picture when its media type is an
- * image's, and a document otherwise.
+ * does not declare and carries the member its reader requires. A picture, a
+ * recording and a document all carry a `url`: a record holding a member only an
+ * image declares (a caption, a prompt, a pixel size) is a picture, one holding a
+ * member only a recording declares (a duration, the text spoken) is a
+ * recording, and one holding only the members they share is a picture when its
+ * media type is an image's, a recording when it is an audio type, and a
+ * document otherwise.
  */
 function readMemberContent(record: Record<string, unknown>): MemberContent | undefined {
   if (holdsOnly(record, HTML_MEMBERS)) {
@@ -3246,6 +3312,16 @@ function readMemberContent(record: Record<string, unknown>): MemberContent | und
         image.mimeType?.toLowerCase().startsWith('image/') === true)
     ) {
       return { model: 'image' };
+    }
+  }
+  if (holdsOnly(record, AUDIO_MEMBERS)) {
+    const audio = readAudioContent(record);
+    if (
+      audio &&
+      (!holdsOnly(record, DOCUMENT_MEMBERS) ||
+        audio.mimeType?.toLowerCase().startsWith('audio/') === true)
+    ) {
+      return { model: 'audio', audio };
     }
   }
   if (holdsOnly(record, DOCUMENT_MEMBERS)) {
@@ -3515,7 +3591,13 @@ function ViewerFileActions({ value, src }: { value: unknown; src: string }) {
  * an index spends the chrome of a structure on two fields. Rows keep them
  * scannable, which is what a list of sources is for.
  */
-function FileRows({ items, kind }: { items: readonly unknown[]; kind: 'document' | 'image' }) {
+function FileRows({
+  items,
+  kind,
+}: {
+  items: readonly unknown[];
+  kind: 'document' | 'image' | 'audio';
+}) {
   return (
     <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
       {items.map((item, index) => (
@@ -3523,6 +3605,8 @@ function FileRows({ items, kind }: { items: readonly unknown[]; kind: 'document'
           <ResultAt segment={String(index)}>
             {kind === 'document' ? (
               <DocumentValue value={item} />
+            ) : kind === 'audio' ? (
+              <AudioValue value={item} />
             ) : (
               <ImageValue value={item} inRow />
             )}
@@ -4588,8 +4672,8 @@ function ResultNode({
             <ScalarLines field={field.item} items={items} />
           ) : field.item.kind === 'image' ? (
             <ImageGallery items={items} />
-          ) : field.item.kind === 'document' ? (
-            <FileRows items={items} kind="document" />
+          ) : field.item.kind === 'document' || field.item.kind === 'audio' ? (
+            <FileRows items={items} kind={field.item.kind} />
           ) : (
             // Nested, or carrying prose: a card per entry is what a table cell
             // cannot hold. The index label earns its place here, where the
@@ -4617,6 +4701,7 @@ function ResultNode({
     case 'date':
     case 'document':
     case 'image':
+    case 'audio':
     case 'text':
     case 'prose':
     case 'number':
@@ -4693,8 +4778,8 @@ function ResultNode({
     }
   }
 
-  // Unreachable while the switch covers `RunFieldKind`. A twelfth kind added to
-  // the descriptor fails to compile HERE — which is the point of the assertion,
+  // Unreachable while the switch covers `RunFieldKind`. A kind added to the
+  // descriptor fails to compile HERE — which is the point of the assertion,
   // and is what a `default:` returning `String(value)` cost: a `document` result
   // rendered as `[object Object]`, silently, with nothing to notice it.
   field satisfies never;

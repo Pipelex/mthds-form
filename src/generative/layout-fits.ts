@@ -274,6 +274,7 @@ const NOT_A_VALUE: Partial<Record<RunFieldKind, { what: string; instead: string 
   list: { what: 'a list', instead: 'a list is laid out as a repeat or a DataTable' },
   document: { what: 'a file', instead: "a file is delegated to the kernel's own control" },
   image: { what: 'a file', instead: "a file is delegated to the kernel's own control" },
+  audio: { what: 'a file', instead: "a file is delegated to the kernel's own control" },
 };
 
 /**
@@ -290,6 +291,7 @@ const NOT_VALUES: Partial<Record<RunFieldKind, string>> = {
   list: 'lists',
   document: 'files',
   image: 'files',
+  audio: 'files',
 };
 
 /**
