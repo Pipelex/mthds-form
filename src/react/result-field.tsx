@@ -1500,9 +1500,11 @@ function DocumentValue({
  * controls, then its length when the payload states one), and the player. A
  * generated speech, one that carries `source_text`, is drawn as a spoken
  * result, with the label saying the voice is generated and the text it read,
- * folded (`AudioResult`, docs/result-view.md, "A spoken result").
+ * folded (`AudioResult`, docs/result-view.md, "A spoken result"). In a table's
+ * cell (`compact`) it is the file line alone: the player, the label and the
+ * text are the opened row's.
  */
-function AudioValue({ value }: { value: unknown }) {
+function AudioValue({ value, compact = false }: { value: unknown; compact?: boolean }) {
   const s = useFieldStrings();
   // Above the early return, as in `DocumentValue`: a hook after one would run
   // conditionally.
@@ -1543,8 +1545,12 @@ function AudioValue({ value }: { value: unknown }) {
       </div>
     </div>
   );
+  if (compact) return fileLine;
   return (
+    // Keyed by the recording, so another recording drawn in the same place is a
+    // new result: its text folded again, its player fresh.
     <AudioResult
+      key={content.url}
       fileLine={fileLine}
       src={playable}
       name={label}
@@ -1918,7 +1924,7 @@ function LeafValue({
     case 'image':
       return <ImageValue value={value} compact={compact} />;
     case 'audio':
-      return <AudioValue value={value} />;
+      return <AudioValue value={value} compact={compact} />;
     case 'object':
       // In a cell, a record is NAMED rather than printed. Anywhere else it never
       // reaches here - `ResultField` lays a record out as its own grid - so the
@@ -3201,19 +3207,36 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
             : {})}
         />
       );
-    case 'audio':
+    case 'audio': {
       // Named as its file, with no file controls, and linked at the URL an
       // `audio` result is: the host's resolver first, then `public_url`, so a
-      // stored recording is not left unlinked (`paintable`).
+      // stored recording is not left unlinked (`paintable`). Under it the
+      // player, and for a generated speech the label and the text it read, as
+      // for an `audio` result: a member's speech says its voice is generated too.
+      const audio = content.audio;
+      const playable = paintableUrl(audio, resolve);
+      const audioLabel = fileLabel(audio.url, audio.filename, s);
       return (
-        <FileRef
-          url={paintableUrl(content.audio, resolve) ?? content.audio.url}
-          label={fileLabel(content.audio.url, content.audio.filename, s)}
-          storageUrl={content.audio.url}
-          {...(content.audio.mimeType !== undefined ? { mimeType: content.audio.mimeType } : {})}
-          {...(content.audio.filename !== undefined ? { filename: content.audio.filename } : {})}
+        <AudioResult
+          key={audio.url}
+          fileLine={
+            <FileRef
+              url={playable ?? audio.url}
+              label={audioLabel}
+              storageUrl={audio.url}
+              {...(audio.mimeType !== undefined ? { mimeType: audio.mimeType } : {})}
+              {...(audio.filename !== undefined ? { filename: audio.filename } : {})}
+            />
+          }
+          src={playable}
+          name={audioLabel}
+          {...(audio.durationSeconds !== undefined
+            ? { durationSeconds: audio.durationSeconds }
+            : {})}
+          {...(audio.sourceText !== undefined ? { sourceText: audio.sourceText } : {})}
         />
       );
+    }
     case 'list':
       // A plural member in the `ListContent` envelope, as the runner hydrates one.
       return <NativeList items={content.items} label={label} />;
@@ -3635,7 +3658,10 @@ function FileRows({
   kind: 'document' | 'image' | 'audio';
 }) {
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+    // `overflow-clip`, not `overflow-hidden`: it clips the rows' fills at the
+    // rounded corners without making this box a scroll container, which would
+    // hold a spoken result's sticky band in place while the panel scrolls.
+    <div className="divide-y divide-border overflow-clip rounded-lg border border-border">
       {items.map((item, index) => (
         <div key={index} className="bg-card/40 px-3.5 py-2">
           <ResultAt segment={String(index)}>

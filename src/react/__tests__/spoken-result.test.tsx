@@ -9,6 +9,10 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CONTRACTS, OUTPUT_FORM } from '../../__stories__/_generated/speech';
+import {
+  CONTRACTS as COMPOSITE_CONTRACTS,
+  OUTPUT_FORM as COMPOSITE_OUTPUT_FORM,
+} from '../../__stories__/_generated/composites';
 import { resultFieldFor } from '../../__stories__/result-view';
 import { EN_FIELD_STRINGS as S } from '../locales/en';
 import { FR_FIELD_STRINGS as FR } from '../locales/fr';
@@ -129,9 +133,91 @@ describe('an audio result', () => {
     expect(screen.getByRole('link', { name: 'travel-policy-summary.mp3' })).toBeInTheDocument();
   });
 
-  it('has Download in the panel header, which saves the audio file', () => {
+  it("has Download in the panel header, beside the file line's own", () => {
     render(<StuffViewer field={field} value={speech} name="spoken_summary" />);
-    expect(screen.getAllByRole('button', { name: /^Download/ }).length).toBeGreaterThan(0);
+    // Exact names: the header's is "Download", the file line's names its file.
+    expect(screen.getByRole('button', { name: S.download })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: S.downloadFile('travel-policy-summary.mp3') }),
+    ).toBeInTheDocument();
+  });
+
+  it('starts folded again when another recording is drawn in its place', async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(<ResultField field={field} value={speech} />);
+    await user.click(screen.getByRole('button', { name: S.textReadAloud }));
+    expect(container.textContent).toContain('Questions go to Ana Ruiz.');
+    rerender(
+      <ResultField
+        field={field}
+        value={{ ...speech, url: 'https://files.example.com/rerun.mp3', source_text: 'Again.' }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: S.textReadAloud })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(container.textContent).not.toContain('Again.');
+  });
+
+  it('is its file line alone in a table cell, with the player and label in the opened row', () => {
+    const { container } = render(
+      <ResultField
+        field={{
+          kind: 'list',
+          name: 'clips',
+          required: true,
+          item: {
+            kind: 'object',
+            name: 'clip',
+            conceptRef: 'demo.Clip',
+            required: true,
+            fields: [
+              { kind: 'text', name: 'topic', conceptRef: 'native.Text', required: true },
+              { ...field, name: 'speech' },
+            ],
+          },
+        }}
+        value={[{ topic: 'Travel', speech }]}
+      />,
+    );
+    const table = container.querySelector('table')!;
+    expect(within(table).getByRole('link', { name: 'travel-policy-summary.mp3' })).toBeTruthy();
+    expect(table.querySelector('[data-audio-player]')).toBeNull();
+    expect(within(table).queryByText(S.voiceGeneratedByAi)).toBeNull();
+  });
+
+  it('keeps its band stickable in a list of speeches: no hidden-overflow box around it', () => {
+    const { container } = render(
+      <ResultField
+        field={{ kind: 'list', name: 'speeches', required: true, item: field }}
+        value={[speech, { ...speech, url: 'https://files.example.com/second.mp3' }]}
+      />,
+    );
+    const bands = container.querySelectorAll('[data-spoken-band]');
+    expect(bands).toHaveLength(2);
+    for (
+      let node = bands[0]!.parentElement;
+      node && node !== container;
+      node = node.parentElement
+    ) {
+      expect(node.className).not.toContain('overflow-hidden');
+    }
+  });
+
+  it("says a composite member's speech is generated too", () => {
+    const report = resultFieldFor(
+      COMPOSITE_CONTRACTS,
+      COMPOSITE_OUTPUT_FORM,
+      'composites',
+      'launch_report',
+    );
+    render(<StuffViewer field={report} value={{ summary_audio: speech }} />);
+    expect(
+      screen.getByRole('group', { name: S.playerFor('travel-policy-summary.mp3') }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(S.voiceGeneratedByAi)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: S.textReadAloud })).toBeInTheDocument();
   });
 
   it('speaks French', () => {
