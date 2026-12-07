@@ -102,7 +102,8 @@ export function formatClock(seconds: number): string {
  * button colour (`--primary`), so inside an app it wears the app's brand.
  * Under 480 pixels of its own width it lays out on two rows, the button and
  * the bar above, the clock and the speeds below, and on a touch-sized screen
- * its buttons grow to a finger's size.
+ * its buttons grow to a finger's size; below `sm` every control, the bar's
+ * hit area included, is at least 44 by 44 pixels.
  *
  * Everything is a native control: the button, a range input for the bar,
  * whose arrow keys move by a second and Page keys by ten, and toggle buttons
@@ -261,7 +262,9 @@ export function AudioPlayer({
         </button>
         <div
           className={cn(
-            'relative h-6 min-w-0 rounded-full',
+            // On a phone the bar's hit area is a finger's height, its track
+            // still drawn thin in the middle of it.
+            'relative h-6 min-w-0 rounded-full max-sm:h-11',
             '@max-[480px]/player:col-span-2 @max-[480px]/player:col-start-2 @max-[480px]/player:row-start-1',
             // The input that takes focus is invisible, so the bar draws its outline.
             'has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring',
@@ -324,7 +327,7 @@ export function AudioPlayer({
                   if (audioRef.current) audioRef.current.playbackRate = speed;
                 }}
                 className={cn(
-                  'h-7 min-w-9 rounded-md px-1.5 text-[12px] leading-4 font-medium transition-colors max-md:h-9 max-md:min-w-[42px]',
+                  'h-7 min-w-9 rounded-md px-1.5 text-[12px] leading-4 font-medium transition-colors max-md:h-9 max-md:min-w-[42px] max-sm:h-11 max-sm:min-w-11',
                   on
                     ? 'bg-input font-semibold text-foreground'
                     : 'text-muted-foreground hover:text-foreground',

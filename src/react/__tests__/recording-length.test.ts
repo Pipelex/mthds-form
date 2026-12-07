@@ -5,10 +5,11 @@
  * there is a player. The headers are built byte by byte from each format's
  * layout, so what is asserted is the reader, not a sample file.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   blobReader,
   measureRecording,
+  probeAudio,
   recordingLengthFromHeader,
   type AudioProbe,
 } from '../recording-length';
@@ -68,7 +69,8 @@ function mp4(...boxes: number[][]): number[] {
   return [...box('ftyp', [...text('M4A '), ...be32(0)]), ...boxes.flat()];
 }
 
-function wav(seconds: number, byteRate = 16000): number[] {
+/** A WAV file of `seconds`; `statedSize` is what its `data` chunk says, the true size unless given. */
+function wav(seconds: number, byteRate = 16000, statedSize?: number): number[] {
   const dataBytes = seconds * byteRate;
   const fmt = [
     ...text('fmt '),
@@ -80,7 +82,11 @@ function wav(seconds: number, byteRate = 16000): number[] {
     ...le16(2),
     ...le16(16),
   ];
-  const data = [...text('data'), ...le32(dataBytes), ...new Array<number>(dataBytes).fill(0)];
+  const data = [
+    ...text('data'),
+    ...le32(statedSize ?? dataBytes),
+    ...new Array<number>(dataBytes).fill(0),
+  ];
   return [...text('RIFF'), ...le32(4 + fmt.length + data.length), ...text('WAVE'), ...fmt, ...data];
 }
 
@@ -120,6 +126,11 @@ describe('a recording length read from its header', () => {
     expect(await lengthOf(aiff(44_100 * 7))).toBeCloseTo(7);
   });
 
+  it('reads a WAV file whose recorder could not go back to write its data size by the bytes it holds', async () => {
+    expect(await lengthOf(wav(4, 16000, 0))).toBeCloseTo(4);
+    expect(await lengthOf(wav(4, 16000, 0xffffffff))).toBeCloseTo(4);
+  });
+
   it('knows no length for a format it does not read, or a file cut short', async () => {
     expect(await lengthOf([0xff, 0xfb, 0x90, 0x00, ...new Array<number>(60).fill(0)])).toBe(
       undefined,
@@ -139,7 +150,7 @@ describe('measuring a held recording', () => {
       playable: true,
       seconds: 94,
     });
-    expect(probe).toHaveBeenCalledWith('https://files.example.com/a.m4a');
+    expect(probe).toHaveBeenCalledWith('https://files.example.com/a.m4a', undefined);
   });
 
   it('reads the length from the file’s header when the browser cannot play the address', async () => {
@@ -164,7 +175,7 @@ describe('measuring a held recording', () => {
         playable: false,
         seconds: 61,
       });
-      expect(probe).toHaveBeenCalledWith('blob:local');
+      expect(probe).toHaveBeenCalledWith('blob:local', undefined);
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:local');
     } finally {
       URL.createObjectURL = original.create;
@@ -181,6 +192,49 @@ describe('measuring a held recording', () => {
         probe,
       }),
     ).toEqual({ playable: true });
+  });
+});
+
+describe('the browser asked about an address', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('reads no answer in time as unknown, not as a recording it cannot play', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+    const answer = probeAudio('https://slow.example.com/minutes.m4a');
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await answer).toEqual({ playable: false, timedOut: true });
+  });
+
+  it('carries a timed-out answer through the measure, with the length the file gives', async () => {
+    const probe = vi.fn(async (): Promise<AudioProbe> => ({ playable: false, timedOut: true }));
+    const answer = await measureRecording({
+      src: 'https://slow.example.com/memo.amr',
+      file: new Blob([new Uint8Array(amrNb(500))]),
+      probe,
+    });
+    expect(answer.timedOut).toBe(true);
+    expect(answer.seconds).toBeCloseTo(10);
+  });
+
+  it('stops asking once the answer is no longer wanted, and lets the element go', async () => {
+    const elements: HTMLMediaElement[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
+      elements.push(this);
+    });
+    const controller = new AbortController();
+    const answer = probeAudio('https://files.example.com/minutes.m4a', controller.signal);
+    controller.abort();
+    expect(await answer).toEqual({ playable: false });
+    // Loaded once with the address, then once emptied, which is what aborts
+    // a fetch in flight.
+    expect(elements).toHaveLength(2);
+    expect(elements[1]!.hasAttribute('src')).toBe(false);
   });
 });
 
