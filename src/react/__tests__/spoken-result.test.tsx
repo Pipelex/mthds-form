@@ -88,7 +88,9 @@ describe('an audio result', () => {
     );
     expect(fetch).toHaveBeenCalledWith(
       '/api/assets/travel-policy-summary.mp3',
-      expect.objectContaining({ method: 'HEAD' }),
+      // A redirect is not followed, so a resolver that sends the browser on to
+      // a third party's storage does not have that storage asked.
+      expect.objectContaining({ method: 'HEAD', redirect: 'manual' }),
     );
     unmount();
     fetch.mockClear();
@@ -186,13 +188,35 @@ describe('an audio result', () => {
     fireEvent.error(container.querySelector('audio')!);
     expect(container.querySelector('[data-audio-player]')).toBeNull();
     expect(screen.getByText(S.voiceGeneratedByAi)).toBeInTheDocument();
-    // Its file's line stays, with the download that saves it.
-    expect(container.querySelector('[data-spoken-file]')!.textContent).toContain(
-      'travel-policy-summary.mp3',
+    // Its file's line stays, linked again, with the download that saves it.
+    const line = container.querySelector<HTMLElement>('[data-spoken-file]')!;
+    expect(line.textContent).toContain('travel-policy-summary.mp3');
+    expect(within(line).getByRole('link')).toHaveAttribute(
+      'href',
+      'https://files.example.com/travel-policy-summary.mp3',
     );
     expect(
       screen.getByRole('button', { name: S.downloadFile('travel-policy-summary.mp3') }),
     ).toBeInTheDocument();
+  });
+
+  it("links a composite member's speech again once the browser cannot play it", () => {
+    const report = resultFieldFor(
+      COMPOSITE_CONTRACTS,
+      COMPOSITE_OUTPUT_FORM,
+      'composites',
+      'launch_report',
+    );
+    const { container } = render(<StuffViewer field={report} value={{ summary_audio: speech }} />);
+    const plain = container.querySelector<HTMLElement>('[data-spoken-file]')!;
+    expect(within(plain).queryByRole('link')).toBeNull();
+    fireEvent.error(container.querySelector('audio')!);
+    // A member has no download button: the link is the one way left to the file.
+    const line = container.querySelector<HTMLElement>('[data-spoken-file]')!;
+    expect(within(line).getByRole('link')).toHaveAttribute(
+      'href',
+      'https://files.example.com/travel-policy-summary.mp3',
+    );
   });
 
   it("has Download in the panel header, beside the file line's own", () => {
