@@ -98,6 +98,10 @@ A team's app style, which a host defines and derives (a style is a small set of 
 
 `scripts/assert-bundle.mjs` lists each of them as an optional token: `--panel-fill` and `--panel-edge` must fall back through `--card` and `--border` to `theme.css`'s values, the others to a value of their row's shape, in source and in the built sheet; `theme.css` must define none, and this page must name each.
 
+## The audio's layout variables
+
+Two custom properties outside the tokens let a host fit the sticky audio player to its own page, both in the kernel's `--mthds-` namespace and both optional: `--mthds-audio-sticky-top`, the height of a host's own sticky header, below which the player and a spoken result's band stick (`0px` unset), and `--mthds-audio-band-bg`, the fill of what sticks over the scrolling text, the spoken result's band and a transcript's player sheet, for a host whose pane is tinted rather than the card's colour (`--card` unset, then `theme.css`'s light card colour). A host sets either on any element above the result, in each theme where its value differs. [result-view.md](result-view.md#under-a-hosts-own-sticky-header) says what reads each. `theme.css` defines neither, and `scripts/assert-bundle.mjs` holds every `var(--mthds-…)` read in the built sheet to a fallback of its own.
+
 ## Host setup
 
 ### A host that runs Tailwind (the common case)

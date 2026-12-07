@@ -33,7 +33,7 @@ import {
   type TranscriptShape,
   type TranscriptTurn,
 } from '../core/transcript';
-import { AudioPlayer, type AudioPlayerHandle } from './audio-player';
+import { AudioPlayer, BAND_BG_CLASS, type AudioPlayerHandle } from './audio-player';
 import { useFieldStrings } from './field-strings';
 import { useFileNamePrompt } from './file-name-dialog';
 import {
@@ -254,8 +254,9 @@ export function TranscriptView({
           // a line sticks out (`-ml-2.5`, at most the column wide), so a
           // highlighted line passing under it is covered whole, never left as
           // a sliver beside it, and nothing passes the column's right edge to
-          // scroll a host's panel sideways.
-          className="-ml-2.5 w-auto border-b border-border bg-card py-3 pl-2.5"
+          // scroll a host's panel sideways. Its fill is the band's: the card's,
+          // or the host's `--mthds-audio-band-bg` on a tinted pane.
+          className={cn('-ml-2.5 w-auto border-b border-border py-3 pl-2.5', BAND_BG_CLASS)}
         />
       )}
       {empty ? (

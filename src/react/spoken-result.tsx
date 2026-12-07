@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Check, ChevronRight, Copy, Info } from 'lucide-react';
 import { useAddressSize } from './address-size';
-import { AudioPlayer, STICKY_CLASS } from './audio-player';
+import { AudioPlayer, BAND_BG_CLASS, STICKY_CLASS } from './audio-player';
 import { useFieldStrings } from './field-strings';
 import { focusOutlineClass } from './role-tokens';
 import { cn } from './utils';
@@ -112,10 +112,11 @@ export function AudioResult({
         />
       )}
       {/* The player and the label stay in view together while the text scrolls
-          under them, on the card's fill so the text does not show through. */}
+          under them, on the band's fill (the card's, or the host's
+          `--mthds-audio-band-bg`) so the text does not show through. */}
       <div
         data-spoken-band=""
-        className={cn(STICKY_CLASS, 'space-y-2.5 border-b border-border bg-card pt-3 pb-3')}
+        className={cn(STICKY_CLASS, BAND_BG_CLASS, 'space-y-2.5 border-b border-border pt-3 pb-3')}
       >
         {player}
         <p className="flex items-center gap-1.5 text-[13px] leading-[18px] font-medium text-foreground">
