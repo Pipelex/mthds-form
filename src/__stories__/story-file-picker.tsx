@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { SourceFile } from '../core';
+import { isAcceptedFile, type SourceFile } from '../core';
 import type { FilePickerRequest, FilePickerSource } from '../react';
 import { TEAM_FILES, type TeamFile } from './host-sources';
 
@@ -24,7 +24,11 @@ export function StoryFilePicker({
   files: readonly TeamFile[];
 }) {
   const [chosen, setChosen] = useState<readonly SourceFile[]>([]);
-  const offered = files.filter((file) => request.mediaTypes.includes(file.mediaType ?? ''));
+  // The field's own check, which takes a type a browser reported beside the
+  // format's extension: `mediaTypes` names the canonical types alone.
+  const offered = files.filter((file) =>
+    isAcceptedFile(request.formats, { name: file.name, type: file.mediaType ?? '' }),
+  );
   const what = request.images ? 'images' : 'files';
   return (
     <section

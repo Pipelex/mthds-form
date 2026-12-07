@@ -375,10 +375,12 @@ describe('acceptMap', () => {
 describe('the audio table', () => {
   it('is what the runtime recognises as audio, named once each', () => {
     expect(formatsForKind('audio')).toBe(AUDIO_FORMATS);
-    expect(acceptLabel(AUDIO_FORMATS)).toBe('WAV, MP3, M4A, OGG, FLAC, AAC, AIFF');
+    expect(acceptLabel(AUDIO_FORMATS)).toBe(
+      'WAV, MP3, M4A, OGG, FLAC, AAC, AIFF, CAF, MKA, WMA, 3GP, 3G2, AMR',
+    );
   });
 
-  it('leaves WebM out, which the runtime reads as a video', () => {
+  it('leaves WebM out, by decision', () => {
     const types = AUDIO_FORMATS.map((format) => format.mimeType);
     expect(types).not.toContain('audio/webm');
     expect(isAcceptedFile(AUDIO_FORMATS, { name: 'memo.webm', type: 'audio/webm' })).toBe(false);
@@ -390,6 +392,7 @@ describe('the audio table', () => {
     ['memo.mp3', 'audio/mpeg', 'MP3'],
     ['memo.m4a', 'audio/mp4', 'M4A'],
     ['memo.m4a', 'audio/x-m4a', 'M4A'],
+    ['memo.m4a', 'video/mp4', 'M4A'],
     ['memo.ogg', 'audio/ogg', 'OGG'],
     ['memo.opus', 'audio/opus', 'OGG'],
     ['memo.flac', 'audio/x-flac', 'FLAC'],
@@ -397,6 +400,21 @@ describe('the audio table', () => {
     ['memo.aac', 'audio/vnd.dlna.adts', 'AAC'],
     ['memo.aiff', 'audio/x-aiff', 'AIFF'],
     ['memo.m4a', '', 'M4A'],
+    // Firefox reports an Ogg file as a video.
+    ['memo.ogg', 'video/ogg', 'OGG'],
+    ['memo.caf', 'audio/x-caf', 'CAF'],
+    ['memo.mka', 'audio/x-matroska', 'MKA'],
+    ['memo.mka', 'video/x-matroska', 'MKA'],
+    ['memo.wma', 'audio/x-ms-wma', 'WMA'],
+    ['memo.wma', 'video/x-ms-asf', 'WMA'],
+    ['memo.3gp', 'audio/3gpp', '3GP'],
+    ['memo.3gp', 'video/3gpp', '3GP'],
+    ['memo.3g2', 'video/3gpp2', '3G2'],
+    ['memo.3gpp', '', '3GP'],
+    ['memo.3gpp', 'video/3gpp', '3GP'],
+    ['memo.3gpp2', 'application/octet-stream', '3G2'],
+    ['memo.amr', 'audio/amr', 'AMR'],
+    ['memo.amr', 'application/octet-stream', 'AMR'],
   ])('takes %s reported as %j as %s', (name, type, label) => {
     expect(formatOfFile(AUDIO_FORMATS, { name, type })?.label).toBe(label);
   });
@@ -406,5 +424,11 @@ describe('the audio table', () => {
       false,
     );
     expect(isAcceptedFile(AUDIO_FORMATS, { name: 'memo.bin', type: 'audio/x-wav' })).toBe(false);
+    // A video container's name is a recording's only beside the recording's extension.
+    expect(isAcceptedFile(AUDIO_FORMATS, { name: 'film.mkv', type: 'video/x-matroska' })).toBe(
+      false,
+    );
+    expect(isAcceptedFile(AUDIO_FORMATS, { name: 'clip.webm', type: 'video/ogg' })).toBe(false);
+    expect(isAcceptedFile(AUDIO_FORMATS, { name: 'clip.mp4', type: 'video/mp4' })).toBe(false);
   });
 });

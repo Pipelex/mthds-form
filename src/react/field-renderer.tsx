@@ -1,6 +1,6 @@
 'use client';
 
-import type { RunField } from '../core';
+import type { FileRunField, RunField } from '../core';
 import { readStoredReference, type LoadText } from '../core/stored-value';
 import { StoredValueField } from './stored-value-field';
 import { BooleanField } from './boolean-field';
@@ -212,6 +212,13 @@ export interface FieldEnv {
   upgradeHref?: string;
 }
 
+/** The control each file kind is drawn with; all three take the same props. */
+const FILE_CONTROLS: Record<FileRunField['kind'], typeof DocumentField> = {
+  document: DocumentField,
+  image: ImageField,
+  audio: AudioField,
+};
+
 export interface FieldRendererProps {
   field: RunField;
   value: unknown;
@@ -339,31 +346,12 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
         />
       );
     case 'document':
-      return (
-        <DocumentField
-          field={field}
-          value={value as FileValue | undefined}
-          onChange={onChange}
-          onDropFile={drop ? (file) => drop(id, file) : undefined}
-          onPreparingFile={preparing ? () => preparing(id) : undefined}
-          allowUrl={env?.allowUrl}
-          uploading={env?.uploadingIds?.has(id)}
-          uploadError={env?.uploadErrors?.get(id)}
-          resolveUrl={env?.resolveUrl}
-          loadBytes={env?.loadBytes}
-          pdfWorker={env?.pdfWorker}
-          openExternal={env?.openExternal}
-          fileSource={env?.fileSource}
-          maxFileBytes={env?.maxFileBytes}
-          upgradeHref={env?.upgradeHref}
-          id={id}
-          error={error}
-          disabled={disabled}
-        />
-      );
     case 'image':
+    case 'audio': {
+      // The three file kinds take the same props; the kind picks the control.
+      const FileControl = FILE_CONTROLS[field.kind];
       return (
-        <ImageField
+        <FileControl
           field={field}
           value={value as FileValue | undefined}
           onChange={onChange}
@@ -384,29 +372,7 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
           disabled={disabled}
         />
       );
-    case 'audio':
-      return (
-        <AudioField
-          field={field}
-          value={value as FileValue | undefined}
-          onChange={onChange}
-          onDropFile={drop ? (file) => drop(id, file) : undefined}
-          onPreparingFile={preparing ? () => preparing(id) : undefined}
-          allowUrl={env?.allowUrl}
-          uploading={env?.uploadingIds?.has(id)}
-          uploadError={env?.uploadErrors?.get(id)}
-          resolveUrl={env?.resolveUrl}
-          loadBytes={env?.loadBytes}
-          pdfWorker={env?.pdfWorker}
-          openExternal={env?.openExternal}
-          fileSource={env?.fileSource}
-          maxFileBytes={env?.maxFileBytes}
-          upgradeHref={env?.upgradeHref}
-          id={id}
-          error={error}
-          disabled={disabled}
-        />
-      );
+    }
     case 'object':
       return (
         <ObjectField

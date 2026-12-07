@@ -33,9 +33,21 @@ import { cn } from './utils';
 export interface FilePickerRequest {
   /** The field's label as the form shows it ("Supplier invoices"). */
   label: string;
-  /** What the field accepts: the picker must offer only files of these formats. */
+  /**
+   * What the field accepts: the picker must offer only the files of these
+   * formats, which `isAcceptedFile(formats, { name, type })` answers for a
+   * stored file's name and type.
+   */
   formats: readonly FileFormat[];
-  /** The formats' MIME types, each once, in the field's order: what a host's list filters on. */
+  /**
+   * The formats' canonical MIME types, each once, in the field's order: what a
+   * host's list may filter on when it stores every file under its canonical
+   * type. A store that keeps the type a browser reported (`audio/x-m4a`,
+   * `application/zip` for a `.docx`) filters with `isAcceptedFile` instead,
+   * which takes those types beside the format's extension. The other names are
+   * left out here because a filter on them alone would offer every zip archive
+   * and text file to a document field. See docs/sources.md.
+   */
   mediaTypes: readonly string[];
   /** Whether every format the field takes is a picture, so a picker may say "images". */
   images: boolean;

@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **An audio input takes CAF, Matroska audio, WMA, 3GP, 3G2 and AMR**: the audio table follows what the runtime recognises as audio, so its hint reads "WAV, MP3, M4A, OGG, FLAC, AAC, AIFF, CAF, MKA, WMA, 3GP, 3G2, AMR", and a recording reported under its video container's name (`video/3gpp`, `video/x-matroska`, `video/x-ms-asf`, and `video/mp4` for an `.m4a`) is taken beside its own extension, and 3GP and 3G2 take their long extensions `.3gpp` and `.3gpp2` too. WebM stays out.
+
+### Changed
+
+- **A host's file picker filters with `isAcceptedFile`**: `FilePickerRequest.mediaTypes` still names each format's canonical type alone, and the documented rule for a picker is now the field's own check over each stored file's name and type, which takes a file stored under another name of its format (`audio/x-m4a`, `application/zip` for a `.docx`) beside its extension. See [docs/sources.md](docs/sources.md#the-file-source).
+
+### Fixed
+
+- **An Ogg recording picked or dropped in Firefox is taken**: Firefox reports a `.ogg` file as `video/ogg`, which the audio input refused.
+- **A stored recording or file inside a structure's result is linked**: an audio or a file member of a composite result is linked at the address the host's resolver gives, then at its `public_url`, as an audio or a document result is, rather than left unlinked under its storage reference. A recording that states no audio type, read as a file, is linked too.
+- **A recording saved with no stated type takes its format's type**: a CAF, MKA, WMA, 3GP, 3G2 or AMR file whose payload states no `mime_type` reaches the host's save function under its audio type, read off the table an audio input accepts, rather than as `application/octet-stream`.
+- **An audio input draws no picture or PDF preview**: a recording whose link or name ends in `.png` or `.pdf` is shown as its file's line, never previewed as what its address suggests.
+
 ## [v0.47.0] - 2026-12-04
 
 ### Added

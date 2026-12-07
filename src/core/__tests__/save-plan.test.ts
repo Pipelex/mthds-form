@@ -7,7 +7,7 @@ import { PAYLOADS as SEARCH_PAYLOADS } from '../../__stories__/_generated/search
 import { getPipeIOContract } from '../contracts';
 import type { FileRunField, ObjectRunField, RunField, TextRunField } from '../descriptor';
 import { buildResultField } from '../derive';
-import { DOCUMENT_FORMATS, IMAGE_FORMATS } from '../file-formats';
+import { AUDIO_FORMATS, DOCUMENT_FORMATS, IMAGE_FORMATS } from '../file-formats';
 import { getPipeOutputForm } from '../output-form';
 import { planFileSave, planStuffSave, splitFileName, typedFileStem } from '../save-plan';
 import { collectStuffFiles } from '../stuff-files';
@@ -415,6 +415,23 @@ describe('planFileSave: one file, as its own button saves it', () => {
   it('plans nothing for a file no URL the gate admits was found for', () => {
     const [file] = collectStuffFiles(image('output'), { url: 'pipelex-storage://x' });
     expect(planFileSave(file!, { baseName: 'r' })).toBeUndefined();
+  });
+
+  it.each(
+    AUDIO_FORMATS.flatMap((format) => format.extensions.map((ext) => [ext, format.mimeType])),
+  )('saves a recording named *%s with no stated type as %s', (extension, mimeType) => {
+    const recording: FileRunField = {
+      kind: 'audio',
+      name: 'output',
+      conceptRef: 'native.Audio',
+      required: true,
+      formats: AUDIO_FORMATS,
+    };
+    const [file] = collectStuffFiles(recording, {
+      url: `https://cdn.example/memo${extension}`,
+      filename: `memo${extension}`,
+    });
+    expect(planFileSave(file!, { baseName: 'r' })?.mimeType).toBe(mimeType);
   });
 });
 
