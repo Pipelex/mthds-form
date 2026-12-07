@@ -200,6 +200,7 @@ export const NATIVE_YES_NO_CONCEPT_REF = 'native.YesNo';
 export const NATIVE_RATING_CONCEPT_REF = 'native.Rating';
 export const NATIVE_CHOICE_CONCEPT_REF = 'native.Choice';
 export const NATIVE_SEARCH_RESULT_CONCEPT_REF = 'native.SearchResult';
+export const NATIVE_TRANSCRIPT_CONCEPT_REF = 'native.Transcript';
 
 /**
  * `native.Page`, read: what one page of an extracted document holds.
@@ -704,9 +705,24 @@ export function isNativeSearchResultNode(node: NativeNode): boolean {
 }
 
 /**
+ * Whether a node is a `native.Transcript`, or a concept refining it: what was
+ * said in a recording, its whole text and its segments, each with the speaker
+ * and the times the model gave.
+ *
+ * Its node is an `object` over `{text, segments, language, duration_seconds}`,
+ * which the structural renderer drew as a record: the whole text squeezed
+ * beside its label and the segments as a table of their members. The concept
+ * is what says the record is a transcript, never the keys the value holds. See
+ * `readTranscriptContent` in `./transcript`.
+ */
+export function isNativeTranscriptNode(node: NativeNode): boolean {
+  return refinesNative(node, NATIVE_TRANSCRIPT_CONCEPT_REF);
+}
+
+/**
  * Whether a node is one of the natives the kind vocabulary cannot name that a
- * list draws one value per line — a date, an HTML page, a composite — which a
- * renderer reads by CONCEPT before it reads the kind. A list of one answers no
+ * list draws one value per line — a date, an HTML page, a composite, a
+ * transcript — which a renderer reads by CONCEPT before it reads the kind. A list of one answers no
  * (the predicates refuse a `list` node), and its item answers yes.
  *
  * One answer, read twice: the result view renders a list whose item answers yes
@@ -715,7 +731,12 @@ export function isNativeSearchResultNode(node: NativeNode): boolean {
  * Not re-exported: a host asks the predicates it needs.
  */
 export function isNativeValueNode(node: NativeNode): boolean {
-  return isNativeDateNode(node) || isNativeHtmlNode(node) || isNativeCompositeNode(node);
+  return (
+    isNativeDateNode(node) ||
+    isNativeHtmlNode(node) ||
+    isNativeCompositeNode(node) ||
+    isNativeTranscriptNode(node)
+  );
 }
 
 /** What the native predicates read off a node: its stated kind and its concept. */

@@ -192,6 +192,35 @@ export {
   splitCitations,
   viewableUrl,
 } from './native-content';
+// A transcript (`native.Transcript`), keyed by its concept: read, laid out from
+// its segments (turns when they name speakers, times when every one has one),
+// and written out as the `.txt` and the subtitles its view downloads, for a
+// host that draws or saves a transcript its own way. See ./transcript and
+// docs/result-view.md, "A transcript".
+export type {
+  SubtitleFormat,
+  SubtitleOptions,
+  TranscriptContentView,
+  TranscriptLine,
+  TranscriptSegmentView,
+  TranscriptShape,
+  TranscriptTurn,
+} from './transcript';
+export { NATIVE_TRANSCRIPT_CONCEPT_REF, isNativeTranscriptNode } from './native-content';
+export {
+  LAST_CUE_SECONDS,
+  TRANSCRIPT_MEDIA_TYPES,
+  readTranscriptContent,
+  transcriptClock,
+  transcriptCopyText,
+  transcriptIsEmpty,
+  transcriptLineAt,
+  transcriptPlainText,
+  transcriptShape,
+  transcriptSpeakerCount,
+  transcriptSubtitles,
+  transcriptTurns,
+} from './transcript';
 
 // The natives whose value may live in storage (`Text`, `Markdown`, `Html`,
 // `JSON`, and every concept refining one), read by concept: which property

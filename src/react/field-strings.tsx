@@ -452,6 +452,30 @@ export interface FieldStrings {
   filesTooLarge: (limit: string, largest: string) => string;
   upgradePlan: string;
   dismiss: string;
+  // A transcript in a result (docs/result-view.md, "A transcript").
+  /** What a transcript says of a recording that held no speech. */
+  transcriptNoSpeech: string;
+  /** The language a transcript states, a BCP 47 tag, in words: "English", "French". */
+  transcriptLanguage: (tag: string) => string;
+  /** How many speakers a transcript names: "1 speaker", "3 speakers". */
+  transcriptSpeakers: (count: number) => string;
+  /** The transcript's copy button, and what it says once it has copied. */
+  transcriptCopy: string;
+  transcriptCopied: string;
+  /** The accessible name of the copy button. */
+  transcriptCopyAria: string;
+  /** The text download's button: "Text (.txt)". */
+  transcriptText: string;
+  /** The subtitle downloads' buttons, given the extension: "Subtitles (.srt)". */
+  transcriptSubtitles: (extension: string) => string;
+  /** The text download's accessible name and tooltip. */
+  transcriptDownloadText: string;
+  /** A subtitle download's accessible name and tooltip, given the extension. */
+  transcriptDownloadSubtitles: (extension: string) => string;
+  /** A line that plays its moment, given the moment as a clock: "Play from 0:38". */
+  transcriptPlayFrom: (at: string) => string;
+  /** The accessible name of the transcript's text. */
+  transcriptLabel: string;
   // The audio input and the player (docs/upload-seam.md, "An audio input", and
   // docs/result-view.md, "The audio player").
   /** An audio input's drop zone: "Choose a recording or drop it here". */

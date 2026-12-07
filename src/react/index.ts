@@ -22,6 +22,13 @@ export { AudioField, DocumentField, ImageField } from './file-field';
 // "The audio player".
 export type { AudioPlayerHandle, AudioPlayerProps } from './audio-player';
 export { AudioPlayer } from './audio-player';
+// A transcript beside the player of its recording, which the result view draws
+// for a `native.Transcript` result; exported for a host that draws one
+// elsewhere. The recording comes from the host (`TranscriptRecording`), on the
+// result view through `ResultEnvProvider`'s `transcriptRecording`. See
+// docs/result-view.md, "A transcript".
+export type { TranscriptViewProps } from './transcript-view';
+export { TranscriptView } from './transcript-view';
 export { ListField } from './list-field';
 export { NumberField } from './number-field';
 export { ObjectField } from './object-field';
@@ -105,6 +112,7 @@ export type {
   DocumentPdfAnswer,
   DocumentPdfRequest,
   DownloadDisplay,
+  DownloadFileKind,
   LoadBytes,
   OpenExternal,
   PdfPage,
@@ -119,6 +127,8 @@ export type {
   ResolveUrl,
   ResolveUrls,
   TableLayout,
+  TranscriptRecording,
+  TranscriptRecordingFor,
 } from './result-env';
 // `loadText` reads a stored text (`{url, size, mime_type, preview}`) for the
 // result view and the form. Its shape is the core entry's, where a host's

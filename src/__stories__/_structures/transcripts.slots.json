@@ -1,0 +1,20 @@
+{
+  "description": "A pipe whose RESULT is a transcript, a `native.Transcript`: the whole text, its segments, and the language and length when the model gives them. The carrier is a `PipeTranscribe` reading one recording and asking for the speakers, which is what the result view's transcript arm reads.",
+  "pipes": [
+    {
+      "code": "transcript",
+      "type": "PipeTranscribe",
+      "output": "Transcript",
+      "slots": [
+        {
+          "name": "recording",
+          "concept": "Audio"
+        }
+      ],
+      "options": {
+        "model": "$transcribe-speakers",
+        "speakers": true
+      }
+    }
+  ]
+}

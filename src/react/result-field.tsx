@@ -38,6 +38,7 @@ import {
 } from '../core/native-content';
 import { ownProp } from '../core/own-property';
 import { unwrap } from './result-unwrap';
+import { TranscriptResult, transcriptOf } from './transcript-view';
 import { hasTones, memberWithPart, partOf } from '../core/hints';
 import { optionLabeler } from './enum-field';
 import { formatFieldNumber } from '../core/number-format';
@@ -4329,6 +4330,12 @@ function ResultNode({
       </div>
     );
   }
+
+  // A transcript, in both presentations: what was said in a recording, read
+  // beside its player, which the structural arms drew as a record of its text
+  // and a table of its segments. See `./transcript-view`.
+  const transcript = transcriptOf(field, unwrapped);
+  if (transcript) return <TranscriptResult transcript={transcript} header={header} />;
 
   switch (field.kind) {
     case 'object': {
