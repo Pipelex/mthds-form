@@ -26,6 +26,17 @@ import { cn } from './utils';
  */
 export const STICKY_CLASS = 'sticky top-[var(--mthds-audio-sticky-top,0px)] z-10';
 
+/**
+ * The fill behind what sticks, so the text scrolling under it does not show
+ * through: the spoken result's band and a transcript's player sheet. It is
+ * `--mthds-audio-band-bg` when a host sets it, for a host whose pane is tinted
+ * rather than the card's colour, and the card's colour otherwise, with
+ * `theme.css`'s light value as the last fallback, as every token read outside
+ * the mapping spells it. See docs/result-view.md, "Under a host's own sticky
+ * header".
+ */
+export const BAND_BG_CLASS = 'bg-[var(--mthds-audio-band-bg,var(--card,hsl(0_0%_100%)))]';
+
 /** The speeds a person can pick, as the canvas offers them. */
 const SPEEDS = [1, 1.5, 2] as const;
 

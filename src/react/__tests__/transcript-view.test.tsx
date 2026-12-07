@@ -240,7 +240,12 @@ describe('seeking and highlighting', () => {
     // Its sheet reaches left past the text's column by the lines' own inset,
     // so a highlighted line passing under it shows no sliver beside it, and
     // not past its right edge, so the panel does not scroll sideways.
-    expect(player).toHaveClass('-ml-2.5', 'pl-2.5', 'bg-card');
+    // Its fill is the band's, a host's `--mthds-audio-band-bg` over the card's.
+    expect(player).toHaveClass(
+      '-ml-2.5',
+      'pl-2.5',
+      'bg-[var(--mthds-audio-band-bg,var(--card,hsl(0_0%_100%)))]',
+    );
     expect(player).not.toHaveClass('-mx-2.5');
   });
 

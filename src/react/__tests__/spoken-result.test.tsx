@@ -66,10 +66,11 @@ describe('an audio result', () => {
     ).toEqual([S.downloadFile('travel-policy-summary.mp3')]);
   });
 
-  it('adds the size its own origin answers to a HEAD, and asks a third party nothing', async () => {
-    const fetch = vi.fn(async () => ({
-      status: 200,
-      headers: new Headers({ 'content-length': String(1.5 * 1024 * 1024) }),
+  it('adds the size its own origin answers to a first-byte range, and asks a third party nothing', async () => {
+    const fetch = vi.fn(async (_address: string, _init: RequestInit) => ({
+      status: 206,
+      // A route handler whose framework strips Content-Length still answers the range.
+      headers: new Headers({ 'content-range': `bytes 0-0/${1.5 * 1024 * 1024}` }),
       body: null,
     }));
     vi.stubGlobal('fetch', fetch);
@@ -90,7 +91,11 @@ describe('an audio result', () => {
       '/api/assets/travel-policy-summary.mp3',
       // A redirect is not followed, so a resolver that sends the browser on to
       // a third party's storage does not have that storage asked.
-      expect.objectContaining({ method: 'HEAD', redirect: 'manual' }),
+      expect.objectContaining({
+        method: 'GET',
+        headers: { Range: 'bytes=0-0' },
+        redirect: 'manual',
+      }),
     );
     unmount();
     fetch.mockClear();
@@ -132,6 +137,9 @@ describe('an audio result', () => {
     const band = container.querySelector('[data-spoken-band]')!;
     // At the host's offset, as the player alone would be.
     expect(band).toHaveClass('sticky', 'top-[var(--mthds-audio-sticky-top,0px)]');
+    // On a host's `--mthds-audio-band-bg`, the card's colour when it sets none.
+    expect(band).toHaveClass('bg-[var(--mthds-audio-band-bg,var(--card,hsl(0_0%_100%)))]');
+    expect(band).not.toHaveClass('bg-card');
     expect(band.querySelector('[data-audio-player]')).not.toBeNull();
     expect(band.textContent).toContain(S.voiceGeneratedByAi);
   });

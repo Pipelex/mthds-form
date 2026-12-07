@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **A host's tinted pane can colour the band behind the audio player**: the custom property `--mthds-audio-band-bg` (default the card's colour, `--card`) sets the fill of a spoken result's sticky band and of a transcript's player sheet, so inside a pane that is not the card's colour the player no longer sits on a box of another colour. See [docs/result-view.md](docs/result-view.md#under-a-hosts-own-sticky-header).
+
+### Fixed
+
+- **A spoken result's file line shows its size behind a host that strips `Content-Length`**: the size is now asked of the host's own origin with a `GET` for the first byte (`Range: bytes=0-0`) and read from the `206`'s `Content-Range` total, falling back to a `200`'s `Content-Length` from a server that ignores ranges, with the request aborted once its headers are in and no redirect followed, where it was a `HEAD`'s `Content-Length`, which a framework such as Next strips from every route handler's answer. A `blob:` address is asked as before, and a third party's address is still never asked. See [docs/result-view.md](docs/result-view.md#a-spoken-result).
+
 ## [v0.48.1] - 2026-12-07
 
 ### Added

@@ -34,6 +34,9 @@ const SPOKEN_TEXT = [
   'Questions go to Ana Ruiz, who answers every Tuesday and Thursday morning.',
 ].join('\n\n');
 
+/** A host's tinted pane: its card mixed with a little of its button colour, in either theme. */
+const PANE_TINT = 'color-mix(in oklab, var(--primary) 7%, var(--card))';
+
 const FILE_NAME = 'travel-policy-summary.wav';
 const SECONDS = 94;
 
@@ -41,6 +44,7 @@ function SpokenResult({
   spoken = true,
   width,
   scroller,
+  tinted = false,
   locale,
 }: {
   /** Whether the audio carries the text it read, as a generated speech does. */
@@ -49,6 +53,11 @@ function SpokenResult({
   width?: number;
   /** Drawn in a scrolling panel of this height, as a host's result panel is. */
   scroller?: number;
+  /**
+   * The panel is tinted rather than the card's colour, and hands its tint to
+   * the band as `--mthds-audio-band-bg`, as a host's tinted pane does.
+   */
+  tinted?: boolean;
   locale?: string;
 }) {
   const url = React.useMemo(() => URL.createObjectURL(wavRecording(FILE_NAME, SECONDS)), []);
@@ -82,7 +91,16 @@ function SpokenResult({
       tabIndex={0}
       aria-label="The result panel"
       className="bg-card"
-      style={{ height: scroller, overflow: 'auto' }}
+      style={
+        tinted
+          ? ({
+              height: scroller,
+              overflow: 'auto',
+              background: PANE_TINT,
+              '--mthds-audio-band-bg': PANE_TINT,
+            } as React.CSSProperties)
+          : { height: scroller, overflow: 'auto' }
+      }
     >
       {view}
     </div>
@@ -165,6 +183,30 @@ export const StaysInView: Story = {
         ),
       );
       await expect(band.textContent).toContain(S.voiceGeneratedByAi);
+    }
+  },
+};
+
+/**
+ * In a host's tinted pane, the text open and scrolled: the host sets
+ * `--mthds-audio-band-bg` to its pane's colour, so the band behind the player
+ * and the label is the pane's, not a box of the card's colour, in both themes.
+ */
+export const OnATintedPane: Story = {
+  args: { scroller: 420, tinted: true },
+  play: async ({ canvasElement }) => {
+    await openText(canvasElement);
+    for (const scroller of within(canvasElement).getAllByTestId('scroller')) {
+      scroller.scrollTop = 600;
+      const band = scroller.querySelector<HTMLElement>('[data-spoken-band]')!;
+      const pane = getComputedStyle(scroller).backgroundColor;
+      await expect(getComputedStyle(band).backgroundColor).toBe(pane);
+      // And the tint is a colour of its own, not the card's the band paints unset.
+      const card = document.createElement('div');
+      card.className = 'bg-card';
+      scroller.append(card);
+      await expect(getComputedStyle(card).backgroundColor).not.toBe(pane);
+      card.remove();
     }
   },
 };
