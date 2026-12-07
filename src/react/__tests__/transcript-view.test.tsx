@@ -237,9 +237,11 @@ describe('seeking and highlighting', () => {
     const { container } = draw(SPEAKERS_AND_TIMES, { recording: withRecording });
     const player = container.querySelector('[data-audio-player]');
     expect(player).toHaveClass('sticky', 'top-[var(--mthds-audio-sticky-top,0px)]');
-    // Its sheet reaches past the text's column by the lines' own inset, so a
-    // highlighted line passing under it shows no sliver beside it.
-    expect(player).toHaveClass('-mx-2.5', 'px-2.5', 'bg-card');
+    // Its sheet reaches left past the text's column by the lines' own inset,
+    // so a highlighted line passing under it shows no sliver beside it, and
+    // not past its right edge, so the panel does not scroll sideways.
+    expect(player).toHaveClass('-ml-2.5', 'pl-2.5', 'bg-card');
+    expect(player).not.toHaveClass('-mx-2.5');
   });
 
   it('brings the line being spoken into view, below the player, as it changes', () => {
@@ -447,6 +449,47 @@ describe('a long transcript', () => {
     expect(segmentElement(container, 2000)).toBeNull();
     act(() => FakeObserver.last!.report((index) => index === 50));
     expect(segmentElement(container, 2000)).not.toBeNull();
+  });
+
+  it('never pulls the reader back to the line being spoken when its block is let go', () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const scrolled: string[] = [];
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value(this: HTMLElement) {
+        scrolled.push(this.dataset.segment ?? `block ${this.dataset.transcriptBlock}`);
+      },
+    });
+    onTestFinished(() => {
+      if (own) Object.defineProperty(Element.prototype, 'scrollIntoView', own);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+    const { container } = draw(LONG, { recording: () => ({ src: RECORDING.src }) });
+    const audio = container.querySelector('audio')!;
+    const playAt = (seconds: number) =>
+      act(() => {
+        audio.currentTime = seconds;
+        fireEvent.timeUpdate(audio);
+      });
+    // The first line is spoken, in a block that is drawn: it is brought into view.
+    playAt(0.1);
+    expect(scrolled).toEqual(['0']);
+    // The reader scrolls far away, paused: the block holding it is let go, and
+    // nothing pulls the reader back to it.
+    act(() => FakeObserver.last!.report((index) => index === 50));
+    expect(segmentElement(container, 0)).toBeNull();
+    expect(scrolled).toEqual(['0']);
+    // A line in a block let go is spoken: its block is brought near first,
+    // then the line itself once the block is drawn.
+    playAt(0.5);
+    expect(scrolled).toEqual(['0', 'block 0']);
+    act(() => FakeObserver.last!.report((index) => index === 0));
+    expect(scrolled).toEqual(['0', 'block 0', '1']);
+    // Let go again: still no pull back.
+    act(() => FakeObserver.last!.report((index) => index === 50));
+    expect(scrolled).toEqual(['0', 'block 0', '1']);
   });
 
   it('keeps what is drawn when the result re-renders with the same value', () => {

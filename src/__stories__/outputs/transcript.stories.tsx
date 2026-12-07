@@ -376,6 +376,9 @@ export const PlayedLineBelowThePlayerOnAPhone: Story = {
       await expect(player.getBoundingClientRect().right).toBeGreaterThanOrEqual(
         line.getBoundingClientRect().right,
       );
+      // And the sheet stops at the column's right edge: the host's panel does
+      // not scroll sideways.
+      await expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth);
     }
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   },

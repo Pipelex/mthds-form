@@ -250,10 +250,12 @@ export function TranscriptView({
           onUnplayable={() => setUnplayable(src)}
           // The sheet behind it, so the lines scrolling under it do not show
           // through, and a rule under it where the text starts. It reaches
-          // past the text's column by the lines' own inset, so a highlighted
-          // line passing under it is covered whole, never left as a sliver
-          // beside it.
-          className="-mx-2.5 w-auto border-b border-border bg-card px-2.5 py-3"
+          // left past the text's column by the lines' own inset, the one side
+          // a line sticks out (`-ml-2.5`, at most the column wide), so a
+          // highlighted line passing under it is covered whole, never left as
+          // a sliver beside it, and nothing passes the column's right edge to
+          // scroll a host's panel sideways.
+          className="-ml-2.5 w-auto border-b border-border bg-card py-3 pl-2.5"
         />
       )}
       {empty ? (
@@ -626,18 +628,37 @@ function TranscriptLines({
 
   // The block holding the line being spoken, and whether it is drawn: a line
   // in a block held as a placeholder is brought near by its block first, then
-  // into view once the block is drawn.
+  // into view once the block is drawn. Only a change of line scrolls: a block
+  // let go because the reader scrolled away from it (`activeDrawn` turning
+  // false) never pulls the reader back, paused or playing.
   const activeBlock =
     current < 0 ? -1 : blocks.findIndex((block) => current >= block.first && current <= block.last);
   const activeDrawn = activeBlock >= 0 && (!windowed || near.has(activeBlock));
+  // The line brought near by its placeholder, still to be brought into view
+  // once its block is drawn.
+  const pending = useRef<number | undefined>(undefined);
   useEffect(() => {
+    pending.current = undefined;
     const element = container.current;
     if (!element || activeBlock < 0) return;
-    const target =
-      element.querySelector<HTMLElement>(`[data-segment="${current}"]`) ??
-      element.querySelector<HTMLElement>(`[data-transcript-block="${activeBlock}"]`);
-    if (target) bringIntoView(target);
-  }, [current, activeBlock, activeDrawn]);
+    const line = element.querySelector<HTMLElement>(`[data-segment="${current}"]`);
+    if (line) {
+      bringIntoView(line);
+      return;
+    }
+    const placeholder = element.querySelector<HTMLElement>(
+      `[data-transcript-block="${activeBlock}"]`,
+    );
+    if (!placeholder) return;
+    pending.current = current;
+    bringIntoView(placeholder);
+  }, [current, activeBlock]);
+  useEffect(() => {
+    if (!activeDrawn || pending.current !== current) return;
+    pending.current = undefined;
+    const line = container.current?.querySelector<HTMLElement>(`[data-segment="${current}"]`);
+    if (line) bringIntoView(line);
+  }, [activeDrawn, current]);
 
   return (
     <div
