@@ -161,7 +161,11 @@ describe('the audio player', () => {
 
   it('stays in view when it is the subject of the page', () => {
     const { container } = render(<AudioPlayer src={SRC} durationSeconds={94} sticky />);
-    expect(container.querySelector('[data-audio-player]')).toHaveClass('sticky', 'top-0');
+    // At the host's offset, `--mthds-audio-sticky-top`, `0px` when unset.
+    expect(container.querySelector('[data-audio-player]')).toHaveClass(
+      'sticky',
+      'top-[var(--mthds-audio-sticky-top,0px)]',
+    );
   });
 });
 

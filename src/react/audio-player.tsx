@@ -17,6 +17,15 @@ import { finiteLength } from './recording-length';
 import { focusOutlineClass } from './role-tokens';
 import { cn } from './utils';
 
+/**
+ * What keeps a recording's player in view: `position: sticky`, at
+ * `--mthds-audio-sticky-top` below the top of the scroll container, the
+ * height of a host's own sticky header, `0px` when the host sets none. The
+ * spoken result's band sticks by the same rule. See docs/result-view.md,
+ * "The audio player".
+ */
+export const STICKY_CLASS = 'sticky top-[var(--mthds-audio-sticky-top,0px)] z-10';
+
 /** The speeds a person can pick, as the canvas offers them. */
 const SPEEDS = [1, 1.5, 2] as const;
 
@@ -62,7 +71,9 @@ export interface AudioPlayerProps {
   /**
    * Keeps the player in view while the page under it scrolls: `position:
    * sticky` at the top of its scroll container. For a page whose subject is
-   * the recording, a transcript or a spoken result.
+   * the recording, a transcript or a spoken result. It sticks
+   * `--mthds-audio-sticky-top` below that top (`0px` unset), so a host whose
+   * page has a sticky header of its own sets the header's height there.
    */
   sticky?: boolean;
   /**
@@ -206,11 +217,7 @@ export function AudioPlayer({
       role="group"
       aria-label={name ? s.playerFor(name) : s.playerForRecording}
       data-audio-player=""
-      className={cn(
-        'w-full @container/player text-foreground',
-        sticky && 'sticky top-0 z-10',
-        className,
-      )}
+      className={cn('w-full @container/player text-foreground', sticky && STICKY_CLASS, className)}
     >
       <audio
         ref={audioRef}

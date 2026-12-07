@@ -5,8 +5,8 @@
  * descriptor is the corpus's own (`speech.spoken_summary_result`); the payloads
  * name a browser-playable address, as a host's resolver would answer.
  */
-import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CONTRACTS, OUTPUT_FORM } from '../../__stories__/_generated/speech';
 import {
@@ -36,6 +36,10 @@ const speech = {
 
 const { source_text: _spoken, ...recording } = speech;
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('an audio result', () => {
   it('is a generated speech when it carries source_text: player, label, and the text folded', () => {
     const { container } = render(<ResultField field={field} value={speech} />);
@@ -48,8 +52,61 @@ describe('an audio result', () => {
     // Folded: none of the text is in the page, and there is no Copy yet.
     expect(container.textContent).not.toContain('travel policy changes');
     expect(screen.queryByRole('button', { name: S.copyTextReadAloud })).toBeNull();
-    // The length the payload states, beside the file's name.
-    expect(screen.getByText(S.recordingLength(94))).toBeInTheDocument();
+    // The canvas's plain line, "name · length", with no link to the file and no
+    // copy of its address: the size is left out while nothing has said it.
+    const line = container.querySelector<HTMLElement>('[data-spoken-file]')!;
+    expect(line.querySelector('p')!.textContent).toBe(
+      `travel-policy-summary.mp3 · ${S.recordingLength(94)}`,
+    );
+    expect(within(line).queryByRole('link')).toBeNull();
+    expect(
+      within(line)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual([S.downloadFile('travel-policy-summary.mp3')]);
+  });
+
+  it('adds the size its own origin answers to a HEAD, and asks a third party nothing', async () => {
+    const fetch = vi.fn(async () => ({
+      status: 200,
+      headers: new Headers({ 'content-length': String(1.5 * 1024 * 1024) }),
+      body: null,
+    }));
+    vi.stubGlobal('fetch', fetch);
+    const { container, unmount } = render(
+      <ResultEnvProvider resolveUrl={() => '/api/assets/travel-policy-summary.mp3'}>
+        <ResultField
+          field={field}
+          value={{ ...speech, url: 'pipelex-storage://run/travel-policy-summary.mp3' }}
+        />
+      </ResultEnvProvider>,
+    );
+    await waitFor(() =>
+      expect(container.querySelector('[data-spoken-file] p')!.textContent).toBe(
+        `travel-policy-summary.mp3 · ${S.recordingLength(94)} · ${S.fileSize(1.5 * 1024 * 1024)}`,
+      ),
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/assets/travel-policy-summary.mp3',
+      // A redirect is not followed, so a resolver that sends the browser on to
+      // a third party's storage does not have that storage asked.
+      expect.objectContaining({ method: 'HEAD', redirect: 'manual' }),
+    );
+    unmount();
+    fetch.mockClear();
+    render(<ResultField field={field} value={speech} />);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('names the length the player read when the payload states none', () => {
+    const { duration_seconds: _length, ...unmeasured } = speech;
+    const { container } = render(<ResultField field={field} value={unmeasured} />);
+    const line = () => container.querySelector('[data-spoken-file] p')!.textContent;
+    expect(line()).toBe('travel-policy-summary.mp3');
+    const audio = container.querySelector('audio')!;
+    Object.defineProperty(audio, 'duration', { configurable: true, value: 94 });
+    fireEvent.loadedMetadata(audio);
+    expect(line()).toBe(`travel-policy-summary.mp3 · ${S.recordingLength(94)}`);
   });
 
   it('opens the text in paragraphs, with Copy, and folds it again', async () => {
@@ -73,7 +130,8 @@ describe('an audio result', () => {
   it('keeps the player and the label together in one band that stays in view', () => {
     const { container } = render(<ResultField field={field} value={speech} />);
     const band = container.querySelector('[data-spoken-band]')!;
-    expect(band.className).toContain('sticky');
+    // At the host's offset, as the player alone would be.
+    expect(band).toHaveClass('sticky', 'top-[var(--mthds-audio-sticky-top,0px)]');
     expect(band.querySelector('[data-audio-player]')).not.toBeNull();
     expect(band.textContent).toContain(S.voiceGeneratedByAi);
   });
@@ -130,7 +188,35 @@ describe('an audio result', () => {
     fireEvent.error(container.querySelector('audio')!);
     expect(container.querySelector('[data-audio-player]')).toBeNull();
     expect(screen.getByText(S.voiceGeneratedByAi)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'travel-policy-summary.mp3' })).toBeInTheDocument();
+    // Its file's line stays, linked again, with the download that saves it.
+    const line = container.querySelector<HTMLElement>('[data-spoken-file]')!;
+    expect(line.textContent).toContain('travel-policy-summary.mp3');
+    expect(within(line).getByRole('link')).toHaveAttribute(
+      'href',
+      'https://files.example.com/travel-policy-summary.mp3',
+    );
+    expect(
+      screen.getByRole('button', { name: S.downloadFile('travel-policy-summary.mp3') }),
+    ).toBeInTheDocument();
+  });
+
+  it("links a composite member's speech again once the browser cannot play it", () => {
+    const report = resultFieldFor(
+      COMPOSITE_CONTRACTS,
+      COMPOSITE_OUTPUT_FORM,
+      'composites',
+      'launch_report',
+    );
+    const { container } = render(<StuffViewer field={report} value={{ summary_audio: speech }} />);
+    const plain = container.querySelector<HTMLElement>('[data-spoken-file]')!;
+    expect(within(plain).queryByRole('link')).toBeNull();
+    fireEvent.error(container.querySelector('audio')!);
+    // A member has no download button: the link is the one way left to the file.
+    const line = container.querySelector<HTMLElement>('[data-spoken-file]')!;
+    expect(within(line).getByRole('link')).toHaveAttribute(
+      'href',
+      'https://files.example.com/travel-policy-summary.mp3',
+    );
   });
 
   it("has Download in the panel header, beside the file line's own", () => {
@@ -238,10 +324,15 @@ describe('an audio result', () => {
       'composites',
       'launch_report',
     );
-    render(<StuffViewer field={report} value={{ summary_audio: speech }} />);
+    const { container } = render(<StuffViewer field={report} value={{ summary_audio: speech }} />);
     expect(
       screen.getByRole('group', { name: S.playerFor('travel-policy-summary.mp3') }),
     ).toBeInTheDocument();
+    // A member has no download, nor does the whole-result Download reach it:
+    // its plain line ends with its URL to copy, the one way left to the file.
+    const line = container.querySelector<HTMLElement>('[data-spoken-file]')!;
+    expect(within(line).queryByRole('link')).toBeNull();
+    expect(within(line).getByRole('button', { name: S.copyUrl })).toBeInTheDocument();
     expect(screen.getByText(S.voiceGeneratedByAi)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: S.textReadAloud })).toBeInTheDocument();
   });
