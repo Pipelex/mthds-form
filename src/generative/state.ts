@@ -31,8 +31,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  *  - a `document`, `image` or `audio` passes through verbatim: the pinned
  *    content model is what `ResultField` reads, and its member names (`url`,
  *    `filename`) are the ones a model would bind to anyway;
- *  - the three native concepts the kind vocabulary cannot name (`native.Html`,
- *    `native.Date`, `native.Composite`) pass through whole, for the escape
+ *  - the native concepts the kind vocabulary cannot name (`native.Html`,
+ *    `native.Date`, `native.Composite`, `native.Transcript`) pass through whole, for the escape
  *    hatch to render - and a list of one is still a list, an array of whole
  *    values, which is what the kernel renders when the brief delegates it;
  *  - a scalar passes through.

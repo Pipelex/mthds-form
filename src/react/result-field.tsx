@@ -38,6 +38,7 @@ import {
 } from '../core/native-content';
 import { ownProp } from '../core/own-property';
 import { unwrap } from './result-unwrap';
+import { TranscriptResult, transcriptOf } from './transcript-view';
 import { hasTones, memberWithPart, partOf } from '../core/hints';
 import { optionLabeler } from './enum-field';
 import { formatFieldNumber } from '../core/number-format';
@@ -4383,6 +4384,12 @@ function ResultNode({
     );
   }
 
+  // A transcript, in both presentations: what was said in a recording, read
+  // beside its player, which the structural arms drew as a record of its text
+  // and a table of its segments. See `./transcript-view`.
+  const transcript = transcriptOf(field, unwrapped);
+  if (transcript) return <TranscriptResult transcript={transcript} header={header} />;
+
   switch (field.kind) {
     case 'object': {
       const memberValue = (child: RunField) =>
@@ -4666,8 +4673,10 @@ function ResultNode({
             // concept is the one that knows what each entry is. So is a list of
             // texts holding one kept in storage: a chip or a line cannot show a
             // reference loading, and the node arm can. `overflow-clip`, as in
-            // `FileRows`: a composite's speech is a spoken result whose sticky
-            // band must stick to the panel, not to this box.
+            // `FileRows`: a composite's speech is a spoken result, and a list of
+            // transcripts holds each transcript's player, whose sticky band must
+            // stick to the panel, not to this box. `overflow-hidden` would make
+            // the list a scroll container that never scrolls.
             <div className="divide-y divide-border/60 overflow-clip rounded-lg border border-border">
               {items.map((item, index) => (
                 <div key={index} className="bg-card/40 px-3 py-1.5">

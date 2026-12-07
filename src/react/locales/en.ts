@@ -27,6 +27,20 @@ export function recordingLength(seconds: number): string {
   return `${rest} s`;
 }
 
+/**
+ * A language's name in `locale`, from its BCP 47 tag ("fr" is "French" in
+ * English, "français" in French), through the platform's `Intl`. A tag `Intl`
+ * cannot name is shown as written. The French pack names languages the same way.
+ */
+export function languageName(tag: string, locale: string): string {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'language', fallback: 'none' }).of(tag);
+    return name ? name.charAt(0).toLocaleUpperCase(locale) + name.slice(1) : tag;
+  } catch {
+    return tag;
+  }
+}
+
 // Lists and percentages come from the platform's `Intl`, in British English.
 const AND = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 /** A verdict's measure as a whole percentage: `96%`. */
@@ -256,6 +270,18 @@ export const EN_FIELD_STRINGS: FieldStrings = {
     ` are over your plan's ${limit} limit, the largest ${largest}.`,
   upgradePlan: 'Upgrade plan',
   dismiss: 'Dismiss',
+  transcriptNoSpeech: 'We didn’t hear any speech in this recording.',
+  transcriptLanguage: (tag) => languageName(tag, 'en'),
+  transcriptSpeakers: (count) => (count === 1 ? '1 speaker' : `${count} speakers`),
+  transcriptCopy: 'Copy',
+  transcriptCopied: 'Copied',
+  transcriptCopyAria: 'Copy the transcript',
+  transcriptText: 'Text (.txt)',
+  transcriptSubtitles: (extension) => `Subtitles (.${extension})`,
+  transcriptDownloadText: 'Download the text as .txt',
+  transcriptDownloadSubtitles: (extension) => `Download subtitles as .${extension}`,
+  transcriptPlayFrom: (at) => `Play from ${at}`,
+  transcriptLabel: 'Transcript',
   dropRecordingOrBrowse: 'Choose a recording or drop it here',
   otherAudioFormats: (formats) => `${formats.join(', ')} and other audio files`,
   recordingTooLarge: (limit) =>

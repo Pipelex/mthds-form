@@ -16,7 +16,7 @@
  */
 import type { FieldStrings } from '../field-strings';
 // A recording's length is written with the same units in French: "47 min", "1 h 05", "34 s".
-import { recordingLength } from './en';
+import { languageName, recordingLength } from './en';
 
 // Plurals and sizes come from the platform's `Intl`, not from hand-written rules: it knows French
 // (zero and one take the singular, `ko` and `Mo`, a decimal comma, a narrow no-break space before
@@ -295,6 +295,19 @@ export const FR_FIELD_STRINGS: FieldStrings = {
     ` dépassent la limite de ${limit} de votre offre, le plus gros ${largest}.`,
   upgradePlan: 'Changer d’offre',
   dismiss: 'Fermer',
+  transcriptNoSpeech: 'Nous n’avons entendu aucune parole dans cet enregistrement.',
+  transcriptLanguage: (tag) => languageName(tag, 'fr'),
+  transcriptSpeakers: (count) =>
+    PLURALS.select(count) === 'one' ? `${count} intervenant` : `${count} intervenants`,
+  transcriptCopy: 'Copier',
+  transcriptCopied: 'Copié',
+  transcriptCopyAria: 'Copier la transcription',
+  transcriptText: 'Texte (.txt)',
+  transcriptSubtitles: (extension) => `Sous-titres (.${extension})`,
+  transcriptDownloadText: 'Télécharger le texte en .txt',
+  transcriptDownloadSubtitles: (extension) => `Télécharger les sous-titres en .${extension}`,
+  transcriptPlayFrom: (at) => `Lire à partir de ${at}`,
+  transcriptLabel: 'Transcription',
   dropRecordingOrBrowse: 'Choisissez un enregistrement ou déposez-le ici',
   otherAudioFormats: (formats) => `${formats.join(', ')} et d’autres fichiers audio`,
   recordingTooLarge: (limit) =>

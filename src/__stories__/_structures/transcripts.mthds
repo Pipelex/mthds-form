@@ -1,0 +1,7 @@
+domain      = "transcripts"
+description = "A result that is what was said in a recording: the whole text and its segments, each with the speaker and the times the model gave."
+
+# No structures: the result is a native concept (`native.Transcript`). The
+# carrier is a `PipeTranscribe`, synthesized from transcripts.slots.json,
+# because a transcription step is what returns a transcript; it reads exactly
+# one recording.

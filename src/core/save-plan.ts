@@ -28,8 +28,12 @@ import type { RunField } from './descriptor';
  * of the data, an HTML page) is planned as its text.
  */
 
-/** What a planned file is: one of the stuff's own files, or the JSON copy of its data. */
-export type SaveFileKind = StuffFileKind | 'data';
+/**
+ * What a planned file is: one of the stuff's own files, the JSON copy of its
+ * data, or a transcript's text or subtitles, which the transcript view writes
+ * from its segments.
+ */
+export type SaveFileKind = StuffFileKind | 'data' | 'transcript';
 
 interface SaveFileCommon {
   /**
@@ -330,7 +334,7 @@ function pathOf(url: string): string {
  * bridge may write it to disk as given, and a payload's `filename` is the
  * payload's say. Empty when nothing is left.
  */
-function safeName(name: string): string {
+export function safeName(name: string): string {
   const trimmed = (printable(name).split(/[/\\]/).pop() ?? '').trim();
   return trimmed === '.' || trimmed === '..' ? '' : trimmed;
 }
