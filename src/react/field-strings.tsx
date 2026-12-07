@@ -452,6 +452,32 @@ export interface FieldStrings {
   filesTooLarge: (limit: string, largest: string) => string;
   upgradePlan: string;
   dismiss: string;
+  // The audio input and the player (docs/upload-seam.md, "An audio input", and
+  // docs/result-view.md, "The audio player").
+  /** An audio input's drop zone: "Choose a recording or drop it here". */
+  dropRecordingOrBrowse: string;
+  /**
+   * An audio input's formats when they are many: the three a person knows
+   * first, then "and other audio files". `formats` is the three labels, in order.
+   */
+  otherAudioFormats: (formats: readonly string[]) => string;
+  /** A recording over the upload limit, which names no file: "This recording is too large: the limit is 50 MB. …" */
+  recordingTooLarge: (limit: string) => string;
+  /** A recording's length as people say it: "47 min", "1 min 34 s", "1 h 05", "12 s". */
+  recordingLength: (seconds: number) => string;
+  /** The player's name, after its recording: "Player for weekly-sales-meeting.m4a". */
+  playerFor: (name: string) => string;
+  /** The player's name when its recording has none. */
+  playerForRecording: string;
+  play: string;
+  pause: string;
+  /** The player's progress bar. */
+  playerPosition: string;
+  /** What the progress bar says of where it is: "12:04 of 47:12". */
+  playerPositionText: (position: string, length: string) => string;
+  /** The player's speed buttons, and each one's name: "Speed 1.5×". */
+  playerSpeed: string;
+  playerSpeedOption: (label: string) => string;
   // The method's meaning (MTHDS 9.2.0, docs/method-form.md and
   // docs/result-view.md): what a value's contract facts refuse, the length
   // counter, the examples, the role layout's folded group, and a result's

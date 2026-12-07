@@ -747,6 +747,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             files={tooLarge}
             limit={env.maxFileBytes}
             upgradeHref={env.upgradeHref}
+            recording={fileItem?.kind === 'audio'}
             onDismiss={() => setTooLarge(null)}
           />
         )}

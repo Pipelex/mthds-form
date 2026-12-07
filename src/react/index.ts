@@ -16,6 +16,12 @@ export { EnumField } from './enum-field';
 // either shape (`FormResolveUrl`). See docs/upload-seam.md.
 export type { FileValue, FormResolveUrl, UploadedFile } from './file-field';
 export { AudioField, DocumentField, ImageField } from './file-field';
+// The one player for a recording, shared by the audio input and the result
+// view: play, a progress bar, the clock and the speed, with a handle to seek
+// and read the position, which a transcript follows. See docs/result-view.md,
+// "The audio player".
+export type { AudioPlayerHandle, AudioPlayerProps } from './audio-player';
+export { AudioPlayer } from './audio-player';
 export { ListField } from './list-field';
 export { NumberField } from './number-field';
 export { ObjectField } from './object-field';

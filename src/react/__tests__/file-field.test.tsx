@@ -414,6 +414,7 @@ describe('the default strings name no storage scheme', () => {
     // function takes the word-and-count pair.
     const argumentsFor: Partial<Record<string, unknown[]>> = {
       downloadIncomplete: [['x']],
+      otherAudioFormats: [['x']],
     };
     const texts = Object.entries(DEFAULT_FIELD_STRINGS).map(([key, entry]) =>
       typeof entry === 'function'

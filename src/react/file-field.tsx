@@ -1,9 +1,19 @@
 'use client';
 
 import { shownAsOptional } from '../core/readiness';
-import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { useDropzone } from 'react-dropzone';
 import {
+  AudioLines,
   Camera,
   ClipboardPaste,
   Eye,
@@ -15,6 +25,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { AudioPlayer } from './audio-player';
 import { InputFillContext, ListRowContext } from './field-context';
 import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large';
 import {
@@ -59,6 +70,7 @@ import { hasPdfWorker, PdfPages } from './pdf-pages';
 import { CameraInput, TakePhotoButton } from './photo-camera';
 import { PhotoPageStrip } from './photo-page-strip';
 import { usePhotoPages } from './photo-pages';
+import { measureRecording, type AudioProbe } from './recording-length';
 import type {
   BytesRequest,
   LoadBytes,
@@ -311,10 +323,13 @@ export function ImageField(props: FileFieldProps) {
 }
 
 /**
- * Audio variant: a recording taken as a file, shown as the file's chip. It has
- * no look of its own yet - no player and no waveform - so it is a document
- * field that reads the audio table of formats, offers no camera and draws no
- * preview, whatever its file's name or address says.
+ * Audio variant, the canvas's `InputAudio`: a recording taken as a file. Its
+ * drop zone asks for a recording; once one is given it shows its name, its
+ * length and its size, and the shared `AudioPlayer` under them when the
+ * browser plays its address. It reads the audio table of formats, offers no
+ * camera and draws no preview, whatever its file's name or address says, and
+ * a recording over the upload limit is refused in the recording's own words.
+ * See docs/upload-seam.md, "An audio input".
  */
 export function AudioField(props: FileFieldProps) {
   return <FileField {...props} category="audio" />;
@@ -472,6 +487,10 @@ function FileField({
   // the picker went on offering files its server would refuse.
   const formats = field.formats;
   const hint = acceptLabel(formats);
+  // What a drop zone says it takes. An audio input names the formats a person
+  // knows first, where its whole list would run to a paragraph; a refusal
+  // still names the whole list.
+  const zoneHint = category === 'audio' ? audioZoneHint(formats, s) : hint;
   const accept = useMemo(() => acceptMap(formats), [formats]);
 
   // The two ways into the value, each offered exactly when the host can honour
@@ -894,10 +913,14 @@ function FileField({
   // way to the stored file, resolved like any other.
   const local = localIsCurrent && localPreview?.dataUrl !== null ? localPreview : null;
   const hasLocal = local !== null;
+  // A recording is resolved whenever it is held, dropped here or not: the
+  // player plays the stored file's address, never the dropped file's bytes.
+  const isAudio = category === 'audio';
+  const wantsAddress = isAudio || (previewOpen && canPreview && !hasLocal);
   useEffect(() => {
-    // Only a file the control can paint is resolved: a signed URL for a Word
-    // file would be asked for and never used.
-    if (!previewOpen || !canPreview || !storageUri || hasLocal || !resolveUrl) return;
+    // Only a file the control can paint or play is resolved: a signed URL for
+    // a Word file would be asked for and never used.
+    if (!wantsAddress || !storageUri || !resolveUrl) return;
     let cancelled = false;
     // Either shape of resolver: the result view's synchronous one, or one that
     // answers later. A throw is a rejection, caught below.
@@ -922,7 +945,7 @@ function FileField({
     return () => {
       cancelled = true;
     };
-  }, [previewOpen, canPreview, storageUri, hasLocal, resolveUrl]);
+  }, [wantsAddress, storageUri, resolveUrl]);
 
   // A browser-viewable source for a picture: a directly-viewable URL, or a
   // resolved presigned URL for a stored file. The dropped file's own preview
@@ -949,6 +972,19 @@ function FileField({
   // about this one.
   const previewPending =
     !local && !previewSrc && !!storageUri && !!resolveUrl && resolved?.uri !== storageUri;
+
+  // A recording's length and whether the player is offered, read once it is
+  // held and its address, when the host's resolver is asked for one, has come:
+  // the address the player would play, and the dropped file while the field
+  // still holds it, which gives the length when the address does not, and the
+  // size. See `measureRecording`.
+  const addressPending = !!storageUri && !!resolveUrl && resolved?.uri !== storageUri;
+  const recordingFile = isAudio && localIsCurrent ? localPreview?.file : undefined;
+  const recording = useRecordingFacts(
+    isAudio && hasFile && !uploading && !addressPending,
+    recordingFile,
+    isAudio ? previewSrc : undefined,
+  );
 
   // Where a reader may open the file outside the form: a web link or the
   // resolver's answer, never a `data:` URL, which a browser refuses to open
@@ -1211,6 +1247,21 @@ function FileField({
   // one file as a line with Replace and Remove; one picture filling the card.
   // In a list's row, a file is one line of the list or one picture of its
   // grid. The studio keeps its own control, below.
+  // A held recording's card, in either presentation: its line, its length and
+  // size, and the player when the browser plays it.
+  const recordingCard = (actions?: ReactNode) => (
+    <RecordingCard
+      name={value?.filename ?? s.uploadedFile}
+      {...(recordingFile ? { bytes: recordingFile.size } : {})}
+      fallbackMeta={fileChipSubtitle(value?.url, value?.filename, formats, presentation, s)}
+      facts={recording}
+      src={previewSrc}
+      actions={actions}
+      presentation={presentation}
+      cardRef={cardRef}
+    />
+  );
+
   function appBody() {
     const shownName = value?.filename ?? s.uploadedFile;
     const subtitle = local
@@ -1345,6 +1396,15 @@ function FileField({
           </div>
         );
       }
+      if (isAudio && hasFile && !uploading) {
+        // One recording of the list, with its player; the list draws its cross.
+        return (
+          <div className="min-w-0">
+            {recordingCard()}
+            {alerts}
+          </div>
+        );
+      }
       return (
         <div ref={cardRef} tabIndex={-1} className="min-w-0 outline-none">
           {uploading ? uploadingLine : <FileLine name={shownName} badge={badge} meta={meta} />}
@@ -1426,25 +1486,26 @@ function FileField({
           </button>
         </span>
       );
-      content =
-        field.kind === 'image' ? (
-          <div ref={cardRef} tabIndex={-1} className="flex flex-col gap-3 outline-none">
-            <div className="relative h-[180px] overflow-hidden rounded-lg bg-input shadow-[inset_0_0_0_1px_var(--border,hsl(240_5.9%_90%))]">
-              {picture('')}
-              {nameTag}
-            </div>
-            {actions}
+      content = isAudio ? (
+        recordingCard(actions)
+      ) : field.kind === 'image' ? (
+        <div ref={cardRef} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+          <div className="relative h-[180px] overflow-hidden rounded-lg bg-input shadow-[inset_0_0_0_1px_var(--border,hsl(240_5.9%_90%))]">
+            {picture('')}
+            {nameTag}
           </div>
-        ) : (
-          <div
-            ref={cardRef}
-            tabIndex={-1}
-            className="flex min-h-12 flex-wrap items-center gap-2.5 rounded-[9px] bg-input py-1.5 pr-1.5 pl-2 outline-none"
-          >
-            <FileLine name={shownName} badge={badge} meta={meta} />
-            {actions}
-          </div>
-        );
+          {actions}
+        </div>
+      ) : (
+        <div
+          ref={cardRef}
+          tabIndex={-1}
+          className="flex min-h-12 flex-wrap items-center gap-2.5 rounded-[9px] bg-input py-1.5 pr-1.5 pl-2 outline-none"
+        >
+          <FileLine name={shownName} badge={badge} meta={meta} />
+          {actions}
+        </div>
+      );
     } else if (!canUpload) {
       content = (
         <div className="space-y-0.5">
@@ -1457,7 +1518,7 @@ function FileField({
                   {s.uploadUnavailable}
                 </p>
               )}
-              {hint && <p className={smallPrintClass(true)}>{hint}</p>}
+              {zoneHint && <p className={smallPrintClass(true)}>{zoneHint}</p>}
             </>
           )}
         </div>
@@ -1508,10 +1569,16 @@ function FileField({
               </span>
               <span className="flex min-w-0 flex-col items-center gap-[3px] pt-1">
                 <b className="text-[15px] leading-[21px] font-semibold text-foreground">
-                  {isDragActive ? s.dropToUpload : s.dropOrBrowse}
+                  {isDragActive
+                    ? s.dropToUpload
+                    : isAudio
+                      ? s.dropRecordingOrBrowse
+                      : s.dropOrBrowse}
                 </b>
-                {hint && (
-                  <span className="text-[13px] leading-[18px] text-muted-foreground">{hint}</span>
+                {zoneHint && (
+                  <span className="text-[13px] leading-[18px] text-muted-foreground">
+                    {zoneHint}
+                  </span>
                 )}
               </span>
               {fileSource && !photos.held && (
@@ -1560,6 +1627,7 @@ function FileField({
               files={tooLarge}
               limit={maxFileBytes}
               upgradeHref={upgradeHref}
+              recording={isAudio}
               onDismiss={() => setTooLarge(null)}
             />
           )}
@@ -1650,6 +1718,12 @@ function FileField({
             )
           )}
         </div>
+      ) : hasFile && !uploading && isAudio ? (
+        recordingCard(
+          <span className="ml-auto flex shrink-0 items-center">
+            <ClearButton disabled={disabled} onClick={clear} />
+          </span>,
+        )
       ) : hasFile && !uploading ? (
         <div ref={cardRef} tabIndex={-1} className="space-y-2 outline-none">
           <FileChip
@@ -1752,7 +1826,7 @@ function FileField({
                   {s.uploadUnavailable}
                 </p>
               )}
-              {hint && <p className={smallPrintClass(isApp)}>{hint}</p>}
+              {zoneHint && <p className={smallPrintClass(isApp)}>{zoneHint}</p>}
             </>
           )}
         </div>
@@ -1792,9 +1866,13 @@ function FileField({
               <Upload className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
               <div className="space-y-0.5">
                 <p className="text-[13px] text-foreground">
-                  {isDragActive ? s.dropToUpload : s.dropOrBrowse}
+                  {isDragActive
+                    ? s.dropToUpload
+                    : isAudio
+                      ? s.dropRecordingOrBrowse
+                      : s.dropOrBrowse}
                 </p>
-                {hint && <p className={smallPrintClass(isApp)}>{hint}</p>}
+                {zoneHint && <p className={smallPrintClass(isApp)}>{zoneHint}</p>}
               </div>
             </>
           )}
@@ -1807,6 +1885,7 @@ function FileField({
           files={tooLarge}
           limit={maxFileBytes}
           upgradeHref={upgradeHref}
+          recording={isAudio}
           onDismiss={() => setTooLarge(null)}
         />
       )}
@@ -2158,4 +2237,164 @@ export function pastedFileName(label: string, mime: string): string {
     ? PASTED_EXTENSIONS[mime.toLowerCase()]!
     : 'png';
   return `${base}.${extension}`;
+}
+
+/** What the audio input knows of the recording it holds. */
+interface RecordingFacts {
+  /** Still being read: the length and the player are not known yet. */
+  reading: boolean;
+  /** Its length in seconds, when the browser or its header gives one. */
+  seconds?: number;
+  /** Whether the browser plays its address. */
+  playable: boolean;
+}
+
+/**
+ * Reads a held recording's length and whether its address plays, again for
+ * each new file or address. An answer is kept with the file and the address
+ * it was read for, so a file that replaced another is never described with
+ * the other's length, even for the frame before the next answer.
+ */
+function useRecordingFacts(
+  active: boolean,
+  file: Blob | undefined,
+  src: string | undefined,
+): RecordingFacts {
+  const [facts, setFacts] = useState<{
+    file: Blob | undefined;
+    src: string | undefined;
+    probe: AudioProbe;
+  } | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    measureRecording({ file, src }).then(
+      (probe) => {
+        if (!cancelled) setFacts({ file, src, probe });
+      },
+      () => {
+        if (!cancelled) setFacts({ file, src, probe: { playable: false } });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [active, file, src]);
+  const current = active && facts && facts.file === file && facts.src === src ? facts.probe : null;
+  return {
+    reading: active && current === null,
+    ...(current?.seconds !== undefined ? { seconds: current.seconds } : {}),
+    playable: current?.playable ?? false,
+  };
+}
+
+/** The formats a person knows first, named first in an audio input's drop zone. */
+const KNOWN_AUDIO_LABELS = ['MP3', 'M4A', 'WAV'];
+
+/**
+ * What an audio input's drop zone says it takes: its formats as any file
+ * input lists them when they are few, and otherwise the three a person knows
+ * first and "and other audio files", as "MP3, M4A, WAV and other audio files".
+ * Read off the field's own list, so a host that narrows it moves the hint too.
+ */
+function audioZoneHint(formats: readonly FileFormat[], s: FieldStrings): string {
+  if (formats.length <= KNOWN_AUDIO_LABELS.length) return acceptLabel(formats);
+  const labels = formats.map((format) => format.label);
+  const first = [
+    ...KNOWN_AUDIO_LABELS.filter((label) => labels.includes(label)),
+    ...labels.filter((label) => !KNOWN_AUDIO_LABELS.includes(label)),
+  ].slice(0, KNOWN_AUDIO_LABELS.length);
+  return s.otherAudioFormats(first);
+}
+
+/**
+ * A recording once given, as the canvas's `InputAudio` draws it: its line,
+ * with the audio glyph, its name and, under it, its length and its size, and
+ * the shared player under that, in one well. The player is offered only when
+ * the browser plays the address and knows the length: a recording whose
+ * length it cannot work out shows its size alone, and one it cannot play but
+ * whose header states a length, such as an `.amr` voice memo, its length and
+ * size with no player.
+ */
+function RecordingCard({
+  name,
+  bytes,
+  fallbackMeta,
+  facts,
+  src,
+  actions,
+  presentation,
+  cardRef,
+}: {
+  name: string;
+  /** The dropped file's size, while the field holds it. */
+  bytes?: number;
+  /** What the line says when it knows neither the length nor the size. */
+  fallbackMeta?: string;
+  facts: RecordingFacts;
+  src: string | undefined;
+  actions?: ReactNode;
+  presentation: FieldPresentation;
+  cardRef?: Ref<HTMLDivElement>;
+}) {
+  const s = useFieldStrings();
+  const parts = [
+    facts.seconds !== undefined ? s.recordingLength(facts.seconds) : undefined,
+    bytes !== undefined ? s.fileSize(bytes) : undefined,
+  ].filter((part): part is string => part !== undefined);
+  const meta = parts.length > 0 ? parts.join(' · ') : fallbackMeta;
+  const player =
+    src !== undefined && facts.playable && facts.seconds !== undefined ? (
+      <AudioPlayer src={src} name={name} durationSeconds={facts.seconds} inset />
+    ) : null;
+  const isApp = presentation === 'app';
+  return (
+    <div
+      ref={cardRef}
+      tabIndex={-1}
+      data-recording=""
+      data-recording-reading={facts.reading ? '' : undefined}
+      className={cn(
+        'flex flex-col bg-input outline-none',
+        isApp ? 'rounded-[10px]' : 'rounded-md border border-border',
+      )}
+    >
+      {/* One row, as the canvas draws it on a phone too: the name gives way to
+          Replace and Remove, truncated, rather than pushing them under it. */}
+      <div className="flex min-h-12 items-center gap-2.5 py-1.5 pr-1.5 pl-2">
+        <span className="flex min-w-0 flex-1 items-center gap-2.5 [contain:inline-size]">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'grid size-[34px] shrink-0 place-items-center rounded-[7px] bg-card shadow-[0_0_0_1px_var(--border,hsl(240_5.9%_90%))]',
+              linkTextClass,
+            )}
+          >
+            <AudioLines className="size-[18px]" strokeWidth={1.8} />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <b
+              className="truncate text-[13.5px] leading-[19px] font-medium text-foreground"
+              title={name}
+            >
+              {name}
+            </b>
+            {meta && (
+              <span
+                data-recording-meta=""
+                className={cn(
+                  'truncate leading-4 text-muted-foreground',
+                  isApp ? 'text-[12px]' : 'font-mono text-[10.5px]',
+                )}
+              >
+                {meta}
+              </span>
+            )}
+          </span>
+        </span>
+        {actions}
+      </div>
+      {player}
+    </div>
+  );
 }

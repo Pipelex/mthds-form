@@ -11,6 +11,22 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/**
+ * A recording's length as people say it, never as a clock: "1 h 05" from an
+ * hour, "47 min" from five minutes, "1 min 34 s" under five, "12 s" under one.
+ * The French pack writes the same units.
+ */
+export function recordingLength(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor(whole / 60) % 60;
+  const rest = whole % 60;
+  if (hours > 0) return `${hours} h ${minutes < 10 ? '0' : ''}${minutes}`;
+  if (minutes >= 5) return `${minutes} min`;
+  if (minutes > 0) return rest > 0 ? `${minutes} min ${rest} s` : `${minutes} min`;
+  return `${rest} s`;
+}
+
 // Lists and percentages come from the platform's `Intl`, in British English.
 const AND = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 /** A verdict's measure as a whole percentage: `96%`. */
@@ -240,6 +256,19 @@ export const EN_FIELD_STRINGS: FieldStrings = {
     ` are over your plan's ${limit} limit, the largest ${largest}.`,
   upgradePlan: 'Upgrade plan',
   dismiss: 'Dismiss',
+  dropRecordingOrBrowse: 'Choose a recording or drop it here',
+  otherAudioFormats: (formats) => `${formats.join(', ')} and other audio files`,
+  recordingTooLarge: (limit) =>
+    `This recording is too large: the limit is ${limit}. Save it at a lower quality, or split it in two.`,
+  recordingLength,
+  playerFor: (name) => `Player for ${name}`,
+  playerForRecording: 'Player for the recording',
+  play: 'Play',
+  pause: 'Pause',
+  playerPosition: 'Position in the recording',
+  playerPositionText: (position, length) => `${position} of ${length}`,
+  playerSpeed: 'Speed',
+  playerSpeedOption: (label) => `Speed ${label}`,
   numberLocale: 'en-GB',
   problemBelowMinimum: (limit) => `Must be at least ${limit}.`,
   problemAboveMaximum: (limit) => `Must be at most ${limit}.`,

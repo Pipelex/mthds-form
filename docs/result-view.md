@@ -288,7 +288,36 @@ A table of records draws its own rounded hairline box, which is what says where 
 
 ## Files
 
-**An audio recording is a file, named and nothing more, for now.** An `audio` result is drawn as its file's line: its title when it says something the file's name does not, then the link with its copy control and its download button, and a list of recordings as rows of such lines. There is no player and no waveform yet; the designed look of a recording comes later. Its download button follows `downloads.files` under the kind `'audio'`.
+**An audio recording is a file, named and nothing more, for now.** An `audio` result is drawn as its file's line: its title when it says something the file's name does not, then the link with its copy control and its download button, and a list of recordings as rows of such lines. The result view draws no [player](#the-audio-player) for it. Its download button follows `downloads.files` under the kind `'audio'`.
+
+### The audio player
+
+`AudioPlayer`, exported from `./react`, is the one player for a recording: the audio input draws it under a given recording ([upload-seam.md](upload-seam.md#an-audio-input)), and a result that plays a recording draws the same one. It is the canvas's `AudioPlayer`: a round play button, a progress bar that can be dragged, the position and the length as a clock ("12:04 / 47:12"), and three speeds (1×, 1.5×, 2×). There is no waveform. It fills its button and its bar with the page's button colour (`--primary`), so inside an app it wears the app's brand, and draws its well in `--input`, its speeds on `--card`. Under 480 pixels of its own width (a container query, so a narrow column lays it out as a phone does) it takes two rows, the button and the bar above, the clock and the speeds below, and below the `md` breakpoint its buttons grow to a finger's size.
+
+```tsx
+const player = useRef<AudioPlayerHandle>(null);
+
+<AudioPlayer
+  ref={player}
+  src={address}                 // a URL the browser can play, after the host's resolver
+  name="weekly-sales-meeting.m4a"
+  durationSeconds={2832}        // the server's measure, when the host has one
+  sticky                        // stays in view while the page scrolls
+  onTimeUpdate={setPosition}    // seconds, as it plays and when it is moved
+/>;
+
+player.current?.seek(754, { play: true });  // a transcript's line was clicked
+player.current?.currentTime();              // where it is, in seconds
+```
+
+- **`src` is an address, streamed.** The player is an `<audio>` element with `preload="metadata"`, so the browser fetches the recording's metadata, then asks for the parts it plays with range requests; nothing is downloaded whole. The host's address must answer `Range` with `206 Partial Content` for seeking to work, and for Safari to play it at all. It passes the URL gate every painted address passes ([The URL policy](#the-url-policy)): `http`, `https`, `blob:` and a path on the host's own origin play, and anything else, a `pipelex-storage://` reference above all, draws nothing and calls `onUnplayable`. A host turns a stored reference into an address with its resolver first, as the result view does for every file. A new `src` is a new recording: the player goes back to its start, paused.
+- **The length**: `durationSeconds` when the host gives it, the server's own measure, which wins; otherwise the length the browser reads from the metadata, which `onReady` reports (or `undefined` for a recording the browser plays but cannot measure). Until a length is known the bar is disabled and the clock reads "–:––".
+- **Following it**: `onTimeUpdate` reports the position in seconds as it plays (the element's `timeupdate`, a few times a second) and whenever it is moved, by the bar, the keyboard or the handle. That is what a transcript reads to highlight the line being spoken.
+- **Moving it**: the handle's `seek(seconds, { play })` moves it to a moment, clamped to the recording's length, and with `play: true` starts playing from there, as a click on a transcript's line does; without it the player keeps playing or stays paused as it was. `currentTime()` reads where it is, and `play()` and `pause()` do what they say. A browser that refuses to start playing (no gesture yet) leaves the button on Play.
+- **Staying in view**: `sticky` pins it to the top of its scroll container (`position: sticky`) while the page under it scrolls, for a page whose subject is the recording, a transcript or a spoken result. A host that needs an offset under its own header wraps it or passes a `className`.
+- **The keyboard and the names**: every control is native. The play button is named "Play" or "Pause" for what it will do; the bar is a range input drawn invisible over its track, so it keeps a range input's keys (the arrows move a second, Page Up and Page Down a larger step, Home and End to either end) and says its value as "12:04 of 47:12"; the speeds are toggle buttons with `aria-pressed`, in a group named "Speed". The player is a group named "Player for" its recording's name. Its words are `FieldStrings` keys: `playerFor`, `playerForRecording`, `play`, `pause`, `playerPosition`, `playerPositionText`, `playerSpeed` and `playerSpeedOption` ([i18n.md](i18n.md)).
+
+`audio-player.test.tsx` pins the handle, the position it reports, the speeds, the length it reads and the addresses it refuses; the `Outputs/Audio player` stories draw it on one row and on two, moved through its handle, and staying in view, in both themes.
 
 **A document offers a preview when the browser can both frame and render it, when its host answers a PDF of it, or when it is a PDF whose host hands the view its bytes.** The browser's way takes two conditions, both necessary: `frameableUrl` (only the host's resolver's answer on the page's own origin is framed, so a third party's document is a link and a `pipelex-storage://` reference with no resolver behind it is neither — see [The URL policy](#the-url-policy)) and a format a browser renders unaided. A `.docx` satisfies the first and not the second, and a preview that opens onto a download prompt is worse than none, so a `.docx` offers a preview only through its host ([A document the browser cannot render](#a-document-the-browser-cannot-render-the-hosts-pdf)). A PDF the frame rule refuses, the host's PDF of a `.docx` included, is drawn by the view itself, page by page, when its host supplies the bytes and pdf.js's worker ([A PDF the view draws itself](#a-pdf-the-view-draws-itself)). Every preview starts open, and its toggle folds it away, except for the whole result in `app`, which is framed at a page's size with no toggle ([Every preview starts open](#every-preview-starts-open)). Which formats are worth framing is read from the payload's declared type, and that is the right source: whether a preview is worth OFFERING is a usability question, and the producer is the one that knows. What the declared type may not do is admit a URL.
 
