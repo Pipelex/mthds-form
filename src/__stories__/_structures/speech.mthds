@@ -1,0 +1,6 @@
+domain      = "speech"
+description = "A result that is spoken: an audio file a method generated from a text."
+
+[concept.SpokenSummary]
+description = "A summary, read aloud by an AI voice"
+refines     = "Audio"

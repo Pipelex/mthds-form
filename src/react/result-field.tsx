@@ -111,6 +111,7 @@ import { hasPdfWorker, PdfPages, type PdfPagesFailure } from './pdf-pages';
 import { usePdfViewer } from './pdf-viewer';
 import { TooltipContent, TooltipProvider, TooltipRoot, TooltipTrigger } from './ui/tooltip';
 import { HtmlPreview } from './html-preview';
+import { AudioResult } from './spoken-result';
 import { ImageViewer } from './image-viewer';
 import { PdfDownloadButton } from './pdf-download-button';
 import { StoredTextPreview, useStoredText } from './stored-text';
@@ -1494,11 +1495,12 @@ function DocumentValue({
 }
 
 /**
- * An `audio` result, named as its file: the recording's title when it says
+ * An `audio` result: its file line (the recording's title when it says
  * something its file's name does not, then the link with its copy and download
- * controls, as a document that offers no preview. There is no player and no
- * waveform yet; the designed look of a recording comes later, and until then a
- * recording is a file the reader opens or saves.
+ * controls, then its length when the payload states one), and the player. A
+ * generated speech, one that carries `source_text`, is drawn as a spoken
+ * result, with the label saying the voice is generated and the text it read,
+ * folded (`AudioResult`, docs/result-view.md, "A spoken result").
  */
 function AudioValue({ value }: { value: unknown }) {
   const s = useFieldStrings();
@@ -1511,7 +1513,11 @@ function AudioValue({ value }: { value: unknown }) {
   const label = fileLabel(content.url, content.filename, s);
   const title = content.title?.trim();
   const heading = title && title !== label ? title : undefined;
-  return (
+  // The address the player streams, judged by the same gate as the link: the
+  // host's resolver first, then `public_url`. A stored reference nothing
+  // resolves keeps its line and draws no player.
+  const playable = paintableUrl(content, resolve);
+  const fileLine = (
     <div className="flex min-w-0 items-start gap-2.5">
       <AudioLines
         aria-hidden
@@ -1519,16 +1525,34 @@ function AudioValue({ value }: { value: unknown }) {
       />
       <div className="min-w-0 flex-1 space-y-0.5">
         {heading && <span className="block truncate text-[13px] text-foreground">{heading}</span>}
-        <FileRef
-          url={paintableUrl(content, resolve) ?? content.url}
-          label={label}
-          storageUrl={content.url}
-          mimeType={content.mimeType}
-          {...(content.filename ? { filename: content.filename } : {})}
-          file={file}
-        />
+        <span className="flex min-w-0 items-center gap-2">
+          <FileRef
+            url={playable ?? content.url}
+            label={label}
+            storageUrl={content.url}
+            mimeType={content.mimeType}
+            {...(content.filename ? { filename: content.filename } : {})}
+            file={file}
+          />
+          {content.durationSeconds !== undefined && (
+            <span className="shrink-0 text-[12px] text-muted-foreground">
+              {s.recordingLength(content.durationSeconds)}
+            </span>
+          )}
+        </span>
       </div>
     </div>
+  );
+  return (
+    <AudioResult
+      fileLine={fileLine}
+      src={playable}
+      name={label}
+      {...(content.durationSeconds !== undefined
+        ? { durationSeconds: content.durationSeconds }
+        : {})}
+      {...(content.sourceText !== undefined ? { sourceText: content.sourceText } : {})}
+    />
   );
 }
 
