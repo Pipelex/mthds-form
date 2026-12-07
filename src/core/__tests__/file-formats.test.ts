@@ -392,6 +392,7 @@ describe('the audio table', () => {
     ['memo.mp3', 'audio/mpeg', 'MP3'],
     ['memo.m4a', 'audio/mp4', 'M4A'],
     ['memo.m4a', 'audio/x-m4a', 'M4A'],
+    ['memo.m4a', 'video/mp4', 'M4A'],
     ['memo.ogg', 'audio/ogg', 'OGG'],
     ['memo.opus', 'audio/opus', 'OGG'],
     ['memo.flac', 'audio/x-flac', 'FLAC'],
@@ -409,6 +410,9 @@ describe('the audio table', () => {
     ['memo.3gp', 'audio/3gpp', '3GP'],
     ['memo.3gp', 'video/3gpp', '3GP'],
     ['memo.3g2', 'video/3gpp2', '3G2'],
+    ['memo.3gpp', '', '3GP'],
+    ['memo.3gpp', 'video/3gpp', '3GP'],
+    ['memo.3gpp2', 'application/octet-stream', '3G2'],
     ['memo.amr', 'audio/amr', 'AMR'],
     ['memo.amr', 'application/octet-stream', 'AMR'],
   ])('takes %s reported as %j as %s', (name, type, label) => {
@@ -425,5 +429,6 @@ describe('the audio table', () => {
       false,
     );
     expect(isAcceptedFile(AUDIO_FORMATS, { name: 'clip.webm', type: 'video/ogg' })).toBe(false);
+    expect(isAcceptedFile(AUDIO_FORMATS, { name: 'clip.mp4', type: 'video/mp4' })).toBe(false);
   });
 });

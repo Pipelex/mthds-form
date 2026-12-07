@@ -180,7 +180,7 @@ export const AUDIO_FORMATS: readonly FileFormat[] = [
     mimeType: 'audio/mp4',
     extensions: ['.m4a'],
     label: 'M4A',
-    alsoReportedAs: ['audio/x-m4a', 'audio/m4a'],
+    alsoReportedAs: ['audio/x-m4a', 'audio/m4a', 'video/mp4'],
   },
   {
     mimeType: 'audio/ogg',
@@ -221,13 +221,13 @@ export const AUDIO_FORMATS: readonly FileFormat[] = [
   },
   {
     mimeType: 'audio/3gpp',
-    extensions: ['.3gp'],
+    extensions: ['.3gp', '.3gpp'],
     label: '3GP',
     alsoReportedAs: ['video/3gpp'],
   },
   {
     mimeType: 'audio/3gpp2',
-    extensions: ['.3g2'],
+    extensions: ['.3g2', '.3gpp2'],
     label: '3G2',
     alsoReportedAs: ['video/3gpp2'],
   },

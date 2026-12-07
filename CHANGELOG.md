@@ -4,7 +4,7 @@
 
 ### Added
 
-- **An audio input takes CAF, Matroska audio, WMA, 3GP, 3G2 and AMR**: the audio table follows what the runtime recognises as audio, so its hint reads "WAV, MP3, M4A, OGG, FLAC, AAC, AIFF, CAF, MKA, WMA, 3GP, 3G2, AMR", and a recording reported under its video container's name (`video/3gpp`, `video/x-matroska`, `video/x-ms-asf`) is taken beside its own extension. WebM stays out.
+- **An audio input takes CAF, Matroska audio, WMA, 3GP, 3G2 and AMR**: the audio table follows what the runtime recognises as audio, so its hint reads "WAV, MP3, M4A, OGG, FLAC, AAC, AIFF, CAF, MKA, WMA, 3GP, 3G2, AMR", and a recording reported under its video container's name (`video/3gpp`, `video/x-matroska`, `video/x-ms-asf`, and `video/mp4` for an `.m4a`) is taken beside its own extension, and 3GP and 3G2 take their long extensions `.3gpp` and `.3gpp2` too. WebM stays out.
 
 ### Changed
 
