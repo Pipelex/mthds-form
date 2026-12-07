@@ -1500,10 +1500,11 @@ function DocumentValue({
  * something its file's name does not, then the link with its copy and download
  * controls, then its length when the payload states one), and the player. A
  * generated speech, one that carries `source_text`, is drawn as a spoken
- * result, with the label saying the voice is generated and the text it read,
- * folded (`AudioResult`, docs/result-view.md, "A spoken result"). In a table's
- * cell (`compact`) it is the file line alone: the player, the label and the
- * text are the opened row's.
+ * result, whose file line is the canvas's plain "name · length · size" with the
+ * download button alone beside it, with the label saying the voice is
+ * generated and the text it read, folded (`AudioResult`, docs/result-view.md,
+ * "A spoken result"). In a table's cell (`compact`) it is the linked file line
+ * alone: the player, the label and the text are the opened row's.
  */
 function AudioValue({ value, compact = false }: { value: unknown; compact?: boolean }) {
   const s = useFieldStrings();
@@ -1553,6 +1554,8 @@ function AudioValue({ value, compact = false }: { value: unknown; compact?: bool
     <AudioResult
       key={content.url}
       fileLine={fileLine}
+      {...(file ? { fileActions: <FileDownloadButton file={file} /> } : {})}
+      {...(title ? { title } : {})}
       src={playable}
       name={label}
       {...(content.durationSeconds !== undefined
@@ -3213,13 +3216,22 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
       // `audio` result is: the host's resolver first, then `public_url`, so a
       // stored recording is not left unlinked (`paintable`). Under it the
       // player, and for a generated speech the label and the text it read, as
-      // for an `audio` result: a member's speech says its voice is generated too.
+      // for an `audio` result: a member's speech says its voice is generated
+      // too, under the same plain "name · length · size" line, with its URL to
+      // copy at the end, the one way to the file a member has, since it has no
+      // download and the whole-result download does not reach inside a composite.
       const audio = content.audio;
       const playable = paintableUrl(audio, resolve);
       const audioLabel = fileLabel(audio.url, audio.filename, s);
       return (
         <AudioResult
           key={audio.url}
+          fileActions={
+            <FileActions
+              copy={{ url: playable ?? audio.url, storageUrl: audio.url }}
+              file={undefined}
+            />
+          }
           fileLine={
             <FileRef
               url={playable ?? audio.url}
@@ -3231,6 +3243,7 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
           }
           src={playable}
           name={audioLabel}
+          {...(audio.title?.trim() ? { title: audio.title.trim() } : {})}
           {...(audio.durationSeconds !== undefined
             ? { durationSeconds: audio.durationSeconds }
             : {})}

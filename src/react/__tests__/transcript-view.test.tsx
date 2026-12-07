@@ -5,7 +5,7 @@
  * no speech, and a long transcript drawn by blocks. jsdom loads no media, so
  * the player's events are dispatched by hand, as the player's own tests do.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -233,9 +233,94 @@ describe('seeking and highlighting', () => {
     expect(container.querySelector('[aria-current="true"]')).toBeNull();
   });
 
-  it('keeps the player in view while the text scrolls', () => {
+  it('keeps the player in view while the text scrolls, at the host’s offset', () => {
     const { container } = draw(SPEAKERS_AND_TIMES, { recording: withRecording });
-    expect(container.querySelector('[data-audio-player]')).toHaveClass('sticky');
+    const player = container.querySelector('[data-audio-player]');
+    expect(player).toHaveClass('sticky', 'top-[var(--mthds-audio-sticky-top,0px)]');
+    // Its sheet reaches left past the text's column by the lines' own inset,
+    // so a highlighted line passing under it shows no sliver beside it, and
+    // not past its right edge, so the panel does not scroll sideways.
+    expect(player).toHaveClass('-ml-2.5', 'pl-2.5', 'bg-card');
+    expect(player).not.toHaveClass('-mx-2.5');
+  });
+
+  it('brings the line being spoken into view, below the player, as it changes', () => {
+    const scrolled: { segment: string | undefined; options: unknown }[] = [];
+    // jsdom lays nothing out and has no `scrollIntoView`: the test records the calls.
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value(this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
+        scrolled.push({ segment: this.dataset.segment, options });
+      },
+    });
+    onTestFinished(() => {
+      if (own) Object.defineProperty(Element.prototype, 'scrollIntoView', own);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+    const { container } = draw(SPEAKERS_AND_TIMES, { recording: withRecording });
+    // At rest nothing is spoken, and nothing is scrolled.
+    expect(scrolled).toHaveLength(0);
+    const audio = container.querySelector('audio')!;
+    act(() => {
+      audio.currentTime = 55;
+      fireEvent.timeUpdate(audio);
+    });
+    expect(scrolled).toEqual([
+      { segment: '6', options: expect.objectContaining({ block: 'nearest' }) },
+    ]);
+    // The same line, a moment later: no second scroll.
+    act(() => {
+      audio.currentTime = 55.5;
+      fireEvent.timeUpdate(audio);
+    });
+    expect(scrolled).toHaveLength(1);
+    // The line's scroll margin is where the player ends: its offset and its height.
+    const line = segmentElement(container, 6)!;
+    expect(line.className).toContain(
+      'scroll-mt-[calc(var(--mthds-audio-sticky-top,0px)+var(--mthds-transcript-player-height,0px)+8px)]',
+    );
+    const root = container.querySelector<HTMLElement>('[data-transcript]')!;
+    expect(root.style.getPropertyValue('--mthds-transcript-player-height')).toMatch(/px$/);
+  });
+
+  it('shows a tall line from its start, and stops following once the reader has scrolled past the text', () => {
+    const scrolled: { segment: string | undefined; options: unknown }[] = [];
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value(this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
+        scrolled.push({ segment: this.dataset.segment, options });
+      },
+    });
+    onTestFinished(() => {
+      if (own) Object.defineProperty(Element.prototype, 'scrollIntoView', own);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+    const { container } = draw(SPEAKERS_AND_TIMES, { recording: withRecording });
+    const audio = container.querySelector('audio')!;
+    const playAt = (seconds: number) =>
+      act(() => {
+        audio.currentTime = seconds;
+        fireEvent.timeUpdate(audio);
+      });
+    // jsdom lays nothing out: the boxes are given. A line taller than the
+    // window, its start above it and its end below: `nearest` would leave it
+    // where it is, so it is aligned by its start, below the player.
+    segmentElement(container, 6)!.getBoundingClientRect = () => new DOMRect(0, -40, 300, 2000);
+    playAt(55);
+    expect(scrolled).toEqual([
+      { segment: '6', options: expect.objectContaining({ block: 'start' }) },
+    ]);
+    // The reader scrolls past the whole text to read on while it plays: a new
+    // line does not pull them back.
+    const lines = screen.getByRole('group', { name: S.transcriptLabel });
+    lines.getBoundingClientRect = () => new DOMRect(0, -3000, 300, 1000);
+    playAt(63);
+    expect(container.querySelector('[aria-current="true"]')).not.toBe(segmentElement(container, 6));
+    expect(scrolled).toHaveLength(1);
   });
 });
 
@@ -404,6 +489,47 @@ describe('a long transcript', () => {
     expect(segmentElement(container, 2000)).not.toBeNull();
   });
 
+  it('never pulls the reader back to the line being spoken when its block is let go', () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const scrolled: string[] = [];
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value(this: HTMLElement) {
+        scrolled.push(this.dataset.segment ?? `block ${this.dataset.transcriptBlock}`);
+      },
+    });
+    onTestFinished(() => {
+      if (own) Object.defineProperty(Element.prototype, 'scrollIntoView', own);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+    const { container } = draw(LONG, { recording: () => ({ src: RECORDING.src }) });
+    const audio = container.querySelector('audio')!;
+    const playAt = (seconds: number) =>
+      act(() => {
+        audio.currentTime = seconds;
+        fireEvent.timeUpdate(audio);
+      });
+    // The first line is spoken, in a block that is drawn: it is brought into view.
+    playAt(0.1);
+    expect(scrolled).toEqual(['0']);
+    // The reader scrolls far away, paused: the block holding it is let go, and
+    // nothing pulls the reader back to it.
+    act(() => FakeObserver.last!.report((index) => index === 50));
+    expect(segmentElement(container, 0)).toBeNull();
+    expect(scrolled).toEqual(['0']);
+    // A line in a block let go is spoken: its block is brought near first,
+    // then the line itself once the block is drawn.
+    playAt(0.5);
+    expect(scrolled).toEqual(['0', 'block 0']);
+    act(() => FakeObserver.last!.report((index) => index === 0));
+    expect(scrolled).toEqual(['0', 'block 0', '1']);
+    // Let go again: still no pull back.
+    act(() => FakeObserver.last!.report((index) => index === 50));
+    expect(scrolled).toEqual(['0', 'block 0', '1']);
+  });
+
   it('keeps what is drawn when the result re-renders with the same value', () => {
     vi.stubGlobal('IntersectionObserver', FakeObserver);
     const { container, rerender } = draw(LONG);
@@ -494,12 +620,13 @@ describe('a long transcript', () => {
 
   it('watches the box that scrolls once a panel hidden at mount is shown', () => {
     vi.stubGlobal('IntersectionObserver', FakeObserver);
-    let resized: (() => void) | undefined;
+    // Every observer's callback: the view measures its player with one too.
+    const resized: (() => void)[] = [];
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(callback: () => void) {
-          resized = callback;
+          resized.push(callback);
         }
         observe() {}
         disconnect() {}
@@ -512,7 +639,7 @@ describe('a long transcript', () => {
       expect(FakeObserver.last!.options.root).toBeNull();
       Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 4000 });
       Object.defineProperty(box, 'clientHeight', { configurable: true, value: 400 });
-      act(() => resized!());
+      act(() => resized.forEach((callback) => callback()));
       expect(FakeObserver.last!.options.root).toBe(box);
       expect(FakeObserver.last!.observed.length).toBeGreaterThan(0);
     } finally {

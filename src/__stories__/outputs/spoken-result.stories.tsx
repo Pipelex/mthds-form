@@ -104,10 +104,29 @@ async function openText(canvasElement: HTMLElement, label = S.textReadAloud) {
   }
 }
 
-/** As it opens: the player, the label saying the voice is generated, and the text folded. */
+/**
+ * The file line the canvas draws, "name · length · size": the length the
+ * payload states, and the size the recording's address answers.
+ */
+const FILE_LINE = `${FILE_NAME} · ${S.recordingLength(SECONDS)} · ${S.fileSize(wavRecording(FILE_NAME, SECONDS).size)}`;
+
+/** Every spoken result's file line reads `FILE_LINE`, once its address has said its size. */
+async function fileLines(canvasElement: HTMLElement) {
+  const lines = canvasElement.querySelectorAll<HTMLElement>('[data-spoken-file] p');
+  await expect(lines).toHaveLength(2);
+  for (const line of lines) await waitFor(() => expect(line.textContent).toBe(FILE_LINE));
+  // A plain line: no link to the file, and no copy of its address.
+  await expect(canvasElement.querySelector('[data-spoken-file] a')).toBeNull();
+}
+
+/**
+ * As it opens: the file line, the player, the label saying the voice is
+ * generated, and the text folded.
+ */
 export const Folded: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await fileLines(canvasElement);
     await expect(canvas.getAllByText(S.voiceGeneratedByAi)).toHaveLength(2);
     for (const toggle of canvas.getAllByRole('button', { name: S.textReadAloud })) {
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -165,13 +184,14 @@ export const Recording: Story = {
 };
 
 /**
- * On a phone, the text open: the player on two rows, and "Text read aloud" and
- * Copy a finger's size.
+ * On a phone, the text open: the file line, the player on two rows, and "Text
+ * read aloud" and Copy a finger's size.
  */
 export const Phone: Story = {
   ...pinnedTo('phone'),
   play: async ({ canvasElement }) => {
     await atWidth('phone');
+    await fileLines(canvasElement);
     await openText(canvasElement);
     const canvas = within(canvasElement);
     for (const row of canvasElement.querySelectorAll<HTMLElement>('[data-player-row]')) {

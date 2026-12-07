@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **A host's sticky header can sit above the audio player**: the custom property `--mthds-audio-sticky-top` (default `0px`) sets how far below the top of its scroll container the sticky player and a spoken result's band stick, and a transcript's lines take it into their scroll margin, so a page with a sticky header of its own sets the header's height there and the player stays in view under it. See [docs/result-view.md](docs/result-view.md#under-a-hosts-own-sticky-header).
+
+### Changed
+
+- **A spoken result's file line reads "name · length · size"**, as the canvas draws it and as the audio input names a recording: plain text with no link and no copy of the address, the length from `duration_seconds` or the player, and the size its own origin's address answers to a `HEAD` (or a `blob:` address to a `GET`), with no redirect followed, each left out while unknown. The file's download button stays at the end of the line, a composite's member, which has no download, ends it with its URL to copy, and a spoken result the browser cannot play takes its linked line back, so its file can still be opened or saved. A recording that is not a generated speech keeps its linked line. See [docs/result-view.md](docs/result-view.md#a-spoken-result).
+
+### Fixed
+
+- **A transcript's highlighted line no longer shows as a sliver beside the sticky player**: the player's sheet reaches left past the text's column by the lines' own inset, so a line passing under it is covered whole, and stops at the column's right edge, so the panel does not scroll sideways.
+- **The line being spoken comes into view, never under the player**: when it changes, clicked, played to or moved to with the bar, a line above the view or under the sticky player is scrolled to just below the player, a line below the view only far enough to show it, and a line too tall to fit from its start; a line already in view stays where it is, a reader who has scrolled past the whole text is not pulled back, and a reader who asks for less motion gets no animation even under a host's smooth scrolling. See [docs/result-view.md](docs/result-view.md#a-transcript).
+
 ## [v0.48.0] - 2026-12-07
 
 ### Added
