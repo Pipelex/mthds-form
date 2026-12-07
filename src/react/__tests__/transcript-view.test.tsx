@@ -294,6 +294,17 @@ describe('Copy and the downloads', () => {
     expect(button).toHaveAttribute('title', S.downloadFileFailed);
   });
 
+  it('saves under a bare name when the recording’s name holds a path', async () => {
+    const user = userEvent.setup();
+    const saveFiles = vi.fn<SaveFiles>(async () => ({ failed: [] }));
+    draw(SPEAKERS_AND_TIMES, {
+      recording: () => ({ ...RECORDING, name: 'a/../../evil\u0007.m4a' }),
+      saveFiles,
+    });
+    await user.click(screen.getByRole('button', { name: S.transcriptDownloadText }));
+    expect(saveFiles.mock.calls[0]![0][0]!.name).toBe('evil.txt');
+  });
+
   it('draws no download when the host turns the transcript’s off', () => {
     draw(SPEAKERS_AND_TIMES, { downloads: { files: ['image'] } });
     expect(screen.queryByRole('button', { name: S.transcriptDownloadText })).toBeNull();
@@ -321,7 +332,10 @@ describe('in French', () => {
 });
 
 describe('a long transcript', () => {
-  /** A stand-in observer the test drives: it reports what it is told is near. */
+  /**
+   * A stand-in observer the test drives: it reports what it is told is near,
+   * on the elements it observes that are still on the page, as a browser does.
+   */
   class FakeObserver {
     static last: FakeObserver | undefined;
     readonly observed: Element[] = [];
@@ -331,17 +345,20 @@ describe('a long transcript', () => {
     observe(element: Element) {
       this.observed.push(element);
     }
+    unobserve() {}
     disconnect() {}
     report(near: (index: number) => boolean) {
       this.callback(
-        this.observed.map((target) => {
-          const index = Number((target as HTMLElement).dataset.transcriptBlock);
-          return {
-            target,
-            isIntersecting: near(index),
-            boundingClientRect: { height: 640 } as DOMRectReadOnly,
-          } as IntersectionObserverEntry;
-        }),
+        this.observed
+          .filter((target) => target.isConnected)
+          .map((target) => {
+            const index = Number((target as HTMLElement).dataset.transcriptBlock);
+            return {
+              target,
+              isIntersecting: near(index),
+              boundingClientRect: { height: 640 } as DOMRectReadOnly,
+            } as IntersectionObserverEntry;
+          }),
         this as unknown as IntersectionObserver,
       );
     }
@@ -366,6 +383,50 @@ describe('a long transcript', () => {
     expect(container.querySelector<HTMLElement>('[data-transcript-block="0"]')!.style.height).toBe(
       '640px',
     );
+  });
+
+  it('draws a block again when the reader scrolls back to it', () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const { container } = draw(LONG, { recording: () => ({ src: RECORDING.src }) });
+    act(() => FakeObserver.last!.report((index) => index === 50));
+    expect(segmentElement(container, 2000)).not.toBeNull();
+    expect(segmentElement(container, 0)).toBeNull();
+    act(() => FakeObserver.last!.report((index) => index === 0));
+    expect(segmentElement(container, 0)).not.toBeNull();
+    expect(segmentElement(container, 2000)).toBeNull();
+    act(() => FakeObserver.last!.report((index) => index === 50));
+    expect(segmentElement(container, 2000)).not.toBeNull();
+  });
+
+  it('keeps what is drawn when the result re-renders with the same value', () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const { container, rerender } = draw(LONG);
+    act(() => FakeObserver.last!.report((index) => index === 50));
+    expect(segmentElement(container, 2000)).not.toBeNull();
+    // The tree `draw` renders, rendered again: every node above the view
+    // re-renders, and nothing remounts.
+    rerender(
+      <FieldPresentationProvider presentation="app">
+        <ResultEnvProvider>
+          <ResultRoot baseName="minutes" path={[field.name]}>
+            <ResultField field={field} value={LONG} />
+          </ResultRoot>
+        </ResultEnvProvider>
+      </FieldPresentationProvider>,
+    );
+    expect(segmentElement(container, 2000)).not.toBeNull();
+  });
+
+  it('draws one speaker talking for a long time by blocks too', () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const monologue = {
+      ...LONG,
+      segments: LONG.segments.map((segment) => ({ ...segment, speaker: 'Speaker 1' })),
+    };
+    const { container } = draw(monologue);
+    expect(container.querySelectorAll('[data-segment]').length).toBeLessThan(200);
+    expect(container.querySelectorAll('[data-transcript-turn]').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Speaker 1')).toHaveLength(1);
   });
 
   it('copies and downloads the whole text, whatever is drawn', async () => {

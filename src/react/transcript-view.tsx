@@ -8,13 +8,14 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { Check, Copy, Download, Loader2, TriangleAlert } from 'lucide-react';
 // Value imports come from the specific module, never the `../core` barrel.
 import type { RunField } from '../core/descriptor';
 import { isNativeTranscriptNode, viewableUrl } from '../core/native-content';
-import { splitFileName } from '../core/save-plan';
+import { safeName, splitFileName } from '../core/save-plan';
 import {
   TRANSCRIPT_MEDIA_TYPES,
   transcriptClock,
@@ -59,6 +60,18 @@ const BLOCK_MARGIN = '900px 0px';
 /** A block's height before it has been drawn once: a line and a turn's padding, guessed. */
 const LINE_HEIGHT_GUESS = 32;
 const TURN_HEIGHT_GUESS = 20;
+
+/**
+ * What the browser offers never changes while a page is open, so nothing is
+ * subscribed to. Each is read through `useSyncExternalStore` with `false` for
+ * the server and the hydrating pass: read while rendering, the Copy button and
+ * the long transcript's placeholders were drawn on the client alone, a
+ * hydration mismatch in a host that renders on its server.
+ */
+const noSubscription = () => () => {};
+const hasClipboard = () => typeof navigator !== 'undefined' && Boolean(navigator.clipboard);
+const hasIntersectionObserver = () => typeof IntersectionObserver === 'function';
+const onServer = () => false;
 
 export interface TranscriptViewProps {
   /** The transcript, read with `readTranscriptContent`. */
@@ -141,8 +154,11 @@ export function TranscriptView({
     speakers > 0 ? s.transcriptSpeakers(speakers) : undefined,
   ].filter((part): part is string => Boolean(part));
 
+  // A bare name, whoever gave it: the host's save bridge may write it to disk
+  // as given, and a recording's name is the payload's say (`safeName`).
   const stem =
-    fileName ?? (recording?.name ? splitFileName(recording.name).stem : undefined) ?? 'transcript';
+    safeName(fileName ?? (recording?.name ? splitFileName(recording.name).stem : '')) ||
+    'transcript';
   const recordingSeconds = recording?.durationSeconds ?? readLength;
 
   return (
@@ -215,14 +231,24 @@ export function TranscriptView({
   );
 }
 
+/** Each value read once, so a re-render hands the view the same transcript. */
+const readTranscripts = new WeakMap<object, TranscriptContentView | undefined>();
+
 /**
  * The transcript a result node holds, when its concept is `native.Transcript`
  * (or refines it) and its value is the model; `undefined` otherwise, so the
  * result view falls through to its structural arms. Keyed by the concept the
  * descriptor states, never by the keys the value holds.
+ *
+ * The same value reads as the same object every time: the result view calls
+ * this on every render, and a new object each time reset a long transcript's
+ * drawn blocks and measured heights whenever anything above it re-rendered.
  */
 export function transcriptOf(field: RunField, value: unknown): TranscriptContentView | undefined {
-  return isNativeTranscriptNode(field) ? readTranscriptContent(value) : undefined;
+  if (!isNativeTranscriptNode(field)) return undefined;
+  if (typeof value !== 'object' || value === null) return readTranscriptContent(value);
+  if (!readTranscripts.has(value)) readTranscripts.set(value, readTranscriptContent(value));
+  return readTranscripts.get(value);
 }
 
 /**
@@ -269,17 +295,25 @@ const ACTION =
 function CopyAction({ text }: { text: string }) {
   const s = useFieldStrings();
   const [copied, setCopied] = useState(false);
+  const canCopy = useSyncExternalStore(noSubscription, hasClipboard, onServer);
   useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(false), 1400);
     return () => window.clearTimeout(timer);
   }, [copied]);
-  if (typeof navigator === 'undefined' || !navigator.clipboard) return null;
+  if (!canCopy) return null;
   return (
     <button
       type="button"
       aria-label={s.transcriptCopyAria}
-      onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
+      // A refused write (no permission, the page not focused) leaves the button
+      // as it was rather than an unhandled rejection.
+      onClick={() =>
+        void navigator.clipboard.writeText(text).then(
+          () => setCopied(true),
+          () => undefined,
+        )
+      }
       className={cn(ACTION, focusOutlineClass)}
     >
       {copied ? (
@@ -340,10 +374,16 @@ function DownloadAction({
           const chosen = await ask(stem, extension);
           if (chosen === null) return;
           setState('saving');
-          const result = await save([
-            { name: chosen, mimeType, kind: 'transcript', path, text: write() },
-          ]);
-          setState(result.failed.length > 0 ? 'failed' : 'saved');
+          try {
+            // The reader's name is made bare too, and an empty one keeps the planned name.
+            const result = await save([
+              { name: safeName(chosen) || name, mimeType, kind: 'transcript', path, text: write() },
+            ]);
+            setState(result.failed.length > 0 ? 'failed' : 'saved');
+          } catch {
+            // Writing the file threw, or the host's save did: the reader can try again.
+            setState('failed');
+          }
         }}
         className={cn(ACTION, focusOutlineClass, failed && 'text-destructive')}
       >
@@ -366,9 +406,21 @@ function DownloadAction({
   );
 }
 
-/** A run of turns drawn or held together: at least `BLOCK_LINES` lines, never a turn split. */
+/**
+ * A turn, or a piece of one: a turn longer than `BLOCK_LINES` is cut into
+ * pieces of at most that many lines, the first keeping the speaker and the
+ * time, so one speaker talking for an hour is still drawn by blocks.
+ */
+interface TurnPiece extends TranscriptTurn {
+  /** It continues the turn of the piece before it. */
+  continued?: boolean;
+  /** The piece after it continues its turn. */
+  continues?: boolean;
+}
+
+/** A run of turns drawn or held together: at least `BLOCK_LINES` lines, a turn split only past that. */
 interface TurnBlock {
-  turns: TranscriptTurn[];
+  turns: TurnPiece[];
   /** The first and last segment index the block holds. */
   first: number;
   last: number;
@@ -378,7 +430,7 @@ interface TurnBlock {
 
 function blocksOf(turns: readonly TranscriptTurn[]): TurnBlock[] {
   const blocks: TurnBlock[] = [];
-  let open: TranscriptTurn[] = [];
+  let open: TurnPiece[] = [];
   let lines = 0;
   const close = () => {
     if (open.length === 0) return;
@@ -395,9 +447,15 @@ function blocksOf(turns: readonly TranscriptTurn[]): TurnBlock[] {
     lines = 0;
   };
   for (const turn of turns) {
-    open.push(turn);
-    lines += turn.lines.length;
-    if (lines >= BLOCK_LINES) close();
+    for (let from = 0; from < turn.lines.length; from += BLOCK_LINES) {
+      const taken = turn.lines.slice(from, from + BLOCK_LINES);
+      const piece: TurnPiece =
+        from === 0 ? { ...turn, lines: taken } : { lines: taken, continued: true };
+      if (from + BLOCK_LINES < turn.lines.length) piece.continues = true;
+      open.push(piece);
+      lines += taken.length;
+      if (lines >= BLOCK_LINES) close();
+    }
   }
   close();
   return blocks;
@@ -436,7 +494,8 @@ function TranscriptLines({
 }) {
   const s = useFieldStrings();
   const blocks = useMemo(() => blocksOf(turns), [turns]);
-  const windowed = segments > WINDOWED_FROM_SEGMENTS && typeof IntersectionObserver === 'function';
+  const canWindow = useSyncExternalStore(noSubscription, hasIntersectionObserver, onServer);
+  const windowed = segments > WINDOWED_FROM_SEGMENTS && canWindow;
   const container = useRef<HTMLDivElement>(null);
   const heights = useRef(new Map<number, number>());
   const [near, setNear] = useState<ReadonlySet<number>>(() => new Set([0, 1]));
@@ -482,25 +541,34 @@ function TranscriptLines({
       data-transcript-shape={shape.speakers ? 'turns' : shape.times ? 'times' : 'plain'}
       className="max-w-[860px] pt-3"
     >
-      {blocks.map((block, index) =>
-        !windowed || near.has(index) ? (
-          <Block
-            key={index}
-            index={index}
-            block={block}
-            shape={shape}
-            active={current >= block.first && current <= block.last ? current : -1}
-            seek={seek}
-          />
-        ) : (
+      {blocks.map((block, index) => {
+        // One element per block, drawn or held, so the node the observer
+        // watches is the one on the page: swapping a placeholder for the
+        // block's own element left the new one unwatched and the old one,
+        // detached, reporting the block out of view.
+        const drawn = !windowed || near.has(index);
+        return (
           <div
             key={index}
             data-transcript-block={index}
-            aria-hidden="true"
-            style={{ height: heights.current.get(index) ?? block.guess }}
-          />
-        ),
-      )}
+            {...(drawn
+              ? {}
+              : {
+                  'aria-hidden': 'true' as const,
+                  style: { height: heights.current.get(index) ?? block.guess },
+                })}
+          >
+            {drawn && (
+              <Block
+                block={block}
+                shape={shape}
+                active={current >= block.first && current <= block.last ? current : -1}
+                seek={seek}
+              />
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -510,13 +578,11 @@ function TranscriptLines({
  * times a second, redraws only the block holding the line being spoken.
  */
 const Block = memo(function Block({
-  index,
   block,
   shape,
   active,
   seek,
 }: {
-  index: number;
   block: TurnBlock;
   shape: TranscriptShape;
   active: number;
@@ -524,7 +590,7 @@ const Block = memo(function Block({
 }) {
   const s = useFieldStrings();
   return (
-    <div data-transcript-block={index}>
+    <>
       {block.turns.map((turn) => {
         const side = turn.speaker !== undefined || turn.startSeconds !== undefined;
         return (
@@ -532,7 +598,9 @@ const Block = memo(function Block({
             key={turn.lines[0]!.index}
             data-transcript-turn=""
             className={cn(
-              'grid gap-x-5 py-2.5',
+              'grid gap-x-5',
+              turn.continued ? 'pt-0' : 'pt-2.5',
+              turn.continues ? 'pb-0' : 'pb-2.5',
               shape.speakers
                 ? 'grid-cols-[132px_minmax(0,1fr)] @max-[560px]/transcript:grid-cols-[minmax(0,1fr)]'
                 : shape.times
@@ -569,7 +637,9 @@ const Block = memo(function Block({
             <div className="flex min-w-0 flex-col items-start gap-0.5">
               {turn.lines.map((line) => {
                 const lineClass =
-                  '-ml-2.5 block max-w-full rounded-[7px] px-2.5 py-1 text-left text-[15px] leading-6 text-pretty text-foreground';
+                  // `whitespace-pre-line`: a segment's own line breaks are kept,
+                  // as the copied and downloaded text keeps them.
+                  '-ml-2.5 block max-w-full rounded-[7px] px-2.5 py-1 text-left text-[15px] leading-6 text-pretty whitespace-pre-line text-foreground';
                 return seek && line.startSeconds !== undefined ? (
                   <button
                     key={line.index}
@@ -596,6 +666,6 @@ const Block = memo(function Block({
           </div>
         );
       })}
-    </div>
+    </>
   );
 });

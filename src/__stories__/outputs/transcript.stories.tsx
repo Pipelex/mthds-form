@@ -276,7 +276,12 @@ export const Long: Story = {
     const [scroller] = scrollers(canvasElement);
     await waitFor(() => expect(drawnLines(scroller!)).toBeGreaterThan(0));
     await expect(drawnLines(scroller!)).toBeLessThan(LONG.segments.length / 4);
-    scroller!.scrollTop = scroller!.scrollHeight * 0.7;
+    // Line 2000 opens block 50: turns of four lines, ten turns to a block.
+    // Scrolled to that block itself, since a fraction of the height lands
+    // past it, beyond the margin the blocks are drawn within.
+    const holding = scroller!.querySelector<HTMLElement>('[data-transcript-block="50"]')!;
+    scroller!.scrollTop +=
+      holding.getBoundingClientRect().top - scroller!.getBoundingClientRect().top;
     await waitFor(() => expect(scroller!.querySelector('[data-segment="2000"]')).not.toBeNull());
     await expect(drawnLines(scroller!)).toBeLessThan(LONG.segments.length / 4);
     await expect(scroller!.querySelector('[data-segment="0"]')).toBeNull();

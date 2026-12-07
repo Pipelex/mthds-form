@@ -290,12 +290,14 @@ function cueLines(text: string): string {
     .map((line) => line.trim())
     .filter(Boolean)
     .join('\n')
-    .replaceAll('-->', '->');
+    .replace(/-->/g, '->');
 }
 
 /** WebVTT reads `&`, `<` and `>` as markup in a cue's text and a voice's name. */
 function escapeVtt(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  // `replace` with a global pattern rather than `replaceAll`, which is past the
+  // package's ES2020 baseline.
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /**

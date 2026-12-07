@@ -334,7 +334,7 @@ function pathOf(url: string): string {
  * bridge may write it to disk as given, and a payload's `filename` is the
  * payload's say. Empty when nothing is left.
  */
-function safeName(name: string): string {
+export function safeName(name: string): string {
   const trimmed = (printable(name).split(/[/\\]/).pop() ?? '').trim();
   return trimmed === '.' || trimmed === '..' ? '' : trimmed;
 }
