@@ -27,9 +27,15 @@ export interface AudioProbe {
   playable: boolean;
   /** The length in seconds, when the browser reads a finite one. */
   seconds?: number;
+  /**
+   * The browser gave no answer in time (a slow link, a long recording whose
+   * index sits at its end): whether it plays is unknown, not refused, so the
+   * audio input draws the player and lets the player's own reading decide.
+   */
+  timedOut?: boolean;
 }
 
-/** How long a probe waits for the browser's answer before reading it as "cannot play". */
+/** How long a probe waits for the browser's answer before reading it as unknown. */
 const PROBE_TIMEOUT_MS = 20_000;
 
 /**
@@ -38,9 +44,9 @@ const PROBE_TIMEOUT_MS = 20_000;
  * attached to the page. The browser asks the address for the bytes it needs
  * with range requests, so a long recording is not downloaded for this.
  */
-export function probeAudio(url: string): Promise<AudioProbe> {
+export function probeAudio(url: string, signal?: AbortSignal): Promise<AudioProbe> {
   return new Promise((resolve) => {
-    if (typeof document === 'undefined') {
+    if (typeof document === 'undefined' || signal?.aborted) {
       resolve({ playable: false });
       return;
     }
@@ -52,15 +58,23 @@ export function probeAudio(url: string): Promise<AudioProbe> {
       clearTimeout(timer);
       audio.removeEventListener('loadedmetadata', onMetadata);
       audio.removeEventListener('error', onError);
-      // Lets the element go: no more requests for an answer already given.
+      signal?.removeEventListener('abort', onAbort);
+      // Lets the element go: removing `src` alone leaves a fetch in flight
+      // running, and loading the empty element is what aborts it, so no
+      // more is asked of the address for an answer already given.
       audio.removeAttribute('src');
+      audio.load();
       resolve(answer);
     };
     const onMetadata = () => finish({ playable: true, seconds: finiteLength(audio.duration) });
     const onError = () => finish({ playable: false });
-    const timer = setTimeout(() => finish({ playable: false }), PROBE_TIMEOUT_MS);
+    // The one who asked has gone (the input let the recording go, or took
+    // another): the answer is read by nobody, and the request stops.
+    const onAbort = () => finish({ playable: false });
+    const timer = setTimeout(() => finish({ playable: false, timedOut: true }), PROBE_TIMEOUT_MS);
     audio.addEventListener('loadedmetadata', onMetadata);
     audio.addEventListener('error', onError);
+    signal?.addEventListener('abort', onAbort);
     audio.preload = 'metadata';
     audio.src = url;
     // Setting `src` starts the load in a browser; the explicit call makes no
@@ -126,23 +140,28 @@ export async function measureRecording({
   file,
   src,
   probe = probeAudio,
+  signal,
 }: {
   file?: Blob;
   src?: string;
-  probe?: (url: string) => Promise<AudioProbe>;
+  probe?: (url: string, signal?: AbortSignal) => Promise<AudioProbe>;
+  /** Aborted when the answer is no longer wanted: a probe in flight stops asking. */
+  signal?: AbortSignal;
 }): Promise<AudioProbe> {
   let playable = false;
+  let timedOut = false;
   let seconds: number | undefined;
   if (src) {
-    const answer = await probe(src);
+    const answer = await probe(src, signal);
     playable = answer.playable;
+    timedOut = answer.timedOut === true;
     seconds = answer.seconds;
   }
   if (seconds === undefined && file) {
     if (!src && typeof URL.createObjectURL === 'function') {
       const local = URL.createObjectURL(file);
       try {
-        seconds = (await probe(local)).seconds;
+        seconds = (await probe(local, signal)).seconds;
       } finally {
         URL.revokeObjectURL(local);
       }
@@ -150,7 +169,11 @@ export async function measureRecording({
     if (seconds === undefined)
       seconds = await recordingLengthFromHeader(blobReader(file), file.size);
   }
-  return seconds === undefined ? { playable } : { playable, seconds };
+  return {
+    playable,
+    ...(seconds !== undefined ? { seconds } : {}),
+    ...(timedOut ? { timedOut } : {}),
+  };
 }
 
 const AMR_NB_MAGIC = '#!AMR\n';
@@ -244,8 +267,9 @@ async function wavLength(read: ReadBytes, size: number): Promise<number | undefi
     if (id === 'fmt ' && header.length >= 20) byteRate = uint32le(header, 16);
     if (id === 'data') {
       // A recorder that could not seek back writes 0 or the largest size it
-      // can; what is in the file is the bound.
-      const data = Math.min(chunkSize, size - at - 8);
+      // can; what is in the file is the bound, and all of it is the data.
+      const inFile = size - at - 8;
+      const data = chunkSize === 0 ? inFile : Math.min(chunkSize, inFile);
       return byteRate ? data / byteRate : undefined;
     }
     // Chunks are padded to an even size.
