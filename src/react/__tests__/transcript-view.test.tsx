@@ -61,12 +61,14 @@ function draw(
     downloads,
     presentation = 'app',
     locale,
+    into,
   }: {
     recording?: TranscriptRecordingFor;
     saveFiles?: SaveFiles;
     downloads?: DownloadDisplay;
     presentation?: FieldPresentation;
     locale?: string;
+    into?: HTMLElement;
   } = {},
 ) {
   const tree = (
@@ -84,6 +86,7 @@ function draw(
   );
   return render(
     locale ? <FieldStringsProvider locale={locale}>{tree}</FieldStringsProvider> : tree,
+    into ? { container: into } : {},
   );
 }
 
@@ -339,7 +342,10 @@ describe('a long transcript', () => {
   class FakeObserver {
     static last: FakeObserver | undefined;
     readonly observed: Element[] = [];
-    constructor(readonly callback: IntersectionObserverCallback) {
+    constructor(
+      readonly callback: IntersectionObserverCallback,
+      readonly options: IntersectionObserverInit = {},
+    ) {
       FakeObserver.last = this;
     }
     observe(element: Element) {
@@ -443,6 +449,47 @@ describe('a long transcript', () => {
     expect(await navigator.clipboard.readText()).toBe(LONG.text.trim());
     await user.click(screen.getByRole('button', { name: S.transcriptDownloadSubtitles('srt') }));
     expect(saved[0]!.text).toContain('\n3000\n');
+  });
+
+  /** A box of the page, holding the element the transcript is drawn into. */
+  function boxAround(
+    style: Partial<CSSStyleDeclaration>,
+    size?: { scroll: number; client: number },
+  ) {
+    const box = document.createElement('div');
+    Object.assign(box.style, style);
+    if (size) {
+      Object.defineProperty(box, 'scrollHeight', { configurable: true, value: size.scroll });
+      Object.defineProperty(box, 'clientHeight', { configurable: true, value: size.client });
+    }
+    const into = box.appendChild(document.createElement('div'));
+    document.body.appendChild(box);
+    return { box, into };
+  }
+
+  it('watches the page, not the body or a box that only grows with its content', () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    document.body.style.overflowY = 'scroll';
+    // A record table's sideways scroller computes overflow-y: auto, and grows to fit.
+    const { box, into } = boxAround({ overflowY: 'auto' }, { scroll: 4000, client: 4000 });
+    try {
+      draw(LONG, { recording: () => ({ src: RECORDING.src }), into });
+      expect(FakeObserver.last!.options.root).toBeNull();
+    } finally {
+      document.body.style.overflowY = '';
+      box.remove();
+    }
+  });
+
+  it('watches the box that scrolls the transcript', () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const { box, into } = boxAround({ overflowY: 'auto' }, { scroll: 4000, client: 400 });
+    try {
+      draw(LONG, { recording: () => ({ src: RECORDING.src }), into });
+      expect(FakeObserver.last!.options.root).toBe(box);
+    } finally {
+      box.remove();
+    }
   });
 
   it('draws every line where the browser has no IntersectionObserver', () => {

@@ -461,11 +461,23 @@ function blocksOf(turns: readonly TranscriptTurn[]): TurnBlock[] {
   return blocks;
 }
 
-/** The element whose content scrolls the transcript, or `null` for the page itself. */
+/**
+ * The element whose content scrolls the transcript, or `null` for the page
+ * itself. An overflow style alone does not make a scroller: the body's and
+ * the root's overflow belongs to the viewport, and a box that only scrolls
+ * sideways, such as a record table's, computes `overflow-y: auto` while
+ * growing to fit its content. Taking either as the observer's root would
+ * report every block as near and draw the whole transcript, so the walk
+ * stops at the body and passes over a box whose content does not overflow
+ * it vertically.
+ */
 function scrollParent(element: HTMLElement): HTMLElement | null {
+  const page = element.ownerDocument;
   for (let node = element.parentElement; node; node = node.parentElement) {
+    if (node === page.body || node === page.documentElement) return null;
     const { overflowY } = getComputedStyle(node);
-    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') return node;
+    const scrolls = overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay';
+    if (scrolls && node.scrollHeight > node.clientHeight) return node;
   }
   return null;
 }
