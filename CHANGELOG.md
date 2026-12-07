@@ -8,7 +8,7 @@
 
 ### Fixed
 
-- **A spoken result's file line shows its size behind a host that strips `Content-Length`**: the size is now asked of the host's own origin with a `GET` for the first byte (`Range: bytes=0-0`) and read from the `206`'s `Content-Range` total, falling back to a `200`'s `Content-Length` from a server that ignores ranges, with the request aborted once its headers are in and no redirect followed, where it was a `HEAD`'s `Content-Length`, which a framework such as Next strips from every route handler's answer. A `blob:` address and a third party's are asked as before. See [docs/result-view.md](docs/result-view.md#a-spoken-result).
+- **A spoken result's file line shows its size behind a host that strips `Content-Length`**: the size is now asked of the host's own origin with a `GET` for the first byte (`Range: bytes=0-0`) and read from the `206`'s `Content-Range` total, falling back to a `200`'s `Content-Length` from a server that ignores ranges, with the request aborted once its headers are in and no redirect followed, where it was a `HEAD`'s `Content-Length`, which a framework such as Next strips from every route handler's answer. A `blob:` address is asked as before, and a third party's address is still never asked. See [docs/result-view.md](docs/result-view.md#a-spoken-result).
 
 ## [v0.48.1] - 2026-12-07
 
