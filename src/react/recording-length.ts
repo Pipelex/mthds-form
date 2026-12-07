@@ -232,6 +232,9 @@ async function mp4Length(read: ReadBytes, size: number): Promise<number | undefi
   return undefined;
 }
 
+/** A 32-bit field with every bit set: half, or all, of an `mvhd` duration that says it is unknown. */
+const UNKNOWN_DURATION = 0xffffffff;
+
 /** The movie header's length, from the boxes directly inside `moov`. */
 function mvhdLength(moov: Uint8Array): number | undefined {
   let at = 0;
@@ -240,14 +243,20 @@ function mvhdLength(moov: Uint8Array): number | undefined {
     if (ascii(moov, at + 4, at + 8) === 'mvhd') {
       const body = at + 8;
       const version = moov[body];
-      // Version 1 states its times in 64 bits, version 0 in 32.
+      // Version 1 states its times in 64 bits, version 0 in 32. A duration
+      // whose every bit is set is the format's "unknown" (ISO/IEC 14496-12,
+      // written by a recorder that could not go back to state it), not a
+      // length of weeks.
       if (version === 1) {
         const scale = uint32(moov, body + 20);
-        const duration = uint32(moov, body + 24) * 2 ** 32 + uint32(moov, body + 28);
-        return scale > 0 ? duration / scale : undefined;
+        const high = uint32(moov, body + 24);
+        const low = uint32(moov, body + 28);
+        if (high === UNKNOWN_DURATION && low === UNKNOWN_DURATION) return undefined;
+        return scale > 0 ? (high * 2 ** 32 + low) / scale : undefined;
       }
       const scale = uint32(moov, body + 12);
       const duration = uint32(moov, body + 16);
+      if (duration === UNKNOWN_DURATION) return undefined;
       return scale > 0 ? duration / scale : undefined;
     }
     if (boxSize < 8) return undefined;
