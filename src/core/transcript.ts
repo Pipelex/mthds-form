@@ -152,7 +152,10 @@ export interface TranscriptTurn {
 /**
  * The transcript as turns: consecutive segments of one speaker form one turn
  * when the transcript names speakers, and each segment is its own paragraph
- * when it does not. A time is carried only when every segment has one.
+ * when it does not. A time is carried only when every segment has one. A
+ * segment with no words, such as a pause a model writes as a blank segment,
+ * is left out, as Copy, the `.txt` and the subtitles leave it out, so no
+ * line or turn is drawn empty; the other lines keep their segment's index.
  */
 export function transcriptTurns(
   transcript: TranscriptContentView,
@@ -160,6 +163,7 @@ export function transcriptTurns(
 ): TranscriptTurn[] {
   const turns: TranscriptTurn[] = [];
   transcript.segments.forEach((segment, index) => {
+    if (segment.text.trim() === '') return;
     const line: TranscriptLine = {
       index,
       text: segment.text,

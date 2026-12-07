@@ -133,6 +133,25 @@ describe('choosing the layout', () => {
     expect(turns[1]!.speaker).toBeUndefined();
   });
 
+  it('leaves a segment with no words out of the turns, keeping the others’ indexes', () => {
+    const turns = transcriptTurns(
+      read({
+        text: 'Hello Bye',
+        segments: [
+          { text: 'Hello', speaker: 'A', start_seconds: 0 },
+          { text: '  ', speaker: 'B', start_seconds: 3 },
+          { text: 'Bye', speaker: 'A', start_seconds: 5 },
+        ],
+      }),
+    );
+    expect(turns).toHaveLength(1);
+    expect(turns[0]).toMatchObject({ speaker: 'A', startSeconds: 0 });
+    expect(turns[0]!.lines.map((line) => [line.index, line.text])).toEqual([
+      [0, 'Hello'],
+      [2, 'Bye'],
+    ]);
+  });
+
   it('says a recording with no speech is empty', () => {
     expect(transcriptIsEmpty(read(NO_SPEECH))).toBe(true);
     expect(transcriptIsEmpty(read({ text: ' ', segments: [{ text: ' ' }] }))).toBe(true);
