@@ -136,6 +136,19 @@ describe('a recording length read from its header', () => {
       undefined,
     );
     expect(await lengthOf(mp4(box('free', [0, 0, 0, 0])))).toBe(undefined);
+    // A movie header whose duration has every bit set states no length.
+    expect(await lengthOf(mp4(box('moov', mvhd0(1000, 0xffffffff))))).toBe(undefined);
+    const allOnes64 = [...be32(0xffffffff), ...be32(0xffffffff)];
+    const mvhd1Unknown = box('mvhd', [
+      1,
+      0,
+      0,
+      0,
+      ...new Array<number>(16).fill(0),
+      ...be32(1000),
+      ...allOnes64,
+    ]);
+    expect(await lengthOf(mp4(box('moov', mvhd1Unknown)))).toBe(undefined);
     expect(await lengthOf(text('#!AMR\n'))).toBe(undefined);
     expect(await lengthOf([])).toBe(undefined);
   });

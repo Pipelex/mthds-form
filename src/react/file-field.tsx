@@ -1005,6 +1005,7 @@ function FileField({
     isAudio && hasFile && !uploading && !addressPending,
     recordingFile,
     isAudio ? previewSrc : undefined,
+    isAudio ? value?.url : undefined,
     refreshAddress,
   );
 
@@ -2295,13 +2296,21 @@ const TYPED_ADDRESS_PAUSE_MS = 300;
  * before the next answer. A probe whose answer is no longer wanted is
  * aborted, so it stops asking the address.
  *
+ * A length, once read, belongs to the recording (`reference`, the value's
+ * own URL, and the dropped file) rather than to the address it was read
+ * through: an address the resolver hands over again, or fails to, is asked
+ * about afresh for whether it plays, and the line keeps the length it knew.
+ *
  * `refreshAddress` asks the host's resolver for a fresh address, once per
- * stored reference, when the player fails on the one it was given.
+ * stored reference, when the address fails: the probe's first answer as well
+ * as the player's, since a stale signed URL or a dropped request that fails
+ * the probe would otherwise leave no player to fail and so nothing to ask.
  */
 function useRecordingFacts(
   active: boolean,
   file: Blob | undefined,
   src: string | undefined,
+  reference: string | undefined,
   refreshAddress: () => void,
 ): {
   facts: RecordingFacts;
@@ -2311,29 +2320,45 @@ function useRecordingFacts(
   const [facts, setFacts] = useState<{
     file: Blob | undefined;
     src: string | undefined;
+    reference: string | undefined;
     probe: AudioProbe;
   } | null>(null);
+  // Read from the measuring effect without being one of its keys: a host's
+  // inline resolver gives it a new identity on every render, which must not
+  // measure the recording again.
+  const refresh = useRef(refreshAddress);
+  useEffect(() => {
+    refresh.current = refreshAddress;
+  }, [refreshAddress]);
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
     const { signal } = controller;
+    const settle = (probe: AudioProbe) => {
+      if (signal.aborted) return;
+      setFacts((held) => ({
+        file,
+        src,
+        reference,
+        probe: keepLength(held, file, reference, probe),
+      }));
+      // An address that fails its first question is asked for afresh, as one
+      // the player fails on is; the resolver's guard keeps it to once.
+      if (src && !probe.playable && !probe.timedOut) refresh.current();
+    };
     const measure = () =>
-      measureRecording({ file, src, signal }).then(
-        (probe) => {
-          if (!signal.aborted) setFacts({ file, src, probe });
-        },
-        () => {
-          if (!signal.aborted) setFacts({ file, src, probe: { playable: false } });
-        },
-      );
+      measureRecording({ file, src, signal }).then(settle, () => settle({ playable: false }));
     const pause = file ? undefined : setTimeout(measure, TYPED_ADDRESS_PAUSE_MS);
     if (!pause) void measure();
     return () => {
       clearTimeout(pause);
       controller.abort();
     };
-  }, [active, file, src]);
-  const current = active && facts && facts.file === file && facts.src === src ? facts.probe : null;
+  }, [active, file, src, reference]);
+  const sameRecording = !!facts && facts.file === file && facts.reference === reference;
+  const current = active && sameRecording && facts.src === src ? facts.probe : null;
+  // The length the recording is known by, while its address is asked about again.
+  const knownSeconds = active && sameRecording ? facts.probe.seconds : undefined;
   // What the player learns of the address, kept with it like the probe's answer.
   const learn = useCallback(
     (probe: AudioProbe) =>
@@ -2365,13 +2390,29 @@ function useRecordingFacts(
   return {
     facts: {
       reading: active && current === null,
-      ...(current?.seconds !== undefined ? { seconds: current.seconds } : {}),
+      ...(knownSeconds !== undefined ? { seconds: knownSeconds } : {}),
       playable: current?.playable ?? false,
       unsure: current?.timedOut === true,
     },
     playerReady,
     playerUnplayable,
   };
+}
+
+/**
+ * A probe's answer, with the length the same recording was already known by
+ * when this answer reads none: the address changed, or failed, and the
+ * recording did not.
+ */
+function keepLength(
+  held: { file: Blob | undefined; reference: string | undefined; probe: AudioProbe } | null,
+  file: Blob | undefined,
+  reference: string | undefined,
+  probe: AudioProbe,
+): AudioProbe {
+  if (probe.seconds !== undefined || !held || held.file !== file || held.reference !== reference)
+    return probe;
+  return held.probe.seconds !== undefined ? { ...probe, seconds: held.probe.seconds } : probe;
 }
 
 /** The formats a person knows first, named first in an audio input's drop zone. */
