@@ -528,22 +528,50 @@ function scrollParent(element: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/** The top and bottom of the box the transcript scrolls in: its scroll container's, or the window's. */
+function scrollport(element: HTMLElement): { top: number; bottom: number } {
+  const panel = scrollParent(element);
+  if (panel) {
+    const { top, bottom } = panel.getBoundingClientRect();
+    return { top, bottom };
+  }
+  return { top: 0, bottom: window.innerHeight };
+}
+
+/**
+ * Whether any of the transcript's text is in its scrollport: a reader who
+ * scrolled past it, to read another part of the result while the recording
+ * plays on, is not pulled back to it at every line.
+ */
+function inView(element: HTMLElement): boolean {
+  const view = scrollport(element);
+  const box = element.getBoundingClientRect();
+  return box.bottom >= view.top && box.top <= view.bottom;
+}
+
 /**
  * Scrolls the line being spoken into view when it is out of it, or under the
  * sticky player: `block: 'nearest'` leaves a line already in view where it is,
  * and the line's scroll margin (`LINE_SCROLL_MARGIN`) puts one that was not
- * below the player. Smooth, unless the reader asks for less motion. A browser
- * without `scrollIntoView` (jsdom) is left as it is.
+ * below the player. A line whose start is hidden, under the player or above
+ * the scrollport, is aligned by its start (`block: 'start'`), so a line too
+ * tall to fit, which `nearest` would leave where it is or align by its end,
+ * still shows its first words below the player. Smooth, unless the reader asks
+ * for less motion, which `instant` honours even where the host's own
+ * `scroll-behavior` is smooth. A browser without `scrollIntoView` (jsdom) is
+ * left as it is.
  */
 function bringIntoView(target: HTMLElement) {
   if (typeof target.scrollIntoView !== 'function') return;
   const still =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const below =
+    scrollport(target).top + (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
   target.scrollIntoView({
-    block: 'nearest',
+    block: target.getBoundingClientRect().top < below ? 'start' : 'nearest',
     inline: 'nearest',
-    behavior: still ? 'auto' : 'smooth',
+    behavior: still ? 'instant' : 'smooth',
   });
 }
 
@@ -630,7 +658,8 @@ function TranscriptLines({
   // in a block held as a placeholder is brought near by its block first, then
   // into view once the block is drawn. Only a change of line scrolls: a block
   // let go because the reader scrolled away from it (`activeDrawn` turning
-  // false) never pulls the reader back, paused or playing.
+  // false) never pulls the reader back, paused or playing, and nor does a new
+  // line while none of the text is in view (`inView`).
   const activeBlock =
     current < 0 ? -1 : blocks.findIndex((block) => current >= block.first && current <= block.last);
   const activeDrawn = activeBlock >= 0 && (!windowed || near.has(activeBlock));
@@ -640,7 +669,7 @@ function TranscriptLines({
   useEffect(() => {
     pending.current = undefined;
     const element = container.current;
-    if (!element || activeBlock < 0) return;
+    if (!element || activeBlock < 0 || !inView(element)) return;
     const line = element.querySelector<HTMLElement>(`[data-segment="${current}"]`);
     if (line) {
       bringIntoView(line);

@@ -284,6 +284,44 @@ describe('seeking and highlighting', () => {
     const root = container.querySelector<HTMLElement>('[data-transcript]')!;
     expect(root.style.getPropertyValue('--mthds-transcript-player-height')).toMatch(/px$/);
   });
+
+  it('shows a tall line from its start, and stops following once the reader has scrolled past the text', () => {
+    const scrolled: { segment: string | undefined; options: unknown }[] = [];
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value(this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
+        scrolled.push({ segment: this.dataset.segment, options });
+      },
+    });
+    onTestFinished(() => {
+      if (own) Object.defineProperty(Element.prototype, 'scrollIntoView', own);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+    const { container } = draw(SPEAKERS_AND_TIMES, { recording: withRecording });
+    const audio = container.querySelector('audio')!;
+    const playAt = (seconds: number) =>
+      act(() => {
+        audio.currentTime = seconds;
+        fireEvent.timeUpdate(audio);
+      });
+    // jsdom lays nothing out: the boxes are given. A line taller than the
+    // window, its start above it and its end below: `nearest` would leave it
+    // where it is, so it is aligned by its start, below the player.
+    segmentElement(container, 6)!.getBoundingClientRect = () => new DOMRect(0, -40, 300, 2000);
+    playAt(55);
+    expect(scrolled).toEqual([
+      { segment: '6', options: expect.objectContaining({ block: 'start' }) },
+    ]);
+    // The reader scrolls past the whole text to read on while it plays: a new
+    // line does not pull them back.
+    const lines = screen.getByRole('group', { name: S.transcriptLabel });
+    lines.getBoundingClientRect = () => new DOMRect(0, -3000, 300, 1000);
+    playAt(63);
+    expect(container.querySelector('[aria-current="true"]')).not.toBe(segmentElement(container, 6));
+    expect(scrolled).toHaveLength(1);
+  });
 });
 
 describe('Copy and the downloads', () => {
