@@ -100,15 +100,25 @@ export function readTranscriptContent(value: unknown): TranscriptContentView | u
   };
 }
 
+/**
+ * Whether a segment holds words. One that does not, such as a pause a model
+ * writes as a blank segment, is never drawn, copied as a line or written as a
+ * cue, so it decides nothing about the layout, the speakers or the line
+ * being spoken either.
+ */
+function spoken(segment: TranscriptSegmentView): boolean {
+  return segment.text.trim() !== '';
+}
+
 /** Whether the recording held no speech: no segment has a word in it. */
 export function transcriptIsEmpty(transcript: TranscriptContentView): boolean {
-  return transcript.segments.every((segment) => segment.text.trim() === '');
+  return !transcript.segments.some(spoken);
 }
 
 /**
- * Which layout a transcript is drawn in, decided from its segments alone:
- * `speakers` when a segment names one (turns), `times` when every segment has
- * a start time (clickable lines, highlighting and subtitles).
+ * Which layout a transcript is drawn in, decided from its segments that hold
+ * words: `speakers` when one names a speaker (turns), `times` when every one
+ * has a start time (clickable lines, highlighting and subtitles).
  */
 export interface TranscriptShape {
   speakers: boolean;
@@ -116,16 +126,21 @@ export interface TranscriptShape {
 }
 
 export function transcriptShape(transcript: TranscriptContentView): TranscriptShape {
-  const { segments } = transcript;
+  const segments = transcript.segments.filter(spoken);
   return {
     speakers: segments.some((segment) => segment.speaker !== undefined),
     times: segments.length > 0 && segments.every((segment) => segment.startSeconds !== undefined),
   };
 }
 
-/** How many speakers a transcript names, each counted once. */
+/** How many speakers a transcript's segments that hold words name, each counted once. */
 export function transcriptSpeakerCount(transcript: TranscriptContentView): number {
-  return new Set(transcript.segments.map((segment) => segment.speaker).filter(Boolean)).size;
+  return new Set(
+    transcript.segments
+      .filter(spoken)
+      .map((segment) => segment.speaker)
+      .filter(Boolean),
+  ).size;
 }
 
 /** One line of a turn: a segment, by its index in the transcript. */
@@ -163,7 +178,7 @@ export function transcriptTurns(
 ): TranscriptTurn[] {
   const turns: TranscriptTurn[] = [];
   transcript.segments.forEach((segment, index) => {
-    if (segment.text.trim() === '') return;
+    if (!spoken(segment)) return;
     const line: TranscriptLine = {
       index,
       text: segment.text,
@@ -186,14 +201,18 @@ export function transcriptTurns(
 }
 
 /**
- * The segment being spoken at `seconds`: the last one begun at or before it,
- * or `-1` before the first begins. Only meaningful when the transcript has
- * times; one without answers `-1`.
+ * The segment being spoken at `seconds`: the last one holding words begun at
+ * or before it, or `-1` before the first begins. A segment with no words is
+ * passed over, as `transcriptTurns` passes over it, so the answer is always a
+ * line that is drawn. Only meaningful when the transcript has times; one
+ * without answers `-1`.
  */
 export function transcriptLineAt(transcript: TranscriptContentView, seconds: number): number {
   let at = -1;
   transcript.segments.forEach((segment, index) => {
-    if (segment.startSeconds !== undefined && segment.startSeconds <= seconds) at = index;
+    if (spoken(segment) && segment.startSeconds !== undefined && segment.startSeconds <= seconds) {
+      at = index;
+    }
   });
   return at;
 }
@@ -306,7 +325,7 @@ function escapeVtt(text: string): string {
 
 /**
  * The transcript as subtitles, or `undefined` when it cannot be: subtitles are
- * written only when every segment has a start time.
+ * written only when every segment that holds words has a start time.
  *
  * One cue per segment that holds words, starting at its start. It ends at its
  * own end time; a segment without one ends when the next one starts, and the
@@ -328,7 +347,11 @@ export function transcriptSubtitles(
     const text = cueLines(segment.text);
     if (text === '' || segment.startSeconds === undefined) return;
     const start = segment.startSeconds;
-    const next = segments[index + 1]?.startSeconds;
+    // The next start given, a blank segment's included: an untimed blank one
+    // does not end this cue with the recording.
+    const next = segments
+      .slice(index + 1)
+      .find((later) => later.startSeconds !== undefined)?.startSeconds;
     const end =
       [segment.endSeconds, next, next === undefined ? recordingEnd : undefined].find(
         (candidate): candidate is number => candidate !== undefined && candidate > start,

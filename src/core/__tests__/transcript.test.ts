@@ -152,6 +152,21 @@ describe('choosing the layout', () => {
     ]);
   });
 
+  it('lets a segment with no words decide neither the times nor the speakers', () => {
+    const transcript = read({
+      text: 'Hi Bye',
+      segments: [
+        { text: 'Hi', speaker: 'A', start_seconds: 0 },
+        { text: ' ', speaker: 'B' },
+        { text: 'Bye', speaker: 'A', start_seconds: 3 },
+      ],
+    });
+    expect(transcriptShape(transcript)).toEqual({ speakers: true, times: true });
+    expect(transcriptSpeakerCount(transcript)).toBe(1);
+    // The cue before the untimed blank ends at the next start, not with the recording.
+    expect(transcriptSubtitles(transcript, 'srt')).toContain('00:00:00,000 --> 00:00:03,000');
+  });
+
   it('says a recording with no speech is empty', () => {
     expect(transcriptIsEmpty(read(NO_SPEECH))).toBe(true);
     expect(transcriptIsEmpty(read({ text: ' ', segments: [{ text: ' ' }] }))).toBe(true);
@@ -172,6 +187,19 @@ describe('the line being spoken', () => {
 
   it('is none for a transcript without times', () => {
     expect(transcriptLineAt(read(NEITHER), 30)).toBe(-1);
+  });
+
+  it('passes over a segment with no words, which is never drawn', () => {
+    const paused = read({
+      text: 'Hi Next',
+      segments: [
+        { text: 'Hi', start_seconds: 10 },
+        { text: '', start_seconds: 10 },
+        { text: ' Next', start_seconds: 20 },
+      ],
+    });
+    expect(transcriptLineAt(paused, 15)).toBe(0);
+    expect(transcriptLineAt(paused, 20)).toBe(2);
   });
 });
 

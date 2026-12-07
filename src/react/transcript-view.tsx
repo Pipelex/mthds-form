@@ -100,7 +100,7 @@ export interface TranscriptViewProps {
  * player, which stays in view while the text scrolls; then the text. The
  * layout follows the segments and invents nothing: turns, each with its
  * speaker, when a segment names one; a time beside each turn or paragraph
- * when every segment has one; plain paragraphs otherwise. Only with times and
+ * when every segment holding words has one; plain paragraphs otherwise. Only with times and
  * a player can a line be clicked, which plays its moment, and the line being
  * spoken is highlighted. A recording with no speech says so, with no Copy and
  * no download.
