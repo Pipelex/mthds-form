@@ -12,9 +12,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FileRunField, ListRunField } from '../../core';
-import { DOCUMENT_FORMATS, IMAGE_FORMATS } from '../../core/file-formats';
+import { AUDIO_FORMATS, DOCUMENT_FORMATS, IMAGE_FORMATS } from '../../core/file-formats';
 import { narrowFileFormats } from '../../core/narrow-file-formats';
-import { DocumentField, ImageField, type FileValue } from '../file-field';
+import { AudioField, DocumentField, ImageField, type FileValue } from '../file-field';
 import { FieldPresentationProvider, type FieldPresentation } from '../field-presentation';
 import { DEFAULT_FIELD_STRINGS, FieldStringsProvider } from '../field-strings';
 import { ListField } from '../list-field';
@@ -130,6 +130,28 @@ describe('what the control decides it can preview', () => {
   it('reads the MIME type a data URL declares', () => {
     renderField({ value: { url: 'data:application/pdf;base64,QUFB' } });
     expect(previewButton()).toBeInTheDocument();
+  });
+
+  it('offers none for a recording, whatever its address or name says', () => {
+    const recording: FileRunField = {
+      kind: 'audio',
+      name: 'memo',
+      conceptRef: 'native.Audio',
+      required: true,
+      formats: AUDIO_FORMATS,
+    };
+    for (const value of [
+      { url: 'https://files.example.com/cover.png' },
+      { url: 'pipelex-storage://bucket/abc123', filename: 'brief.pdf' },
+      { url: 'data:image/png;base64,QUFB' },
+    ]) {
+      const { unmount } = render(
+        <AudioField field={recording} value={value} onDropFile={noop} onChange={noop} id="memo" />,
+      );
+      expect(previewButton()).not.toBeInTheDocument();
+      expect(document.querySelector('img')).toBeNull();
+      unmount();
+    }
   });
 });
 
@@ -392,6 +414,7 @@ describe('the default strings name no storage scheme', () => {
     // function takes the word-and-count pair.
     const argumentsFor: Partial<Record<string, unknown[]>> = {
       downloadIncomplete: [['x']],
+      otherAudioFormats: [['x']],
     };
     const texts = Object.entries(DEFAULT_FIELD_STRINGS).map(([key, entry]) =>
       typeof entry === 'function'

@@ -1,3 +1,4 @@
+import { AUDIO_FORMATS } from './file-formats';
 import { dataUrlExtensions, readDataUrl, viewableUrl } from './native-content';
 import { collectStuffFiles, type StuffFile, type StuffFileKind } from './stuff-files';
 import type { RunField } from './descriptor';
@@ -27,8 +28,12 @@ import type { RunField } from './descriptor';
  * of the data, an HTML page) is planned as its text.
  */
 
-/** What a planned file is: one of the stuff's own files, or the JSON copy of its data. */
-export type SaveFileKind = StuffFileKind | 'data';
+/**
+ * What a planned file is: one of the stuff's own files, the JSON copy of its
+ * data, or a transcript's text or subtitles, which the transcript view writes
+ * from its segments.
+ */
+export type SaveFileKind = StuffFileKind | 'data' | 'transcript';
 
 interface SaveFileCommon {
   /**
@@ -247,7 +252,13 @@ export function planFileSave(file: StuffFile, options: SavePlanOptions): SaveFil
   return { ...common, name, mimeType: file.mimeType ?? typeForName(name), url };
 }
 
-/** The type a name's extension implies, for a stored file whose payload states none. */
+/**
+ * The type a name's extension implies, for a stored file whose payload states none.
+ *
+ * The audio rows are read off `AUDIO_FORMATS`, the table an audio input accepts,
+ * so a recording of every format the form takes is saved under its own type and
+ * a format added there cannot be left saving as `application/octet-stream`.
+ */
 const TYPE_FOR_EXTENSION: Readonly<Record<string, string>> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -258,16 +269,11 @@ const TYPE_FOR_EXTENSION: Readonly<Record<string, string>> = {
   svg: 'image/svg+xml',
   pdf: 'application/pdf',
   html: 'text/html',
-  wav: 'audio/wav',
-  mp3: 'audio/mpeg',
-  m4a: 'audio/mp4',
-  ogg: 'audio/ogg',
-  oga: 'audio/ogg',
-  opus: 'audio/ogg',
-  flac: 'audio/flac',
-  aac: 'audio/aac',
-  aif: 'audio/aiff',
-  aiff: 'audio/aiff',
+  ...Object.fromEntries(
+    AUDIO_FORMATS.flatMap((format) =>
+      format.extensions.map((extension) => [extension.slice(1), format.mimeType]),
+    ),
+  ),
 };
 
 function typeForName(name: string): string {
@@ -328,7 +334,7 @@ function pathOf(url: string): string {
  * bridge may write it to disk as given, and a payload's `filename` is the
  * payload's say. Empty when nothing is left.
  */
-function safeName(name: string): string {
+export function safeName(name: string): string {
   const trimmed = (printable(name).split(/[/\\]/).pop() ?? '').trim();
   return trimmed === '.' || trimmed === '..' ? '' : trimmed;
 }

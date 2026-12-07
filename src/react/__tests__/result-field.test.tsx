@@ -1740,6 +1740,72 @@ describe('native.Composite', () => {
     expect(container.textContent).not.toContain('duration_seconds');
   });
 
+  it('links a stored recording member where the host resolves it, then at its public_url', () => {
+    render(
+      <ResultEnvProvider
+        resolveUrl={(uri) =>
+          uri === 'pipelex-storage://run/speech.ogg' ? '/api/assets/speech.ogg' : undefined
+        }
+      >
+        <ResultField
+          field={composite}
+          value={{
+            speech: {
+              url: 'pipelex-storage://run/speech.ogg',
+              mime_type: 'audio/ogg',
+              filename: 'speech.ogg',
+            },
+            memo: {
+              url: 'pipelex-storage://run/memo.m4a',
+              public_url: 'https://files.example.com/memo.m4a',
+              mime_type: 'audio/mp4',
+            },
+          }}
+        />
+      </ResultEnvProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'speech.ogg' }).getAttribute('href')).toBe(
+      '/api/assets/speech.ogg',
+    );
+    // Named after the stored reference, not the address it is linked at.
+    expect(screen.getByRole('link', { name: 'memo.m4a' }).getAttribute('href')).toBe(
+      'https://files.example.com/memo.m4a',
+    );
+  });
+
+  it('links a stored file member, and a recording that states no type, as a document result is', () => {
+    render(
+      <ResultEnvProvider
+        resolveUrl={(uri) =>
+          uri === 'pipelex-storage://run/report.pdf' ? '/api/assets/report.pdf' : undefined
+        }
+      >
+        <ResultField
+          field={composite}
+          value={{
+            report: {
+              url: 'pipelex-storage://run/report.pdf',
+              mime_type: 'application/pdf',
+              filename: 'report.pdf',
+            },
+            // Only the members a file and a recording share, and no type: read as a file.
+            take: {
+              url: 'pipelex-storage://run/take.mp3',
+              public_url: 'https://files.example.com/take.mp3',
+              filename: 'take.mp3',
+            },
+          }}
+        />
+      </ResultEnvProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'report.pdf' }).getAttribute('href')).toBe(
+      '/api/assets/report.pdf',
+    );
+    expect(screen.getByRole('link', { name: 'take.mp3' }).getAttribute('href')).toBe(
+      'https://files.example.com/take.mp3',
+    );
+  });
+
   it('falls back to raw for a member whose model it does not know', () => {
     // The honest floor: shown, not dropped, and not guessed at.
     const { container } = render(

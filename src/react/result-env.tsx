@@ -403,6 +403,47 @@ export type ResolveShareUrl = (url: string) => Promise<string | undefined>;
 export type ProseImages = 'link' | 'load';
 
 /**
+ * The recording a transcript was made from, as the host knows it: what the
+ * transcript view plays beside the text.
+ *
+ * A `native.Transcript` does not hold its recording, so the view cannot find
+ * it in the result: the host takes it from the run's inputs or from the result
+ * of an earlier step, and hands it over here.
+ */
+export interface TranscriptRecording {
+  /**
+   * The recording's address. A stored reference is asked of `resolveUrl`
+   * first, as every painted address is, and the answer passes the URL gate the
+   * player applies (`AudioPlayer`'s `src`): it must answer range requests for
+   * the player to seek.
+   */
+  src: string;
+  /** The recording's file name, which heads the transcript and names its downloads. */
+  name?: string;
+  /** The recording's length in seconds, the server's measure, when the host has it. */
+  durationSeconds?: number;
+}
+
+/**
+ * The host's seam for the recording behind a transcript in a result: called
+ * with the transcript's place in the result, one segment per record field or
+ * list index from the root node's name (`['output']` for a result that is one
+ * transcript, `['minutes', 'transcript']` for one inside a structure), and
+ * answering its recording, or `undefined` when the host has none, in which
+ * case the transcript is drawn with no player. A host with one recording and
+ * one transcript answers it whatever the place; a method with several
+ * recordings must say which transcript belongs to which. Synchronous and pure,
+ * for the reasons `ResolveUrl` gives.
+ */
+export type TranscriptRecordingFor = (path: readonly string[]) => TranscriptRecording | undefined;
+
+/**
+ * What a result view's per-file download controls are set for: one of the
+ * result's own files, or a transcript's text and subtitles.
+ */
+export type DownloadFileKind = StuffFileKind | 'transcript';
+
+/**
  * Which download controls a result view draws, each set on its own.
  *
  * Apps want different things here: one shows only the download of the whole
@@ -426,9 +467,10 @@ export interface DownloadDisplay {
   /**
    * Each file's own download button: on every file when `true` (the default),
    * on none when `false`, or only on the kinds listed — `'image'`,
-   * `'document'`, `'audio'`, and `'markup'` for an HTML page.
+   * `'document'`, `'audio'`, `'markup'` for an HTML page, and `'transcript'`
+   * for a transcript's text and subtitles.
    */
-  files?: boolean | readonly StuffFileKind[];
+  files?: boolean | readonly DownloadFileKind[];
   /**
    * The "Download PDF" control on each HTML page, which makes a PDF of the
    * page in the browser and saves it. Drawn unless `false`.
@@ -616,6 +658,12 @@ interface ResultEnv {
    * host knows whether a panel surrounds the result.
    */
   framed?: boolean;
+  /**
+   * The recording behind each transcript in the result, which its view plays
+   * beside the text. Optional; unset, or for a transcript it does not answer,
+   * the transcript is drawn with no player. See {@link TranscriptRecordingFor}.
+   */
+  transcriptRecording?: TranscriptRecordingFor;
 }
 
 const ResultEnvContext = createContext<ResultEnv>({});
@@ -637,6 +685,7 @@ export function ResultEnvProvider({
   downloads,
   renderPdf,
   framed,
+  transcriptRecording,
   children,
 }: ResultEnv & { children: ReactNode }) {
   // One cache per provider, so a value shown twice (a panel and a download, a
@@ -677,6 +726,7 @@ export function ResultEnvProvider({
       downloads,
       renderPdf,
       framed,
+      transcriptRecording,
     }),
     [
       resolveUrl,
@@ -695,6 +745,7 @@ export function ResultEnvProvider({
       downloads,
       renderPdf,
       framed,
+      transcriptRecording,
     ],
   );
   return <ResultEnvContext value={env}>{children}</ResultEnvContext>;
@@ -891,9 +942,14 @@ export function useResultDownloadShown(): boolean {
 }
 
 /** Whether a file of this kind carries its own download button. */
-export function useFileDownloadShown(kind: StuffFileKind): boolean {
+export function useFileDownloadShown(kind: DownloadFileKind): boolean {
   const files = use(ResultEnvContext).downloads?.files ?? true;
   return typeof files === 'boolean' ? files : files.includes(kind);
+}
+
+/** The host's recording behind a transcript, when it supplies the seam. */
+export function useTranscriptRecordingFor(): TranscriptRecordingFor | undefined {
+  return use(ResultEnvContext).transcriptRecording;
 }
 
 /** Whether an HTML page carries its "Download PDF" control. */

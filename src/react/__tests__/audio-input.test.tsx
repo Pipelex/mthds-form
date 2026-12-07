@@ -2,11 +2,16 @@
  * A method with an `audio` input (MTHDS standard `10.0.0`, `native.Audio`):
  * the form renders it, takes a recording as a file, the way it takes a
  * document, and gives the value the run sends. One audio input and one list of
- * them, both stated the way the wire states them. An audio result is named as
- * its file. There is no player yet, so what is asserted is the file control,
- * the file's line and the value, never a look.
+ * them, both stated the way the wire states them. Once given, a recording
+ * shows its length and its size, and the player when the browser plays it;
+ * one over the upload limit is refused in the recording's own words. An audio
+ * result is named as its file.
+ *
+ * jsdom loads no media, so the browser's answer about an address is stood in
+ * for (`browserAnswers`): an `<audio>` element asked to load one reports the
+ * length the test gives it, or an error for an address it cannot play.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PipeInputFormDescriptor } from 'mthds/protocol';
@@ -68,11 +73,28 @@ const contract: PipeIOContract = {
   output: { ...SINGLE_OUTPUT, concept_ref: 'native.Text' },
 };
 
-function Harness(options: Partial<UseMethodFormOptions>) {
+function Harness({
+  maxFileBytes,
+  upgradeHref,
+  resolveUrl,
+  presentation,
+  ...options
+}: Partial<UseMethodFormOptions> & {
+  presentation?: 'app' | 'studio';
+  maxFileBytes?: number;
+  upgradeHref?: string;
+  resolveUrl?: (uri: string) => string | undefined;
+}) {
   const form = useMethodForm({ descriptor, contract, ...options });
   return (
     <>
-      <MethodForm form={form} />
+      <MethodForm
+        form={form}
+        maxFileBytes={maxFileBytes}
+        upgradeHref={upgradeHref}
+        resolveUrl={resolveUrl}
+        presentation={presentation}
+      />
       <output data-testid="state">
         {JSON.stringify({
           kinds: form.fields.map((field) =>
@@ -107,6 +129,10 @@ describe('a method with audio inputs', () => {
     const picker = recordingInput(container);
     expect(picker).toHaveAttribute('accept', expect.stringContaining('audio/mp4'));
     expect(picker).toHaveAttribute('accept', expect.stringContaining('.m4a'));
+    // The single input names the formats a person knows first; the list's
+    // area still lists them all.
+    expect(screen.getByText(S.dropRecordingOrBrowse)).toBeInTheDocument();
+    expect(screen.getByText(S.otherAudioFormats(['MP3', 'M4A', 'WAV']))).toBeInTheDocument();
     expect(screen.getAllByText(/WAV, MP3, M4A, OGG, FLAC, AAC, AIFF/).length).toBeGreaterThan(0);
     expect(container.querySelector('[data-camera-input]')).toBeNull();
     expect(screen.getByLabelText(S.addFilesAria('takes'))).toHaveAttribute('multiple');
@@ -183,6 +209,363 @@ describe('a method with audio inputs', () => {
         { url: 'https://files.example.com/take-2.ogg', filename: 'take-2.ogg' },
       ],
     });
+  });
+});
+
+/**
+ * What the browser says of each address an `<audio>` element is asked to
+ * load: a length in seconds, `Infinity` for one it plays but cannot measure,
+ * `'unplayable'`, or `'silent'` for one that never answers (a slow link). An
+ * address the map does not name is unplayable.
+ */
+function browserAnswers(answers: Record<string, number | 'unplayable' | 'silent'>) {
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    // An element emptied to let it go asks nothing.
+    if (!this.hasAttribute('src')) return;
+    const answer = answers[this.getAttribute('src') ?? ''] ?? 'unplayable';
+    if (answer === 'silent') return;
+    setTimeout(() => {
+      if (answer === 'unplayable') {
+        this.dispatchEvent(new Event('error'));
+        return;
+      }
+      Object.defineProperty(this, 'duration', { value: answer, configurable: true });
+      this.dispatchEvent(new Event('loadedmetadata'));
+    }, 0);
+  });
+}
+
+/** An AMR narrowband voice memo of `seconds`, its 20 ms frames of 12.2 kbit/s each 32 bytes. */
+function amrMemo(name: string, seconds: number): File {
+  const frames = Math.round(seconds / 0.02);
+  const bytes = new Uint8Array(6 + frames * 32);
+  bytes.set([...'#!AMR\n'].map((char) => char.charCodeAt(0)));
+  for (let frame = 0; frame < frames; frame += 1) bytes[6 + frame * 32] = 7 << 3;
+  return new File([bytes], name, { type: 'audio/amr' });
+}
+
+const stored = (file: File) => `https://files.example.com/${file.name}`;
+
+describe('the audio input once a recording is given', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('shows its length and size, with the player, when the browser plays it', async () => {
+    const user = userEvent.setup();
+    const memo = m4a('memo.m4a');
+    browserAnswers({ [stored(memo)]: 94 });
+    const { container } = render(
+      <Harness presentation="app" uploadFile={async (file) => stored(file)} />,
+    );
+    await user.upload(recordingInput(container), memo);
+
+    const player = await screen.findByRole('group', { name: S.playerFor('memo.m4a') });
+    expect(
+      screen.getByText(`${S.recordingLength(94)} · ${S.fileSize(memo.size)}`),
+    ).toBeInTheDocument();
+    expect(player.querySelector('audio')).toHaveAttribute('src', stored(memo));
+    expect(screen.getByRole('slider', { name: S.playerPosition })).toHaveAttribute('max', '94');
+    expect(screen.getByRole('button', { name: S.replaceFile })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: S.removeFile })).toBeInTheDocument();
+  });
+
+  it('shows its size alone, and no player, when the browser cannot work out its length', async () => {
+    const user = userEvent.setup();
+    const memo = new File(['not a header'], 'stream.mp3', { type: 'audio/mpeg' });
+    browserAnswers({ [stored(memo)]: Number.POSITIVE_INFINITY });
+    const { container } = render(<Harness uploadFile={async (file) => stored(file)} />);
+    await user.upload(recordingInput(container), memo);
+
+    await waitFor(() => expect(container.querySelector('[data-recording-reading]')).toBeNull());
+    expect(container.querySelector('[data-recording-meta]')).toHaveTextContent(
+      new RegExp(`^${S.fileSize(memo.size)}$`),
+    );
+    expect(screen.queryByRole('group', { name: S.playerFor('stream.mp3') })).toBeNull();
+  });
+
+  it('shows the length an AMR voice memo states, and no player, when the browser cannot play it', async () => {
+    const user = userEvent.setup();
+    const memo = amrMemo('voice-note.amr', 94);
+    browserAnswers({});
+    const { container } = render(<Harness uploadFile={async (file) => stored(file)} />);
+    await user.upload(recordingInput(container), memo);
+
+    expect(
+      await screen.findByText(`${S.recordingLength(94)} · ${S.fileSize(memo.size)}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: S.playerFor('voice-note.amr') })).toBeNull();
+    expect(screen.getByText('voice-note.amr')).toBeInTheDocument();
+  });
+
+  it('plays a stored recording at the address the host resolves, its length alone known', async () => {
+    browserAnswers({ 'https://signed.example.com/minutes.m4a': 2832 });
+    const { container } = render(
+      <Harness
+        uploadFile={async () => 'stored://x'}
+        resolveUrl={(uri) =>
+          uri === 'pipelex-storage://team/minutes.m4a'
+            ? 'https://signed.example.com/minutes.m4a'
+            : undefined
+        }
+        initialValues={(seed) => ({
+          ...seed,
+          recording: { url: 'pipelex-storage://team/minutes.m4a', filename: 'minutes.m4a' },
+        })}
+      />,
+    );
+    const player = await screen.findByRole('group', { name: S.playerFor('minutes.m4a') });
+    expect(player.querySelector('audio')).toHaveAttribute(
+      'src',
+      'https://signed.example.com/minutes.m4a',
+    );
+    expect(container.querySelector('[data-recording-meta]')).toHaveTextContent(
+      new RegExp(`^${S.recordingLength(2832)}$`),
+    );
+  });
+
+  it('keeps the address its player plays when the host hands it a new resolver', async () => {
+    browserAnswers({
+      'https://signed.example.com/minutes.m4a?sig=1': 2832,
+      'https://signed.example.com/minutes.m4a?sig=2': 2832,
+    });
+    const seeded = (seed: Record<string, unknown>) => ({
+      ...seed,
+      recording: { url: 'pipelex-storage://team/minutes.m4a', filename: 'minutes.m4a' },
+    });
+    // A resolver that presigns per call, handed in inline: a new identity and
+    // a new signature on every render of the host.
+    const signer = (sig: number) => () => `https://signed.example.com/minutes.m4a?sig=${sig}`;
+    const { rerender } = render(
+      <Harness
+        uploadFile={async () => 'stored://x'}
+        resolveUrl={signer(1)}
+        initialValues={seeded}
+      />,
+    );
+    const player = await screen.findByRole('group', { name: S.playerFor('minutes.m4a') });
+    rerender(
+      <Harness
+        uploadFile={async () => 'stored://x'}
+        resolveUrl={signer(2)}
+        initialValues={seeded}
+      />,
+    );
+    await act(async () => {});
+    expect(screen.getByRole('group', { name: S.playerFor('minutes.m4a') })).toBe(player);
+    expect(player.querySelector('audio')).toHaveAttribute(
+      'src',
+      'https://signed.example.com/minutes.m4a?sig=1',
+    );
+  });
+
+  it('asks for a fresh address once when its player fails, then shows the length alone', async () => {
+    browserAnswers({
+      'https://signed.example.com/minutes.m4a?sig=1': 2832,
+      'https://signed.example.com/minutes.m4a?sig=2': 2832,
+    });
+    let sig = 0;
+    const resolveUrl = vi.fn(() => `https://signed.example.com/minutes.m4a?sig=${++sig}`);
+    const { container } = render(
+      <Harness
+        uploadFile={async () => 'stored://x'}
+        resolveUrl={resolveUrl}
+        initialValues={(seed) => ({
+          ...seed,
+          recording: { url: 'pipelex-storage://team/minutes.m4a', filename: 'minutes.m4a' },
+        })}
+      />,
+    );
+    const first = await screen.findByRole('group', { name: S.playerFor('minutes.m4a') });
+    const calls = resolveUrl.mock.calls.length;
+    // The signed URL expired while the form stood open.
+    fireEvent.error(first.querySelector('audio')!);
+    const second = await screen.findByRole('group', { name: S.playerFor('minutes.m4a') });
+    await waitFor(() =>
+      expect(second.querySelector('audio')).toHaveAttribute(
+        'src',
+        'https://signed.example.com/minutes.m4a?sig=2',
+      ),
+    );
+    expect(resolveUrl.mock.calls.length).toBe(calls + 1);
+
+    // It fails again: no second refresh, and the line keeps the length.
+    fireEvent.error(second.querySelector('audio')!);
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: S.playerFor('minutes.m4a') })).toBeNull(),
+    );
+    expect(container.querySelector('[data-recording-meta]')).toHaveTextContent(
+      new RegExp(`^${S.recordingLength(2832)}$`),
+    );
+    expect(resolveUrl.mock.calls.length).toBe(calls + 1);
+  });
+
+  it('keeps the length it knew when the fresh address it asks for does not come', async () => {
+    browserAnswers({ 'https://signed.example.com/minutes.m4a?sig=1': 2832 });
+    // The first answer is an address; the session lapsed by the time the
+    // player failed, and the resolver has none to give.
+    const resolveUrl = vi
+      .fn<(uri: string) => string | undefined>()
+      .mockReturnValueOnce('https://signed.example.com/minutes.m4a?sig=1')
+      .mockReturnValue(undefined);
+    const { container } = render(
+      <Harness
+        uploadFile={async () => 'stored://x'}
+        resolveUrl={resolveUrl}
+        initialValues={(seed) => ({
+          ...seed,
+          recording: { url: 'pipelex-storage://team/minutes.m4a', filename: 'minutes.m4a' },
+        })}
+      />,
+    );
+    const player = await screen.findByRole('group', { name: S.playerFor('minutes.m4a') });
+    fireEvent.error(player.querySelector('audio')!);
+
+    await waitFor(() => expect(resolveUrl).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(container.querySelector('[data-recording-reading]')).toBeNull());
+    expect(screen.queryByRole('group', { name: S.playerFor('minutes.m4a') })).toBeNull();
+    expect(container.querySelector('[data-recording-meta]')).toHaveTextContent(
+      new RegExp(`^${S.recordingLength(2832)}$`),
+    );
+  });
+
+  it('asks for a fresh address once when the first one fails before any player is drawn', async () => {
+    // The address the host had cached went stale: the browser's first
+    // question about it fails, and the fresh one plays.
+    browserAnswers({
+      'https://signed.example.com/minutes.m4a?sig=1': 'unplayable',
+      'https://signed.example.com/minutes.m4a?sig=2': 2832,
+    });
+    let sig = 0;
+    const resolveUrl = vi.fn(() => `https://signed.example.com/minutes.m4a?sig=${++sig}`);
+    render(
+      <Harness
+        uploadFile={async () => 'stored://x'}
+        resolveUrl={resolveUrl}
+        initialValues={(seed) => ({
+          ...seed,
+          recording: { url: 'pipelex-storage://team/minutes.m4a', filename: 'minutes.m4a' },
+        })}
+      />,
+    );
+    const player = await screen.findByRole('group', { name: S.playerFor('minutes.m4a') });
+    expect(player.querySelector('audio')).toHaveAttribute(
+      'src',
+      'https://signed.example.com/minutes.m4a?sig=2',
+    );
+    expect(resolveUrl).toHaveBeenCalledTimes(2);
+  });
+
+  it('draws the player when the browser is slow to answer, and lets it read the length', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      browserAnswers({ 'https://slow.example.com/minutes.m4a': 'silent' });
+      const { container } = render(
+        <Harness
+          uploadFile={async () => 'stored://x'}
+          initialValues={(seed) => ({
+            ...seed,
+            recording: { url: 'https://slow.example.com/minutes.m4a', filename: 'minutes.m4a' },
+          })}
+        />,
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(21_000);
+      });
+      const player = await screen.findByRole('group', { name: S.playerFor('minutes.m4a') });
+      const audio = player.querySelector('audio')!;
+      Object.defineProperty(audio, 'duration', { value: 2832, configurable: true });
+      fireEvent.loadedMetadata(audio);
+      await waitFor(() =>
+        expect(container.querySelector('[data-recording-meta]')).toHaveTextContent(
+          new RegExp(`^${S.recordingLength(2832)}$`),
+        ),
+      );
+      expect(screen.getByRole('group', { name: S.playerFor('minutes.m4a') })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('asks nothing of a link while it is being typed', async () => {
+    const user = userEvent.setup();
+    // Every address the browser is asked to load, as it is asked.
+    const asked: string[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
+      const src = this.getAttribute('src');
+      if (src === null) return;
+      asked.push(src);
+      setTimeout(() => {
+        Object.defineProperty(this, 'duration', { value: 94, configurable: true });
+        this.dispatchEvent(new Event('loadedmetadata'));
+      }, 0);
+    });
+    const { container } = render(<Harness uploadFile={async () => 'stored://x'} />);
+    await user.click(screen.getAllByRole('button', { name: S.pasteUrlInstead })[0]!);
+    await user.type(
+      screen.getByRole('textbox', { name: /recording/i }),
+      'https://files.example.com/memo.m4a',
+    );
+    await waitFor(() => expect(container.querySelector('[data-audio-player]')).not.toBeNull());
+    expect(asked).toEqual(['https://files.example.com/memo.m4a']);
+  });
+
+  it('draws each recording of a list with its length and its own player, in an app', async () => {
+    browserAnswers({
+      'https://files.example.com/visit-1.m4a': 94,
+      'https://files.example.com/visit-2.m4a': 1264,
+    });
+    render(
+      <Harness
+        presentation="app"
+        uploadFile={async () => 'stored://x'}
+        initialValues={(seed) => ({
+          ...seed,
+          takes: [
+            { url: 'https://files.example.com/visit-1.m4a', filename: 'visit-1.m4a' },
+            { url: 'https://files.example.com/visit-2.m4a', filename: 'visit-2.m4a' },
+          ],
+        })}
+      />,
+    );
+    expect(
+      await screen.findByRole('group', { name: S.playerFor('visit-1.m4a') }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('group', { name: S.playerFor('visit-2.m4a') }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(S.recordingLength(1264))).toBeInTheDocument();
+  });
+
+  it('refuses a recording over the limit in its own words, with Upgrade plan, and stays empty', async () => {
+    const user = userEvent.setup();
+    const uploadFile = vi.fn(async (file: File) => stored(file));
+    const limit = 1024 * 1024;
+    const { container } = render(
+      <Harness uploadFile={uploadFile} maxFileBytes={limit} upgradeHref="/settings/plans" />,
+    );
+    await user.upload(
+      recordingInput(container),
+      new File([new Uint8Array(2 * limit)], 'board-meeting.m4a', { type: 'audio/mp4' }),
+    );
+
+    const line = await screen.findByText(S.recordingTooLarge(S.uploadLimit(limit)));
+    const alert = line.closest('[role="alert"]');
+    expect(alert).not.toBeNull();
+    expect(alert).not.toHaveTextContent('board-meeting.m4a');
+    expect(screen.getByRole('link', { name: S.upgradePlan })).toHaveAttribute(
+      'href',
+      '/settings/plans',
+    );
+    expect(uploadFile).not.toHaveBeenCalled();
+    expect(state().values.recording).toBeUndefined();
+    expect(container.querySelector('[data-recording]')).toBeNull();
+    expect(recordingInput(container)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: S.dismiss }));
+    expect(screen.queryByText(S.recordingTooLarge(S.uploadLimit(limit)))).toBeNull();
   });
 });
 

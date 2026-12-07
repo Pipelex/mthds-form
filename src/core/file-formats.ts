@@ -54,13 +54,15 @@
  * image formats differ.
  *
  * **An audio slot takes what the runtime recognises as audio** (MTHDS standard
- * `10.0.0` added the kind, for `native.Audio`): WAV, MP3, M4A, Ogg, FLAC, AAC
- * and AIFF, the formats the runtime's file sniffing names as audio. Which of
- * them a given transcription model reads differs by model, and is refused by
- * the runtime before the model is paid for, as a document's consumer is. WebM
- * is deliberately not listed yet, although a browser's recorder writes it: the
- * runtime's sniffing reads it as a video, so the run would refuse it. It joins
- * the list when the runtime converts audio.
+ * `10.0.0` added the kind, for `native.Audio`): WAV, MP3, M4A, Ogg, FLAC, AAC,
+ * AIFF, CAF, Matroska audio, WMA, 3GP, 3G2 and AMR, the formats the runtime's
+ * own audio sniffing names (`AUDIO_EXTENSION_BY_MIME_TYPE` in `pipelex`,
+ * `pipelex/tools/misc/audio_file_types.py`). Which of them a given
+ * transcription model reads differs by model, and is refused by the runtime
+ * before the model is paid for, as a document's consumer is. WebM is
+ * deliberately not listed, although a browser's recorder writes it and the
+ * runtime's sniffing reads an audio-only WebM as audio: adding it is a decision
+ * still to be taken.
  *
  * A stale entry here is worse than no list at all, because it refuses a file
  * the runtime would have taken, or advertises one it cannot. If the runtime
@@ -155,13 +157,16 @@ export const IMAGE_FORMATS: readonly FileFormat[] = [
 ];
 
 /**
- * What an `audio` slot takes: WAV, MP3, M4A, Ogg, FLAC, AAC and AIFF.
+ * What an `audio` slot takes: WAV, MP3, M4A, Ogg, FLAC, AAC, AIFF, CAF,
+ * Matroska audio, WMA, 3GP, 3G2 and AMR.
  *
- * The canonical types are the ones a current browser reports. A browser or a
- * system reports most of these formats under more than one name - the runtime's
- * own sniffing names WAV `audio/x-wav` and FLAC `audio/x-flac` - so each
- * carries its other names, which accept a file only beside the format's own
- * extension, as for the Office formats.
+ * The canonical types are the runtime's, which for the common formats are the
+ * ones a current browser reports. A browser or a system reports most of these
+ * formats under more than one name - Firefox reports an Ogg file as
+ * `video/ogg`, and a 3GP, Matroska or WMA recording often goes by its video
+ * container's name - so each carries its other names, which accept a file only
+ * beside the format's own extension, as for the Office formats: a `.mkv` film
+ * reported as `video/x-matroska` stays refused.
  */
 export const AUDIO_FORMATS: readonly FileFormat[] = [
   {
@@ -175,13 +180,13 @@ export const AUDIO_FORMATS: readonly FileFormat[] = [
     mimeType: 'audio/mp4',
     extensions: ['.m4a'],
     label: 'M4A',
-    alsoReportedAs: ['audio/x-m4a', 'audio/m4a'],
+    alsoReportedAs: ['audio/x-m4a', 'audio/m4a', 'video/mp4'],
   },
   {
     mimeType: 'audio/ogg',
     extensions: ['.ogg', '.oga', '.opus'],
     label: 'OGG',
-    alsoReportedAs: ['audio/opus', 'application/ogg'],
+    alsoReportedAs: ['audio/opus', 'application/ogg', 'video/ogg'],
   },
   {
     mimeType: 'audio/flac',
@@ -201,6 +206,32 @@ export const AUDIO_FORMATS: readonly FileFormat[] = [
     label: 'AIFF',
     alsoReportedAs: ['audio/x-aiff'],
   },
+  { mimeType: 'audio/x-caf', extensions: ['.caf'], label: 'CAF' },
+  {
+    mimeType: 'audio/x-matroska',
+    extensions: ['.mka'],
+    label: 'MKA',
+    alsoReportedAs: ['video/x-matroska'],
+  },
+  {
+    mimeType: 'audio/x-ms-wma',
+    extensions: ['.wma'],
+    label: 'WMA',
+    alsoReportedAs: ['video/x-ms-asf', 'video/x-ms-wma'],
+  },
+  {
+    mimeType: 'audio/3gpp',
+    extensions: ['.3gp', '.3gpp'],
+    label: '3GP',
+    alsoReportedAs: ['video/3gpp'],
+  },
+  {
+    mimeType: 'audio/3gpp2',
+    extensions: ['.3g2', '.3gpp2'],
+    label: '3G2',
+    alsoReportedAs: ['video/3gpp2'],
+  },
+  { mimeType: 'audio/amr', extensions: ['.amr'], label: 'AMR' },
 ];
 
 /**
