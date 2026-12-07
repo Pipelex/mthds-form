@@ -28,7 +28,10 @@ export function isOverLimit(file: { size: number }, maxFileBytes: number | undef
  * each refused file with its size. The size always has one decimal and the
  * limit is whole, so a file just over the limit never reads as at it.
  * Upgrade plan is the host's link (`upgradeHref`), and absent when the host
- * gives none. The cross dismisses the line; a new pick replaces it. It is
+ * gives none. One recording (`recording`) is refused in the words of the audio
+ * input, which name no file and say what can be done about it: "This
+ * recording is too large: the limit is 50 MB. Save it at a lower quality, or
+ * split it in two. Upgrade plan". The cross dismisses the line; a new pick replaces it. It is
  * announced as an alert when it appears. See docs/upload-seam.md, "A file
  * over the upload limit".
  */
@@ -36,11 +39,14 @@ export function FileTooLarge({
   files,
   limit,
   upgradeHref,
+  recording,
   onDismiss,
 }: {
   files: readonly OversizedFile[];
   limit: number;
   upgradeHref?: string;
+  /** The files are recordings, refused by an audio input: one is said in the recording's words. */
+  recording?: boolean;
   onDismiss: () => void;
 }) {
   const s = useFieldStrings();
@@ -56,7 +62,9 @@ export function FileTooLarge({
     >
       <AlertCircle className="size-[15px] shrink-0 text-destructive" aria-hidden="true" />
       <p className="m-0 min-w-0 flex-1 [overflow-wrap:anywhere]">
-        {files.length === 1 ? (
+        {files.length === 1 && recording ? (
+          s.recordingTooLarge(limitText)
+        ) : files.length === 1 ? (
           <>
             <b className="font-medium text-foreground">{first.name}</b>
             {s.fileTooLarge(s.fileSizeExact(first.size), limitText)}

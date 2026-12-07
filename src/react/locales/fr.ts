@@ -15,6 +15,8 @@
  * fails the build here until it is translated.
  */
 import type { FieldStrings } from '../field-strings';
+// A recording's length is written with the same units in French: "47 min", "1 h 05", "34 s".
+import { recordingLength } from './en';
 
 // Plurals and sizes come from the platform's `Intl`, not from hand-written rules: it knows French
 // (zero and one take the singular, `ko` and `Mo`, a decimal comma, a narrow no-break space before
@@ -293,6 +295,19 @@ export const FR_FIELD_STRINGS: FieldStrings = {
     ` dépassent la limite de ${limit} de votre offre, le plus gros ${largest}.`,
   upgradePlan: 'Changer d’offre',
   dismiss: 'Fermer',
+  dropRecordingOrBrowse: 'Choisissez un enregistrement ou déposez-le ici',
+  otherAudioFormats: (formats) => `${formats.join(', ')} et d’autres fichiers audio`,
+  recordingTooLarge: (limit) =>
+    `Cet enregistrement est trop lourd\u00a0: la limite est de ${limit}. Enregistrez-le en qualité plus basse, ou coupez-le en deux.`,
+  recordingLength,
+  playerFor: (name) => `Lecteur de ${name}`,
+  playerForRecording: 'Lecteur de l’enregistrement',
+  play: 'Lire',
+  pause: 'Pause',
+  playerPosition: 'Position dans l’enregistrement',
+  playerPositionText: (position, length) => `${position} sur ${length}`,
+  playerSpeed: 'Vitesse',
+  playerSpeedOption: (label) => `Vitesse ${label}`,
   numberLocale: 'fr-FR',
   problemBelowMinimum: (limit) => `Doit valoir au moins ${limit}.`,
   problemAboveMaximum: (limit) => `Doit valoir au plus ${limit}.`,

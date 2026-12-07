@@ -80,6 +80,12 @@ refines     = "Image"
 description = "As many as you have, from any angle."
 refines     = "Image"
 
+# Recordings.
+
+[concept.MeetingRecording]
+description = "Of the whole meeting, from a phone or a computer."
+refines     = "Audio"
+
 # Lists.
 
 [concept.Keyword]

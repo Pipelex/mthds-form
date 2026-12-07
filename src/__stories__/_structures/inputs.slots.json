@@ -1,5 +1,5 @@
 {
-  "description": "One carrier pipe per Input board of the Pipelex Studio canvas: text, long text, numbers, yes or no, choices, dates, documents, images, lists, a structure, nested structures, required and optional, and any value. The stories under Inputs/Kinds draw each kind in every state its board and its features page describe.",
+  "description": "One carrier pipe per Input board of the Pipelex Studio canvas: text, long text, numbers, yes or no, choices, dates, documents, images, recordings, lists, a structure, nested structures, required and optional, and any value. The stories under Inputs/Kinds draw each kind in every state its board and its features page describe.",
   "pipes": [
     {
       "code": "text_inputs",
@@ -45,6 +45,13 @@
         { "name": "logo", "concept": "Logo" },
         { "name": "damage_photos", "concept": "DamagePhoto", "multiplicity": "variable" }
       ]
+    },
+    {
+      "code": "audio_inputs",
+      "type": "PipeTranscribe",
+      "output": "Transcript",
+      "options": { "model": "$transcribe-speakers" },
+      "slots": [{ "name": "recording", "concept": "MeetingRecording" }]
     },
     {
       "code": "list_inputs",
