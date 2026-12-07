@@ -137,7 +137,7 @@ function TextReadAloud({ text }: { text: string }) {
           paragraphs.map((paragraph, index) => (
             <p
               key={index}
-              className="max-w-[72ch] text-[15px] leading-6 whitespace-pre-line text-foreground [text-wrap:pretty]"
+              className="max-w-[72ch] text-[15px] leading-6 wrap-break-word whitespace-pre-line text-foreground [text-wrap:pretty]"
             >
               {paragraph}
             </p>
