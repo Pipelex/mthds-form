@@ -17,9 +17,10 @@ export interface AudioResultProps {
    */
   fileLine: ReactNode;
   /**
-   * A spoken result's controls beside its file's line, the file's own
-   * download button when the host shows one. A spoken result's line is plain
-   * text, so this is the only control it carries.
+   * A spoken result's controls beside its file's line: the file's own
+   * download button when the host shows one, or, for a composite's member,
+   * which has no download, its URL to copy. A spoken result's line is plain
+   * text, so these are the only controls it carries.
    */
   fileActions?: ReactNode;
   /** The recording's title, drawn above a spoken result's file line when it says something its name does not. */

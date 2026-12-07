@@ -8,7 +8,7 @@
 
 ### Changed
 
-- **A spoken result's file line reads "name · length · size"**, as the canvas draws it and as the audio input names a recording: plain text with no link and no copy of the address, the length from `duration_seconds` or the player, and the size its own origin's address answers to a `HEAD` (or a `blob:` address to a `GET`), with no redirect followed, each left out while unknown. The file's download button stays at the end of the line, and a spoken result the browser cannot play takes its linked line back, so its file can still be opened or saved. A recording that is not a generated speech keeps its linked line. See [docs/result-view.md](docs/result-view.md#a-spoken-result).
+- **A spoken result's file line reads "name · length · size"**, as the canvas draws it and as the audio input names a recording: plain text with no link and no copy of the address, the length from `duration_seconds` or the player, and the size its own origin's address answers to a `HEAD` (or a `blob:` address to a `GET`), with no redirect followed, each left out while unknown. The file's download button stays at the end of the line, a composite's member, which has no download, ends it with its URL to copy, and a spoken result the browser cannot play takes its linked line back, so its file can still be opened or saved. A recording that is not a generated speech keeps its linked line. See [docs/result-view.md](docs/result-view.md#a-spoken-result).
 
 ### Fixed
 

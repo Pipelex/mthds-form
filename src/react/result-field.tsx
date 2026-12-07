@@ -3217,13 +3217,21 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
       // stored recording is not left unlinked (`paintable`). Under it the
       // player, and for a generated speech the label and the text it read, as
       // for an `audio` result: a member's speech says its voice is generated
-      // too, under the same plain "name · length · size" line, with no control.
+      // too, under the same plain "name · length · size" line, with its URL to
+      // copy at the end, the one way to the file a member has, since it has no
+      // download and the whole-result download does not reach inside a composite.
       const audio = content.audio;
       const playable = paintableUrl(audio, resolve);
       const audioLabel = fileLabel(audio.url, audio.filename, s);
       return (
         <AudioResult
           key={audio.url}
+          fileActions={
+            <FileActions
+              copy={{ url: playable ?? audio.url, storageUrl: audio.url }}
+              file={undefined}
+            />
+          }
           fileLine={
             <FileRef
               url={playable ?? audio.url}

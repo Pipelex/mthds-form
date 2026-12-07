@@ -324,10 +324,15 @@ describe('an audio result', () => {
       'composites',
       'launch_report',
     );
-    render(<StuffViewer field={report} value={{ summary_audio: speech }} />);
+    const { container } = render(<StuffViewer field={report} value={{ summary_audio: speech }} />);
     expect(
       screen.getByRole('group', { name: S.playerFor('travel-policy-summary.mp3') }),
     ).toBeInTheDocument();
+    // A member has no download, nor does the whole-result Download reach it:
+    // its plain line ends with its URL to copy, the one way left to the file.
+    const line = container.querySelector<HTMLElement>('[data-spoken-file]')!;
+    expect(within(line).queryByRole('link')).toBeNull();
+    expect(within(line).getByRole('button', { name: S.copyUrl })).toBeInTheDocument();
     expect(screen.getByText(S.voiceGeneratedByAi)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: S.textReadAloud })).toBeInTheDocument();
   });
