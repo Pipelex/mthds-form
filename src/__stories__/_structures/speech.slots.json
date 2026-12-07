@@ -1,0 +1,12 @@
+{
+  "description": "A pipe whose RESULT is a recording, so the result view's audio arm has a descriptor to draw: a speech generator reading a text aloud, its output refining `native.Audio`. It carries no 'run' block: a run's audio is a storage reference a browser cannot fetch, so the stories supply a recording the browser makes, as a generated speech that carries the text it read (`source_text`) and as a recording that carries none, under this one descriptor.",
+  "pipes": [
+    {
+      "code": "spoken_summary_result",
+      "type": "PipeSpeechGen",
+      "output": "SpokenSummary",
+      "options": { "text": "$summary", "model": "$speech-narration", "output_format": "mp3" },
+      "slots": [{ "name": "summary", "concept": "Text" }]
+    }
+  ]
+}
