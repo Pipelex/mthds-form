@@ -917,10 +917,27 @@ function FileField({
   // player plays the stored file's address, never the dropped file's bytes.
   const isAudio = category === 'audio';
   const wantsAddress = isAudio || (previewOpen && canPreview && !hasLocal);
+  // A recording's address, once held, stays while its player plays it: a
+  // resolver whose identity changes on a host's re-render (an inline one, or
+  // one that presigns per call) would hand back a new URL, and a new address
+  // is a new recording to the player, back at its start and paused. So the
+  // resolver is asked again only for another reference, or when the player
+  // failed on the address it was given (`addressRefresh`, at most once per
+  // reference: a signed URL that expired while the form stood open).
+  const holdsAddress = isAudio && resolved?.uri === storageUri && !!resolved?.src;
+  const [addressRefresh, setAddressRefresh] = useState(0);
+  const answeredRefresh = useRef(0);
+  const refreshedFor = useRef<string | null>(null);
+  const refreshAddress = useCallback(() => {
+    if (!storageUri || !resolveUrl || refreshedFor.current === storageUri) return;
+    refreshedFor.current = storageUri;
+    setAddressRefresh((n) => n + 1);
+  }, [storageUri, resolveUrl]);
   useEffect(() => {
     // Only a file the control can paint or play is resolved: a signed URL for
     // a Word file would be asked for and never used.
     if (!wantsAddress || !storageUri || !resolveUrl) return;
+    if (holdsAddress && answeredRefresh.current === addressRefresh) return;
     let cancelled = false;
     // Either shape of resolver: the result view's synchronous one, or one that
     // answers later. A throw is a rejection, caught below.
@@ -934,18 +951,22 @@ function FileField({
         // expired kept painting the dead URL under a resolver that had just
         // said it had none. It is recorded against the URI, like a URL, because
         // recording it as no answer at all kept the preview pending forever.
-        if (!cancelled) setResolved({ uri: storageUri, src: src || null });
+        if (cancelled) return;
+        answeredRefresh.current = addressRefresh;
+        setResolved({ uri: storageUri, src: src || null });
       })
       .catch(() => {
         // A resolution that failed must leave the placeholder, not the file
         // before it - and must not escape as an unhandled rejection into the
         // host's app. `resolveUrl` is a network call; rejecting is ordinary.
-        if (!cancelled) setResolved({ uri: storageUri, src: null });
+        if (cancelled) return;
+        answeredRefresh.current = addressRefresh;
+        setResolved({ uri: storageUri, src: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [wantsAddress, storageUri, resolveUrl]);
+  }, [wantsAddress, storageUri, resolveUrl, holdsAddress, addressRefresh]);
 
   // A browser-viewable source for a picture: a directly-viewable URL, or a
   // resolved presigned URL for a stored file. The dropped file's own preview
@@ -984,6 +1005,7 @@ function FileField({
     isAudio && hasFile && !uploading && !addressPending,
     recordingFile,
     isAudio ? previewSrc : undefined,
+    refreshAddress,
   );
 
   // Where a reader may open the file outside the form: a web link or the
@@ -1254,7 +1276,9 @@ function FileField({
       name={value?.filename ?? s.uploadedFile}
       {...(recordingFile ? { bytes: recordingFile.size } : {})}
       fallbackMeta={fileChipSubtitle(value?.url, value?.filename, formats, presentation, s)}
-      facts={recording}
+      facts={recording.facts}
+      onPlayerReady={recording.playerReady}
+      onPlayerUnplayable={recording.playerUnplayable}
       src={previewSrc}
       actions={actions}
       presentation={presentation}
@@ -2247,19 +2271,43 @@ interface RecordingFacts {
   seconds?: number;
   /** Whether the browser plays its address. */
   playable: boolean;
+  /**
+   * The browser gave no answer in time, so whether it plays is unknown: the
+   * player is drawn, and its own reading of the address settles it.
+   */
+  unsure: boolean;
 }
 
 /**
+ * How long an address with no dropped file behind it waits before it is
+ * asked about: a link typed into the input changes with every keystroke, and
+ * each partial address that parses would otherwise be a request of its own.
+ */
+const TYPED_ADDRESS_PAUSE_MS = 300;
+
+/**
  * Reads a held recording's length and whether its address plays, again for
- * each new file or address. An answer is kept with the file and the address
- * it was read for, so a file that replaced another is never described with
- * the other's length, even for the frame before the next answer.
+ * each new file or address, then keeps what the mounted player learns of that
+ * address: its length, when the probe gave up waiting, and a failure, which
+ * takes the player away and leaves the length and size. An answer is kept
+ * with the file and the address it was read for, so a file that replaced
+ * another is never described with the other's length, even for the frame
+ * before the next answer. A probe whose answer is no longer wanted is
+ * aborted, so it stops asking the address.
+ *
+ * `refreshAddress` asks the host's resolver for a fresh address, once per
+ * stored reference, when the player fails on the one it was given.
  */
 function useRecordingFacts(
   active: boolean,
   file: Blob | undefined,
   src: string | undefined,
-): RecordingFacts {
+  refreshAddress: () => void,
+): {
+  facts: RecordingFacts;
+  playerReady: (seconds: number | undefined) => void;
+  playerUnplayable: () => void;
+} {
   const [facts, setFacts] = useState<{
     file: Blob | undefined;
     src: string | undefined;
@@ -2267,24 +2315,62 @@ function useRecordingFacts(
   } | null>(null);
   useEffect(() => {
     if (!active) return;
-    let cancelled = false;
-    measureRecording({ file, src }).then(
-      (probe) => {
-        if (!cancelled) setFacts({ file, src, probe });
-      },
-      () => {
-        if (!cancelled) setFacts({ file, src, probe: { playable: false } });
-      },
-    );
+    const controller = new AbortController();
+    const { signal } = controller;
+    const measure = () =>
+      measureRecording({ file, src, signal }).then(
+        (probe) => {
+          if (!signal.aborted) setFacts({ file, src, probe });
+        },
+        () => {
+          if (!signal.aborted) setFacts({ file, src, probe: { playable: false } });
+        },
+      );
+    const pause = file ? undefined : setTimeout(measure, TYPED_ADDRESS_PAUSE_MS);
+    if (!pause) void measure();
     return () => {
-      cancelled = true;
+      clearTimeout(pause);
+      controller.abort();
     };
   }, [active, file, src]);
   const current = active && facts && facts.file === file && facts.src === src ? facts.probe : null;
+  // What the player learns of the address, kept with it like the probe's answer.
+  const learn = useCallback(
+    (probe: AudioProbe) =>
+      setFacts((held) =>
+        held && held.file === file && held.src === src ? { ...held, probe } : held,
+      ),
+    [file, src],
+  );
+  const playerReady = useCallback(
+    (seconds: number | undefined) => {
+      if (!current?.timedOut) return;
+      // The browser's length first, as the probe's would have been; with
+      // none, the header's; with neither, no length and so no player.
+      const length = seconds ?? current.seconds;
+      learn(length !== undefined ? { playable: true, seconds: length } : { playable: false });
+    },
+    [current, learn],
+  );
+  const playerUnplayable = useCallback(() => {
+    // The player goes, and the line keeps the length and size; a fresh
+    // address, when the resolver gives one, is a new address, asked about
+    // again, which brings the player back if it plays.
+    refreshAddress();
+    learn({
+      playable: false,
+      ...(current?.seconds !== undefined ? { seconds: current.seconds } : {}),
+    });
+  }, [current, learn, refreshAddress]);
   return {
-    reading: active && current === null,
-    ...(current?.seconds !== undefined ? { seconds: current.seconds } : {}),
-    playable: current?.playable ?? false,
+    facts: {
+      reading: active && current === null,
+      ...(current?.seconds !== undefined ? { seconds: current.seconds } : {}),
+      playable: current?.playable ?? false,
+      unsure: current?.timedOut === true,
+    },
+    playerReady,
+    playerUnplayable,
   };
 }
 
@@ -2321,6 +2407,8 @@ function RecordingCard({
   bytes,
   fallbackMeta,
   facts,
+  onPlayerReady,
+  onPlayerUnplayable,
   src,
   actions,
   presentation,
@@ -2332,6 +2420,10 @@ function RecordingCard({
   /** What the line says when it knows neither the length nor the size. */
   fallbackMeta?: string;
   facts: RecordingFacts;
+  /** The player read the address: its length, when it reads one. */
+  onPlayerReady: (seconds: number | undefined) => void;
+  /** The player could not play the address. */
+  onPlayerUnplayable: () => void;
   src: string | undefined;
   actions?: ReactNode;
   presentation: FieldPresentation;
@@ -2343,9 +2435,18 @@ function RecordingCard({
     bytes !== undefined ? s.fileSize(bytes) : undefined,
   ].filter((part): part is string => part !== undefined);
   const meta = parts.length > 0 ? parts.join(' · ') : fallbackMeta;
+  // Drawn when the browser plays the address and a length is known, or while
+  // the probe gave up waiting, so the player's own reading can settle it.
   const player =
-    src !== undefined && facts.playable && facts.seconds !== undefined ? (
-      <AudioPlayer src={src} name={name} durationSeconds={facts.seconds} inset />
+    src !== undefined && (facts.unsure || (facts.playable && facts.seconds !== undefined)) ? (
+      <AudioPlayer
+        src={src}
+        name={name}
+        {...(facts.seconds !== undefined ? { durationSeconds: facts.seconds } : {})}
+        inset
+        onReady={onPlayerReady}
+        onUnplayable={onPlayerUnplayable}
+      />
     ) : null;
   const isApp = presentation === 'app';
   return (
