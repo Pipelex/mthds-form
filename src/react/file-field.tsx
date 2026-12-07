@@ -313,7 +313,8 @@ export function ImageField(props: FileFieldProps) {
 /**
  * Audio variant: a recording taken as a file, shown as the file's chip. It has
  * no look of its own yet - no player and no waveform - so it is a document
- * field that reads the audio table of formats and offers no camera.
+ * field that reads the audio table of formats, offers no camera and draws no
+ * preview, whatever its file's name or address says.
  */
 export function AudioField(props: FileFieldProps) {
   return <FileField {...props} category="audio" />;
@@ -491,8 +492,12 @@ function FileField({
       flightSeen.current = false;
       const generation = localGeneration.current;
       // A picture is read into the `data:` URL its preview paints at once, so
-      // it is ready by the time the upload lands and the card shows.
-      if (category === 'image' || file.type.startsWith('image/') || IMAGE_EXT_RE.test(file.name)) {
+      // it is ready by the time the upload lands and the card shows. A
+      // recording has no preview, so nothing of it is read.
+      if (
+        category !== 'audio' &&
+        (category === 'image' || file.type.startsWith('image/') || IMAGE_EXT_RE.test(file.name))
+      ) {
         const painted = (dataUrl: string | null) => {
           if (localGeneration.current !== generation) return;
           setLocalPreview((current) => (current ? { ...current, dataUrl } : current));
@@ -855,17 +860,23 @@ function FileField({
   const url = value?.url ? stripUrlWhitespace(value.url) : '';
   const urlMime = dataUrlMime(url);
 
+  // A recording is never previewed as a picture or a PDF, whatever its name,
+  // its address or a `data:` URL's type say: an audio field holds a recording,
+  // and a link ending in `.png` pasted into one is still no picture to draw.
+  const previewable = category !== 'audio';
   const isImage =
-    category === 'image' ||
-    localType?.startsWith('image/') === true ||
-    urlMime?.startsWith('image/') === true ||
-    IMAGE_EXT_RE.test(filename) ||
-    IMAGE_EXT_RE.test(url);
+    previewable &&
+    (category === 'image' ||
+      localType?.startsWith('image/') === true ||
+      urlMime?.startsWith('image/') === true ||
+      IMAGE_EXT_RE.test(filename) ||
+      IMAGE_EXT_RE.test(url));
   const isPdf =
-    localType === 'application/pdf' ||
-    urlMime === 'application/pdf' ||
-    PDF_EXT_RE.test(filename) ||
-    PDF_EXT_RE.test(url);
+    previewable &&
+    (localType === 'application/pdf' ||
+      urlMime === 'application/pdf' ||
+      PDF_EXT_RE.test(filename) ||
+      PDF_EXT_RE.test(url));
   const canPreview = isImage || isPdf;
 
   // The gate's own string, not a yes-or-no over the raw member: what is judged

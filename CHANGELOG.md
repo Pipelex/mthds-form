@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **An audio input takes CAF, Matroska audio, WMA, 3GP, 3G2 and AMR**: the audio table follows what the runtime recognises as audio, so its hint reads "WAV, MP3, M4A, OGG, FLAC, AAC, AIFF, CAF, MKA, WMA, 3GP, 3G2, AMR", and a recording reported under its video container's name (`video/3gpp`, `video/x-matroska`, `video/x-ms-asf`) is taken beside its own extension. WebM stays out.
+
+### Changed
+
+- **A host's file picker filters with `isAcceptedFile`**: `FilePickerRequest.mediaTypes` still names each format's canonical type alone, and the documented rule for a picker is now the field's own check over each stored file's name and type, which takes a file stored under another name of its format (`audio/x-m4a`, `application/zip` for a `.docx`) beside its extension. See [docs/sources.md](docs/sources.md#the-file-source).
+
+### Fixed
+
+- **An Ogg recording picked or dropped in Firefox is taken**: Firefox reports a `.ogg` file as `video/ogg`, which the audio input refused.
+- **A stored recording inside a structure's result is linked**: an audio member of a composite result is linked at the address the host's resolver gives, then at its `public_url`, as an audio result is, rather than left unlinked under its storage reference.
+- **An audio input draws no picture or PDF preview**: a recording whose link or name ends in `.png` or `.pdf` is shown as its file's line, never previewed as what its address suggests.
+
 ## [v0.47.0] - 2026-12-04
 
 ### Added

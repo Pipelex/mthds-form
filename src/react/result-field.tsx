@@ -3139,6 +3139,9 @@ function CompositeValue({ members }: { members: readonly CompositeMember[] }) {
  * member is shown under, which a table drawn here is named by.
  */
 function NativeValue({ value, label }: { value: unknown; label: string }) {
+  // Above the early returns: a hook after one would run conditionally.
+  const s = useFieldStrings();
+  const resolve = useResolveUrl();
   if (value === null || value === undefined || value === '') return <Absent />;
   // A bare string names no model, and is text: read as a date, a member that
   // is one printed Markdown as a line.
@@ -3170,10 +3173,14 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
         />
       );
     case 'audio':
-      // Named as its file, as a document member is, with no file controls.
+      // Named as its file, with no file controls, and linked at the URL an
+      // `audio` result is: the host's resolver first, then `public_url`, so a
+      // stored recording is not left unlinked (`paintable`).
       return (
         <FileRef
-          url={content.audio.url}
+          url={paintableUrl(content.audio, resolve) ?? content.audio.url}
+          label={fileLabel(content.audio.url, content.audio.filename, s)}
+          storageUrl={content.audio.url}
           {...(content.audio.mimeType !== undefined ? { mimeType: content.audio.mimeType } : {})}
           {...(content.audio.filename !== undefined ? { filename: content.audio.filename } : {})}
         />

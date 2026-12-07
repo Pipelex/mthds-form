@@ -185,9 +185,11 @@ export interface EnumRunField extends RunFieldCommon {
 
 /**
  * A slot that takes a file: a `document`, an `image` or an `audio` recording.
- * All three are entered the same way, by upload or URL, and carry the formats
- * they accept; what differs is the table those formats come from
- * (`formatsForKind`) and, for `image`, the preview the control draws.
+ * All three are entered by upload, by URL or from a host's stored files, and
+ * carry the formats they accept. What differs is the table those formats come
+ * from (`formatsForKind`), the camera, which a `document` and an `image` take
+ * and an `audio` slot does not (`takesPhotos`), and the preview the control
+ * draws of a picture or a PDF, which an `audio` recording never gets.
  */
 export interface FileRunField extends RunFieldCommon {
   kind: 'document' | 'image' | 'audio';

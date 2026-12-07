@@ -147,11 +147,11 @@ Neither harness used to supply one. Every file story was therefore painting the 
 
 Not a wire fact. The descriptor states the kind is `document`, `image` or `audio` and stops there, because which bytes a runtime can decode is a property of the runtime, not of the method. `src/core/file-formats.ts` holds the answer, `buildRunFields` stamps it on each file field as `formats`, and the hint under a dropzone, the filter it hands the picker and the check it enforces all read that one list, so they cannot disagree. A host whose upload path or runtime takes less, such as a runtime with no document converter, narrows the list with `narrowFileFormats`, and the `Inputs/Files` stories show a narrowed slot beside a plain one ([upload-seam.md](upload-seam.md)).
 
-| Slot       | Accepts                                                                                                                                  |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `document` | PDF, Word, Excel, PowerPoint (each in its current and 97-2003 format), CSV, JPG, PNG — the extract model reads an image as a single page |
-| `image`    | PNG, JPG, WEBP                                                                                                                           |
-| `audio`    | WAV, MP3, M4A, OGG, FLAC, AAC, AIFF — what the runtime's sniffing recognises as audio; WebM waits, since the runtime reads it as a video  |
+| Slot       | Accepts                                                                                                                                        |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document` | PDF, Word, Excel, PowerPoint (each in its current and 97-2003 format), CSV, JPG, PNG — the extract model reads an image as a single page       |
+| `image`    | PNG, JPG, WEBP                                                                                                                                 |
+| `audio`    | WAV, MP3, M4A, OGG, FLAC, AAC, AIFF, CAF, MKA, WMA, 3GP, 3G2, AMR — what the runtime's audio sniffing recognises; WebM is left out by decision |
 
 The asymmetry is real rather than an oversight: WEBP passes as an image and is refused as a document, because the extract model does not read it. The hint names each family once, so a document dropzone reads "PDF, Word, Excel, PowerPoint, CSV, JPG, PNG", and the `Inputs/Files` stories show it, a `.docx` a browser reports as a zip archive taken on its extension, and a stored Word file's card naming its family.
 

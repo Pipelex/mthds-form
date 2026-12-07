@@ -28,9 +28,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  *    envelope `{items: [...]}`, each item loaded by the item descriptor;
  *  - an `object` is loaded member by member, keeping any member the descriptor
  *    does not name as it came;
- *  - a `document` or `image` passes through verbatim: the pinned content model
- *    is what `ResultField` reads, and its member names (`url`, `filename`) are
- *    the ones a model would bind to anyway;
+ *  - a `document`, `image` or `audio` passes through verbatim: the pinned
+ *    content model is what `ResultField` reads, and its member names (`url`,
+ *    `filename`) are the ones a model would bind to anyway;
  *  - the three native concepts the kind vocabulary cannot name (`native.Html`,
  *    `native.Date`, `native.Composite`) pass through whole, for the escape
  *    hatch to render - and a list of one is still a list, an array of whole

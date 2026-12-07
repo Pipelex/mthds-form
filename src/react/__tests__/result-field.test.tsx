@@ -1740,6 +1740,39 @@ describe('native.Composite', () => {
     expect(container.textContent).not.toContain('duration_seconds');
   });
 
+  it('links a stored recording member where the host resolves it, then at its public_url', () => {
+    render(
+      <ResultEnvProvider
+        resolveUrl={(uri) =>
+          uri === 'pipelex-storage://run/speech.ogg' ? '/api/assets/speech.ogg' : undefined
+        }
+      >
+        <ResultField
+          field={composite}
+          value={{
+            speech: {
+              url: 'pipelex-storage://run/speech.ogg',
+              mime_type: 'audio/ogg',
+              filename: 'speech.ogg',
+            },
+            memo: {
+              url: 'pipelex-storage://run/memo.m4a',
+              public_url: 'https://files.example.com/memo.m4a',
+              mime_type: 'audio/mp4',
+            },
+          }}
+        />
+      </ResultEnvProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'speech.ogg' }).getAttribute('href')).toBe(
+      '/api/assets/speech.ogg',
+    );
+    // Named after the stored reference, not the address it is linked at.
+    expect(screen.getByRole('link', { name: 'memo.m4a' }).getAttribute('href')).toBe(
+      'https://files.example.com/memo.m4a',
+    );
+  });
+
   it('falls back to raw for a member whose model it does not know', () => {
     // The honest floor: shown, not dropped, and not guessed at.
     const { container } = render(
