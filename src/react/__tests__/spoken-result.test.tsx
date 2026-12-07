@@ -205,6 +205,32 @@ describe('an audio result', () => {
     }
   });
 
+  it("keeps its band stickable in a composite's list of speeches and in a list of composites", () => {
+    const report = resultFieldFor(
+      COMPOSITE_CONTRACTS,
+      COMPOSITE_OUTPUT_FORM,
+      'composites',
+      'launch_report',
+    );
+    const second = { ...speech, url: 'https://files.example.com/second.mp3' };
+    const { container } = render(
+      <>
+        <StuffViewer field={report} value={{ summary_audio: [speech, second] }} />
+        <ResultField
+          field={{ kind: 'list', name: 'reports', required: true, item: report }}
+          value={[{ summary_audio: speech }, { summary_audio: second }]}
+        />
+      </>,
+    );
+    const bands = container.querySelectorAll('[data-spoken-band]');
+    expect(bands).toHaveLength(4);
+    for (const band of bands) {
+      for (let node = band.parentElement; node && node !== container; node = node.parentElement) {
+        expect(node.className).not.toContain('overflow-hidden');
+      }
+    }
+  });
+
   it("says a composite member's speech is generated too", () => {
     const report = resultFieldFor(
       COMPOSITE_CONTRACTS,

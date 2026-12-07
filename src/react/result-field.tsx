@@ -3270,7 +3270,10 @@ function NativeList({ items, label }: { items: readonly unknown[]; label: string
   // structures reads as a table, as it does wherever a descriptor states one.
   if (items.every(isPlainRecord)) return <RecordsTable items={items} label={label} />;
   return (
-    <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border">
+    // `overflow-clip` rather than `overflow-hidden`, as in `FileRows`: a list of
+    // speeches holds spoken results, whose sticky band a scroll container of
+    // this box's own would hold in place while the panel scrolls.
+    <div className="divide-y divide-border/60 overflow-clip rounded-lg border border-border">
       {items.map((item, index) => (
         <div key={index} className="bg-card/40 px-3 py-1.5">
           <NativeValue value={item} label={label} />
@@ -4662,8 +4665,10 @@ function ResultNode({
             // column named by it, and show a composite as JSON. The arm keyed by
             // concept is the one that knows what each entry is. So is a list of
             // texts holding one kept in storage: a chip or a line cannot show a
-            // reference loading, and the node arm can.
-            <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border">
+            // reference loading, and the node arm can. `overflow-clip`, as in
+            // `FileRows`: a composite's speech is a spoken result whose sticky
+            // band must stick to the panel, not to this box.
+            <div className="divide-y divide-border/60 overflow-clip rounded-lg border border-border">
               {items.map((item, index) => (
                 <div key={index} className="bg-card/40 px-3 py-1.5">
                   <ResultAt segment={String(index)}>
