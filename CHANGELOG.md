@@ -13,7 +13,7 @@
 ### Fixed
 
 - **A transcript's highlighted line no longer shows as a sliver beside the sticky player**: the player's sheet reaches left past the text's column by the lines' own inset, so a line passing under it is covered whole, and stops at the column's right edge, so the panel does not scroll sideways.
-- **The line being spoken comes into view below the player**: when it changes, clicked, played to or moved to with the bar, a line out of view or under the sticky player is scrolled into view just below the player, never under it, a line too tall to fit from its start; a line already in view stays where it is, a reader who has scrolled past the whole text is not pulled back, and a reader who asks for less motion gets no animation even under a host's smooth scrolling. See [docs/result-view.md](docs/result-view.md#a-transcript).
+- **The line being spoken comes into view, never under the player**: when it changes, clicked, played to or moved to with the bar, a line above the view or under the sticky player is scrolled to just below the player, a line below the view only far enough to show it, and a line too tall to fit from its start; a line already in view stays where it is, a reader who has scrolled past the whole text is not pulled back, and a reader who asks for less motion gets no animation even under a host's smooth scrolling. See [docs/result-view.md](docs/result-view.md#a-transcript).
 
 ## [v0.48.0] - 2026-12-07
 

@@ -552,8 +552,11 @@ function inView(element: HTMLElement): boolean {
 /**
  * Scrolls the line being spoken into view when it is out of it, or under the
  * sticky player: `block: 'nearest'` leaves a line already in view where it is,
- * and the line's scroll margin (`LINE_SCROLL_MARGIN`) puts one that was not
- * below the player. A line whose start is hidden, under the player or above
+ * moves one below the scrollport only enough to show it, and, through the
+ * line's scroll margin (`LINE_SCROLL_MARGIN`), never leaves one under the
+ * player: a line taller than the room under the player is, with its margin,
+ * taller than the scrollport, which `nearest` aligns by its start. A line
+ * whose start is hidden, under the player or above
  * the scrollport, is aligned by its start (`block: 'start'`), so a line too
  * tall to fit, which `nearest` would leave where it is or align by its end,
  * still shows its first words below the player. Smooth, unless the reader asks
