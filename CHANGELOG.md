@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **A host's sticky header can sit above the audio player**: the custom property `--mthds-audio-sticky-top` (default `0px`) sets how far below the top of its scroll container the sticky player and a spoken result's band stick, and a transcript's lines take it into their scroll margin, so a page with a sticky header of its own sets the header's height there and the player stays in view under it. See [docs/result-view.md](docs/result-view.md#under-a-hosts-own-sticky-header).
+
+### Changed
+
+- **A spoken result's file line reads "name · length · size"**, as the canvas draws it and as the audio input names a recording: plain text with no link and no copy of the address, the length from `duration_seconds` or the player, and the size its own origin's address answers to a `HEAD` (or a `blob:` address to a `GET`), each left out while unknown. The file's download button stays at the end of the line. A recording that is not a generated speech keeps its linked line. See [docs/result-view.md](docs/result-view.md#a-spoken-result).
+
+### Fixed
+
+- **A transcript's highlighted line no longer shows as a sliver beside the sticky player**: the player's sheet reaches past the text's column by the lines' own inset, so a line passing under it is covered whole.
+- **The line being spoken comes into view below the player**: when it changes, clicked, played to or moved to with the bar, a line out of view or under the sticky player is scrolled into view just below the player, never under it; a line already in view stays where it is. See [docs/result-view.md](docs/result-view.md#a-transcript).
+
 ## [v0.48.0] - 2026-12-07
 
 ### Added

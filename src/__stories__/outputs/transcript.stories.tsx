@@ -1,3 +1,4 @@
+import type * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { CONTRACTS, OUTPUT_FORM } from '../_generated/transcripts';
@@ -64,10 +65,15 @@ interface TranscriptStoryProps {
   recording: Recording;
   /** The height of the box the result scrolls in. */
   height?: number;
+  /**
+   * The height of a host's own sticky header at the top of that box, which the
+   * host hands the player as `--mthds-audio-sticky-top`, as a run page does.
+   */
+  header?: number;
   locale?: string;
 }
 
-function TranscriptStory({ value, recording, height = 520, locale }: TranscriptStoryProps) {
+function TranscriptStory({ value, recording, height = 520, header, locale }: TranscriptStoryProps) {
   const recordingFor = RECORDING_FOR[recording];
   const view = (
     <ResultView
@@ -86,8 +92,23 @@ function TranscriptStory({ value, recording, height = 520, locale }: TranscriptS
       data-testid="scroller"
       tabIndex={0}
       aria-label="The result panel"
-      style={{ height, overflow: 'auto' }}
+      style={{
+        height,
+        overflow: 'auto',
+        ...(header !== undefined
+          ? ({ '--mthds-audio-sticky-top': `${header}px` } as React.CSSProperties)
+          : {}),
+      }}
     >
+      {header !== undefined && (
+        <div
+          data-testid="host-header"
+          className="sticky top-0 z-20 border-b border-border bg-card px-4 text-[13px] leading-[1] text-foreground"
+          style={{ height: header, display: 'flex', alignItems: 'center' }}
+        >
+          The host’s header
+        </div>
+      )}
       {recordingFor ? (
         <ResultEnvProvider transcriptRecording={recordingFor}>{view}</ResultEnvProvider>
       ) : (
@@ -310,6 +331,53 @@ export const SpeakersAndTimesOnAPhone: Story = {
     for (const name of [s.transcriptCopyAria, s.transcriptDownloadText]) {
       await expectTouchTarget(within(scroller!).getByRole('button', { name }));
     }
+  },
+};
+
+/**
+ * On a phone, under a host's own sticky header of 120 pixels, handed to the
+ * player as `--mthds-audio-sticky-top`: the player sticks below the header,
+ * and a line played while it is out of view, above or under the player, is
+ * scrolled into view below the player, never left under it, with the
+ * player's sheet covering a highlighted line whole as it passes beneath.
+ */
+export const PlayedLineBelowThePlayerOnAPhone: Story = {
+  name: 'A played line comes into view below the player, under a host’s header, on a phone',
+  ...pinnedTo('phone'),
+  args: { height: 640, header: 120 },
+  play: async ({ canvasElement }) => {
+    await atWidth('phone');
+    await playerReady(canvasElement, '2:00');
+    for (const scroller of scrollers(canvasElement)) {
+      const header = within(scroller).getByTestId('host-header');
+      const player = scroller.querySelector<HTMLElement>('[data-audio-player]')!;
+      const audio = player.querySelector('audio')!;
+      // Scrolled to the end: the player sits under the header, not under the box's top.
+      scroller.scrollTop = scroller.scrollHeight;
+      await waitFor(() =>
+        expect(
+          Math.abs(player.getBoundingClientRect().top - header.getBoundingClientRect().bottom),
+        ).toBeLessThanOrEqual(1),
+      );
+      // The first line, far above, is played: it comes into view below the player.
+      audio.currentTime = 5;
+      const line = scroller.querySelector<HTMLElement>('[data-segment="0"]')!;
+      await waitFor(() => expect(line).toHaveAttribute('aria-current', 'true'));
+      await waitFor(() => {
+        const box = line.getBoundingClientRect();
+        expect(box.top).toBeGreaterThanOrEqual(player.getBoundingClientRect().bottom - 1);
+        expect(box.bottom).toBeLessThanOrEqual(scroller.getBoundingClientRect().bottom + 1);
+      });
+      // The player's sheet reaches past the highlighted line's left edge, so a
+      // line passing under it leaves no sliver beside it.
+      await expect(player.getBoundingClientRect().left).toBeLessThanOrEqual(
+        line.getBoundingClientRect().left,
+      );
+      await expect(player.getBoundingClientRect().right).toBeGreaterThanOrEqual(
+        line.getBoundingClientRect().right,
+      );
+    }
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   },
 };
 

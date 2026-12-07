@@ -5,7 +5,7 @@
  * no speech, and a long transcript drawn by blocks. jsdom loads no media, so
  * the player's events are dispatched by hand, as the player's own tests do.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -233,9 +233,54 @@ describe('seeking and highlighting', () => {
     expect(container.querySelector('[aria-current="true"]')).toBeNull();
   });
 
-  it('keeps the player in view while the text scrolls', () => {
+  it('keeps the player in view while the text scrolls, at the host’s offset', () => {
     const { container } = draw(SPEAKERS_AND_TIMES, { recording: withRecording });
-    expect(container.querySelector('[data-audio-player]')).toHaveClass('sticky');
+    const player = container.querySelector('[data-audio-player]');
+    expect(player).toHaveClass('sticky', 'top-[var(--mthds-audio-sticky-top,0px)]');
+    // Its sheet reaches past the text's column by the lines' own inset, so a
+    // highlighted line passing under it shows no sliver beside it.
+    expect(player).toHaveClass('-mx-2.5', 'px-2.5', 'bg-card');
+  });
+
+  it('brings the line being spoken into view, below the player, as it changes', () => {
+    const scrolled: { segment: string | undefined; options: unknown }[] = [];
+    // jsdom lays nothing out and has no `scrollIntoView`: the test records the calls.
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value(this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
+        scrolled.push({ segment: this.dataset.segment, options });
+      },
+    });
+    onTestFinished(() => {
+      if (own) Object.defineProperty(Element.prototype, 'scrollIntoView', own);
+      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+    const { container } = draw(SPEAKERS_AND_TIMES, { recording: withRecording });
+    // At rest nothing is spoken, and nothing is scrolled.
+    expect(scrolled).toHaveLength(0);
+    const audio = container.querySelector('audio')!;
+    act(() => {
+      audio.currentTime = 55;
+      fireEvent.timeUpdate(audio);
+    });
+    expect(scrolled).toEqual([
+      { segment: '6', options: expect.objectContaining({ block: 'nearest' }) },
+    ]);
+    // The same line, a moment later: no second scroll.
+    act(() => {
+      audio.currentTime = 55.5;
+      fireEvent.timeUpdate(audio);
+    });
+    expect(scrolled).toHaveLength(1);
+    // The line's scroll margin is where the player ends: its offset and its height.
+    const line = segmentElement(container, 6)!;
+    expect(line.className).toContain(
+      'scroll-mt-[calc(var(--mthds-audio-sticky-top,0px)+var(--mthds-transcript-player-height,0px)+8px)]',
+    );
+    const root = container.querySelector<HTMLElement>('[data-transcript]')!;
+    expect(root.style.getPropertyValue('--mthds-transcript-player-height')).toMatch(/px$/);
   });
 });
 
@@ -494,12 +539,13 @@ describe('a long transcript', () => {
 
   it('watches the box that scrolls once a panel hidden at mount is shown', () => {
     vi.stubGlobal('IntersectionObserver', FakeObserver);
-    let resized: (() => void) | undefined;
+    // Every observer's callback: the view measures its player with one too.
+    const resized: (() => void)[] = [];
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(callback: () => void) {
-          resized = callback;
+          resized.push(callback);
         }
         observe() {}
         disconnect() {}
@@ -512,7 +558,7 @@ describe('a long transcript', () => {
       expect(FakeObserver.last!.options.root).toBeNull();
       Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 4000 });
       Object.defineProperty(box, 'clientHeight', { configurable: true, value: 400 });
-      act(() => resized!());
+      act(() => resized.forEach((callback) => callback()));
       expect(FakeObserver.last!.options.root).toBe(box);
       expect(FakeObserver.last!.observed.length).toBeGreaterThan(0);
     } finally {

@@ -57,6 +57,21 @@ const WINDOWED_FROM_SEGMENTS = 200;
 const BLOCK_LINES = 40;
 /** How far past the visible part a block is drawn before it scrolls in, in pixels. */
 const BLOCK_MARGIN = '900px 0px';
+/**
+ * The player's height, set on the transcript's root as the player is measured:
+ * with `--mthds-audio-sticky-top`, where the player sticks, it is the line's
+ * scroll margin, so a line brought into view lands below the player.
+ */
+const PLAYER_HEIGHT_VAR = '--mthds-transcript-player-height';
+/**
+ * Where a line stops when it is brought into view, by `bringIntoView` or by the
+ * browser as it takes focus: below the sticky player, with a little air, and
+ * clear of the bottom edge.
+ */
+// Written out whole, with the variable's name, because Tailwind reads the
+// class from the source's text.
+const LINE_SCROLL_MARGIN =
+  'scroll-mt-[calc(var(--mthds-audio-sticky-top,0px)+var(--mthds-transcript-player-height,0px)+8px)] scroll-mb-4';
 /** A block's height before it has been drawn once: a line and a turn's padding, guessed. */
 const LINE_HEIGHT_GUESS = 32;
 const TURN_HEIGHT_GUESS = 20;
@@ -102,7 +117,10 @@ export interface TranscriptViewProps {
  * speaker, when a segment names one; a time beside each turn or paragraph
  * when every segment holding words has one; plain paragraphs otherwise. Only with times and
  * a player can a line be clicked, which plays its moment, and the line being
- * spoken is highlighted. A recording with no speech says so, with no Copy and
+ * spoken is highlighted and, when it is out of view or under the player,
+ * scrolled into view below the player. The player sticks
+ * `--mthds-audio-sticky-top` below the top of its scroll container, for a
+ * host whose page has a sticky header of its own. A recording with no speech says so, with no Copy and
  * no download.
  *
  * A long transcript draws only the blocks of lines in view and a margin
@@ -147,6 +165,23 @@ export function TranscriptView({
     player.current?.seek(seconds, { play: true });
   }, []);
 
+  // The player's height, kept on the root for the lines' scroll margin.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = root.current;
+    const bar = hasPlayer ? element?.querySelector<HTMLElement>('[data-audio-player]') : null;
+    if (!element || !bar) return;
+    const measure = () =>
+      element.style.setProperty(PLAYER_HEIGHT_VAR, `${bar.getBoundingClientRect().height}px`);
+    measure();
+    const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    sizes?.observe(bar);
+    return () => {
+      sizes?.disconnect();
+      element.style.removeProperty(PLAYER_HEIGHT_VAR);
+    };
+  }, [hasPlayer]);
+
   const speakers = transcriptSpeakerCount(transcript);
   const meta = [
     recording?.name,
@@ -162,7 +197,11 @@ export function TranscriptView({
   const recordingSeconds = recording?.durationSeconds ?? readLength;
 
   return (
-    <div data-transcript="" className={cn('@container/transcript text-foreground', className)}>
+    <div
+      ref={root}
+      data-transcript=""
+      className={cn('@container/transcript text-foreground', className)}
+    >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3">
         <span className="min-w-[220px] flex-[1_1_220px] text-[13px] leading-[18px] text-muted-foreground">
           {meta.join(' · ')}
@@ -210,8 +249,11 @@ export function TranscriptView({
           onReady={setReadLength}
           onUnplayable={() => setUnplayable(src)}
           // The sheet behind it, so the lines scrolling under it do not show
-          // through, and a rule under it where the text starts.
-          className="border-b border-border bg-card py-3"
+          // through, and a rule under it where the text starts. It reaches
+          // past the text's column by the lines' own inset, so a highlighted
+          // line passing under it is covered whole, never left as a sliver
+          // beside it.
+          className="-mx-2.5 w-auto border-b border-border bg-card px-2.5 py-3"
         />
       )}
       {empty ? (
@@ -485,6 +527,25 @@ function scrollParent(element: HTMLElement): HTMLElement | null {
 }
 
 /**
+ * Scrolls the line being spoken into view when it is out of it, or under the
+ * sticky player: `block: 'nearest'` leaves a line already in view where it is,
+ * and the line's scroll margin (`LINE_SCROLL_MARGIN`) puts one that was not
+ * below the player. Smooth, unless the reader asks for less motion. A browser
+ * without `scrollIntoView` (jsdom) is left as it is.
+ */
+function bringIntoView(target: HTMLElement) {
+  if (typeof target.scrollIntoView !== 'function') return;
+  const still =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({
+    block: 'nearest',
+    inline: 'nearest',
+    behavior: still ? 'auto' : 'smooth',
+  });
+}
+
+/**
  * The text, by blocks of turns. A short transcript draws every block. A long
  * one draws the first two at once, then only the blocks within
  * `BLOCK_MARGIN` of the visible part of its scroll container, as an
@@ -563,6 +624,21 @@ function TranscriptLines({
     };
   }, [windowed, blocks]);
 
+  // The block holding the line being spoken, and whether it is drawn: a line
+  // in a block held as a placeholder is brought near by its block first, then
+  // into view once the block is drawn.
+  const activeBlock =
+    current < 0 ? -1 : blocks.findIndex((block) => current >= block.first && current <= block.last);
+  const activeDrawn = activeBlock >= 0 && (!windowed || near.has(activeBlock));
+  useEffect(() => {
+    const element = container.current;
+    if (!element || activeBlock < 0) return;
+    const target =
+      element.querySelector<HTMLElement>(`[data-segment="${current}"]`) ??
+      element.querySelector<HTMLElement>(`[data-transcript-block="${activeBlock}"]`);
+    if (target) bringIntoView(target);
+  }, [current, activeBlock, activeDrawn]);
+
   return (
     <div
       ref={container}
@@ -581,6 +657,7 @@ function TranscriptLines({
           <div
             key={index}
             data-transcript-block={index}
+            className={LINE_SCROLL_MARGIN}
             {...(drawn
               ? {}
               : {
@@ -669,7 +746,10 @@ const Block = memo(function Block({
                 const lineClass =
                   // `whitespace-pre-line`: a segment's own line breaks are kept,
                   // as the copied and downloaded text keeps them.
-                  '-ml-2.5 block max-w-full rounded-[7px] px-2.5 py-1 text-left text-[15px] leading-6 text-pretty whitespace-pre-line text-foreground';
+                  cn(
+                    '-ml-2.5 block max-w-full rounded-[7px] px-2.5 py-1 text-left text-[15px] leading-6 text-pretty whitespace-pre-line text-foreground',
+                    LINE_SCROLL_MARGIN,
+                  );
                 return seek && line.startSeconds !== undefined ? (
                   <button
                     key={line.index}

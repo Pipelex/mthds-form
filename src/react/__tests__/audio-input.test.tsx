@@ -578,6 +578,8 @@ describe('an audio result', () => {
     formats: AUDIO_FORMATS,
   };
 
+  // A recording, not a generated speech: a spoken result's line is plain text
+  // (spoken-result.test.tsx).
   it('is named as its file, with its title, and links to it', () => {
     render(
       <ResultField
@@ -588,7 +590,6 @@ describe('an audio result', () => {
           mime_type: 'audio/ogg',
           title: 'Welcome message',
           duration_seconds: 4.2,
-          source_text: 'Welcome.',
         }}
       />,
     );
