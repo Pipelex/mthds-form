@@ -21,6 +21,7 @@ import {
   isNativeHtmlNode,
   isNativePageNode,
   isNativeSearchResultNode,
+  isNativeTranscriptNode,
   isNativeValueNode,
   nativeVerdictOf,
   readAudioContent,
@@ -4619,8 +4620,16 @@ function ResultNode({
             // column named by it, and show a composite as JSON. The arm keyed by
             // concept is the one that knows what each entry is. So is a list of
             // texts holding one kept in storage: a chip or a line cannot show a
-            // reference loading, and the node arm can.
-            <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border">
+            // reference loading, and the node arm can. A list of transcripts
+            // clips rather than hides: `overflow-hidden` makes the list a
+            // scroll container that never scrolls, and each transcript's player
+            // would stick to it rather than stay in view as the page scrolls.
+            <div
+              className={cn(
+                'divide-y divide-border/60 rounded-lg border border-border',
+                isNativeTranscriptNode(field.item) ? 'overflow-clip' : 'overflow-hidden',
+              )}
+            >
               {items.map((item, index) => (
                 <div key={index} className="bg-card/40 px-3 py-1.5">
                   <ResultAt segment={String(index)}>
