@@ -3161,9 +3161,14 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
       // Drawn, as an image result is, rather than named as a link to a file.
       return <ImageValue value={value} downloadable={false} />;
     case 'document':
+      // Linked at the URL a `document` result is, as a recording member is
+      // below: a stored file, or a recording that states no audio type and so
+      // reads as a file, is not left unlinked under its storage reference.
       return (
         <FileRef
-          url={content.document.url}
+          url={paintableUrl(content.document, resolve) ?? content.document.url}
+          label={fileLabel(content.document.url, content.document.filename, s)}
+          storageUrl={content.document.url}
           {...(content.document.mimeType !== undefined
             ? { mimeType: content.document.mimeType }
             : {})}

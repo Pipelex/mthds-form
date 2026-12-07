@@ -1773,6 +1773,39 @@ describe('native.Composite', () => {
     );
   });
 
+  it('links a stored file member, and a recording that states no type, as a document result is', () => {
+    render(
+      <ResultEnvProvider
+        resolveUrl={(uri) =>
+          uri === 'pipelex-storage://run/report.pdf' ? '/api/assets/report.pdf' : undefined
+        }
+      >
+        <ResultField
+          field={composite}
+          value={{
+            report: {
+              url: 'pipelex-storage://run/report.pdf',
+              mime_type: 'application/pdf',
+              filename: 'report.pdf',
+            },
+            // Only the members a file and a recording share, and no type: read as a file.
+            take: {
+              url: 'pipelex-storage://run/take.mp3',
+              public_url: 'https://files.example.com/take.mp3',
+              filename: 'take.mp3',
+            },
+          }}
+        />
+      </ResultEnvProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'report.pdf' }).getAttribute('href')).toBe(
+      '/api/assets/report.pdf',
+    );
+    expect(screen.getByRole('link', { name: 'take.mp3' }).getAttribute('href')).toBe(
+      'https://files.example.com/take.mp3',
+    );
+  });
+
   it('falls back to raw for a member whose model it does not know', () => {
     // The honest floor: shown, not dropped, and not guessed at.
     const { container } = render(

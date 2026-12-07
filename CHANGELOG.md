@@ -13,7 +13,7 @@
 ### Fixed
 
 - **An Ogg recording picked or dropped in Firefox is taken**: Firefox reports a `.ogg` file as `video/ogg`, which the audio input refused.
-- **A stored recording inside a structure's result is linked**: an audio member of a composite result is linked at the address the host's resolver gives, then at its `public_url`, as an audio result is, rather than left unlinked under its storage reference.
+- **A stored recording or file inside a structure's result is linked**: an audio or a file member of a composite result is linked at the address the host's resolver gives, then at its `public_url`, as an audio or a document result is, rather than left unlinked under its storage reference. A recording that states no audio type, read as a file, is linked too.
 - **An audio input draws no picture or PDF preview**: a recording whose link or name ends in `.png` or `.pdf` is shown as its file's line, never previewed as what its address suggests.
 
 ## [v0.47.0] - 2026-12-04
