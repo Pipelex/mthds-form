@@ -21,7 +21,6 @@ import {
   isNativeHtmlNode,
   isNativePageNode,
   isNativeSearchResultNode,
-  isNativeTranscriptNode,
   isNativeValueNode,
   nativeVerdictOf,
   readAudioContent,
@@ -113,6 +112,7 @@ import { hasPdfWorker, PdfPages, type PdfPagesFailure } from './pdf-pages';
 import { usePdfViewer } from './pdf-viewer';
 import { TooltipContent, TooltipProvider, TooltipRoot, TooltipTrigger } from './ui/tooltip';
 import { HtmlPreview } from './html-preview';
+import { AudioResult } from './spoken-result';
 import { ImageViewer } from './image-viewer';
 import { PdfDownloadButton } from './pdf-download-button';
 import { StoredTextPreview, useStoredText } from './stored-text';
@@ -1496,13 +1496,16 @@ function DocumentValue({
 }
 
 /**
- * An `audio` result, named as its file: the recording's title when it says
+ * An `audio` result: its file line (the recording's title when it says
  * something its file's name does not, then the link with its copy and download
- * controls, as a document that offers no preview. There is no player and no
- * waveform yet; the designed look of a recording comes later, and until then a
- * recording is a file the reader opens or saves.
+ * controls, then its length when the payload states one), and the player. A
+ * generated speech, one that carries `source_text`, is drawn as a spoken
+ * result, with the label saying the voice is generated and the text it read,
+ * folded (`AudioResult`, docs/result-view.md, "A spoken result"). In a table's
+ * cell (`compact`) it is the file line alone: the player, the label and the
+ * text are the opened row's.
  */
-function AudioValue({ value }: { value: unknown }) {
+function AudioValue({ value, compact = false }: { value: unknown; compact?: boolean }) {
   const s = useFieldStrings();
   // Above the early return, as in `DocumentValue`: a hook after one would run
   // conditionally.
@@ -1513,7 +1516,11 @@ function AudioValue({ value }: { value: unknown }) {
   const label = fileLabel(content.url, content.filename, s);
   const title = content.title?.trim();
   const heading = title && title !== label ? title : undefined;
-  return (
+  // The address the player streams, judged by the same gate as the link: the
+  // host's resolver first, then `public_url`. A stored reference nothing
+  // resolves keeps its line and draws no player.
+  const playable = paintableUrl(content, resolve);
+  const fileLine = (
     <div className="flex min-w-0 items-start gap-2.5">
       <AudioLines
         aria-hidden
@@ -1521,16 +1528,38 @@ function AudioValue({ value }: { value: unknown }) {
       />
       <div className="min-w-0 flex-1 space-y-0.5">
         {heading && <span className="block truncate text-[13px] text-foreground">{heading}</span>}
-        <FileRef
-          url={paintableUrl(content, resolve) ?? content.url}
-          label={label}
-          storageUrl={content.url}
-          mimeType={content.mimeType}
-          {...(content.filename ? { filename: content.filename } : {})}
-          file={file}
-        />
+        <span className="flex min-w-0 items-center gap-2">
+          <FileRef
+            url={playable ?? content.url}
+            label={label}
+            storageUrl={content.url}
+            mimeType={content.mimeType}
+            {...(content.filename ? { filename: content.filename } : {})}
+            file={file}
+          />
+          {content.durationSeconds !== undefined && (
+            <span className="shrink-0 text-[12px] text-muted-foreground">
+              {s.recordingLength(content.durationSeconds)}
+            </span>
+          )}
+        </span>
       </div>
     </div>
+  );
+  if (compact) return fileLine;
+  return (
+    // Keyed by the recording, so another recording drawn in the same place is a
+    // new result: its text folded again, its player fresh.
+    <AudioResult
+      key={content.url}
+      fileLine={fileLine}
+      src={playable}
+      name={label}
+      {...(content.durationSeconds !== undefined
+        ? { durationSeconds: content.durationSeconds }
+        : {})}
+      {...(content.sourceText !== undefined ? { sourceText: content.sourceText } : {})}
+    />
   );
 }
 
@@ -1896,7 +1925,7 @@ function LeafValue({
     case 'image':
       return <ImageValue value={value} compact={compact} />;
     case 'audio':
-      return <AudioValue value={value} />;
+      return <AudioValue value={value} compact={compact} />;
     case 'object':
       // In a cell, a record is NAMED rather than printed. Anywhere else it never
       // reaches here - `ResultField` lays a record out as its own grid - so the
@@ -3179,19 +3208,36 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
             : {})}
         />
       );
-    case 'audio':
+    case 'audio': {
       // Named as its file, with no file controls, and linked at the URL an
       // `audio` result is: the host's resolver first, then `public_url`, so a
-      // stored recording is not left unlinked (`paintable`).
+      // stored recording is not left unlinked (`paintable`). Under it the
+      // player, and for a generated speech the label and the text it read, as
+      // for an `audio` result: a member's speech says its voice is generated too.
+      const audio = content.audio;
+      const playable = paintableUrl(audio, resolve);
+      const audioLabel = fileLabel(audio.url, audio.filename, s);
       return (
-        <FileRef
-          url={paintableUrl(content.audio, resolve) ?? content.audio.url}
-          label={fileLabel(content.audio.url, content.audio.filename, s)}
-          storageUrl={content.audio.url}
-          {...(content.audio.mimeType !== undefined ? { mimeType: content.audio.mimeType } : {})}
-          {...(content.audio.filename !== undefined ? { filename: content.audio.filename } : {})}
+        <AudioResult
+          key={audio.url}
+          fileLine={
+            <FileRef
+              url={playable ?? audio.url}
+              label={audioLabel}
+              storageUrl={audio.url}
+              {...(audio.mimeType !== undefined ? { mimeType: audio.mimeType } : {})}
+              {...(audio.filename !== undefined ? { filename: audio.filename } : {})}
+            />
+          }
+          src={playable}
+          name={audioLabel}
+          {...(audio.durationSeconds !== undefined
+            ? { durationSeconds: audio.durationSeconds }
+            : {})}
+          {...(audio.sourceText !== undefined ? { sourceText: audio.sourceText } : {})}
         />
       );
+    }
     case 'list':
       // A plural member in the `ListContent` envelope, as the runner hydrates one.
       return <NativeList items={content.items} label={label} />;
@@ -3225,7 +3271,10 @@ function NativeList({ items, label }: { items: readonly unknown[]; label: string
   // structures reads as a table, as it does wherever a descriptor states one.
   if (items.every(isPlainRecord)) return <RecordsTable items={items} label={label} />;
   return (
-    <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border">
+    // `overflow-clip` rather than `overflow-hidden`, as in `FileRows`: a list of
+    // speeches holds spoken results, whose sticky band a scroll container of
+    // this box's own would hold in place while the panel scrolls.
+    <div className="divide-y divide-border/60 overflow-clip rounded-lg border border-border">
       {items.map((item, index) => (
         <div key={index} className="bg-card/40 px-3 py-1.5">
           <NativeValue value={item} label={label} />
@@ -3613,7 +3662,10 @@ function FileRows({
   kind: 'document' | 'image' | 'audio';
 }) {
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+    // `overflow-clip`, not `overflow-hidden`: it clips the rows' fills at the
+    // rounded corners without making this box a scroll container, which would
+    // hold a spoken result's sticky band in place while the panel scrolls.
+    <div className="divide-y divide-border overflow-clip rounded-lg border border-border">
       {items.map((item, index) => (
         <div key={index} className="bg-card/40 px-3.5 py-2">
           <ResultAt segment={String(index)}>
@@ -4620,16 +4672,12 @@ function ResultNode({
             // column named by it, and show a composite as JSON. The arm keyed by
             // concept is the one that knows what each entry is. So is a list of
             // texts holding one kept in storage: a chip or a line cannot show a
-            // reference loading, and the node arm can. A list of transcripts
-            // clips rather than hides: `overflow-hidden` makes the list a
-            // scroll container that never scrolls, and each transcript's player
-            // would stick to it rather than stay in view as the page scrolls.
-            <div
-              className={cn(
-                'divide-y divide-border/60 rounded-lg border border-border',
-                isNativeTranscriptNode(field.item) ? 'overflow-clip' : 'overflow-hidden',
-              )}
-            >
+            // reference loading, and the node arm can. `overflow-clip`, as in
+            // `FileRows`: a composite's speech is a spoken result, and a list of
+            // transcripts holds each transcript's player, whose sticky band must
+            // stick to the panel, not to this box. `overflow-hidden` would make
+            // the list a scroll container that never scrolls.
+            <div className="divide-y divide-border/60 overflow-clip rounded-lg border border-border">
               {items.map((item, index) => (
                 <div key={index} className="bg-card/40 px-3 py-1.5">
                   <ResultAt segment={String(index)}>
