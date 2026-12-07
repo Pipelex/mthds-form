@@ -492,6 +492,34 @@ describe('a long transcript', () => {
     }
   });
 
+  it('watches the box that scrolls once a panel hidden at mount is shown', () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    let resized: (() => void) | undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    // Hidden: nothing is laid out, so nothing overflows yet.
+    const { box, into } = boxAround({ overflowY: 'auto' }, { scroll: 0, client: 0 });
+    try {
+      draw(LONG, { recording: () => ({ src: RECORDING.src }), into });
+      expect(FakeObserver.last!.options.root).toBeNull();
+      Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 4000 });
+      Object.defineProperty(box, 'clientHeight', { configurable: true, value: 400 });
+      act(() => resized!());
+      expect(FakeObserver.last!.options.root).toBe(box);
+      expect(FakeObserver.last!.observed.length).toBeGreaterThan(0);
+    } finally {
+      box.remove();
+    }
+  });
+
   it('draws every line where the browser has no IntersectionObserver', () => {
     vi.stubGlobal('IntersectionObserver', undefined);
     const { container } = draw(LONG);

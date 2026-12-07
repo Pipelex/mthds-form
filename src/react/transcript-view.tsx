@@ -469,7 +469,9 @@ function blocksOf(turns: readonly TranscriptTurn[]): TurnBlock[] {
  * growing to fit its content. Taking either as the observer's root would
  * report every block as near and draw the whole transcript, so the walk
  * stops at the body and passes over a box whose content does not overflow
- * it vertically.
+ * it vertically. A page laid out with none, such as a panel hidden when the
+ * view mounts, has nothing overflowing yet, which is why the answer is asked
+ * again as the transcript's size changes.
  */
 function scrollParent(element: HTMLElement): HTMLElement | null {
   const page = element.ownerDocument;
@@ -518,31 +520,47 @@ function TranscriptLines({
   }, [blocks]);
 
   useEffect(() => {
-    const root = container.current;
-    if (!windowed || !root) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setNear((before) => {
-          const next = new Set(before);
-          for (const entry of entries) {
-            const index = Number((entry.target as HTMLElement).dataset.transcriptBlock);
-            if (entry.isIntersecting) {
-              next.add(index);
-            } else if (next.delete(index)) {
-              heights.current.set(index, entry.boundingClientRect.height);
-            }
+    const element = container.current;
+    if (!windowed || !element) return;
+    const onEntries: IntersectionObserverCallback = (entries) => {
+      setNear((before) => {
+        const next = new Set(before);
+        for (const entry of entries) {
+          const index = Number((entry.target as HTMLElement).dataset.transcriptBlock);
+          if (entry.isIntersecting) {
+            next.add(index);
+          } else if (next.delete(index)) {
+            heights.current.set(index, entry.boundingClientRect.height);
           }
-          return next.size === before.size && [...next].every((index) => before.has(index))
-            ? before
-            : next;
-        });
-      },
-      { root: scrollParent(root), rootMargin: BLOCK_MARGIN },
-    );
-    for (const element of root.querySelectorAll('[data-transcript-block]')) {
-      observer.observe(element);
-    }
-    return () => observer.disconnect();
+        }
+        return next.size === before.size && [...next].every((index) => before.has(index))
+          ? before
+          : next;
+      });
+    };
+    // The scroll container is read once laid out, and again whenever the
+    // transcript's size changes: a view mounted in a hidden panel has no
+    // overflowing box yet, and would otherwise watch the page for good,
+    // losing the margin inside the panel that really scrolls.
+    let observer: IntersectionObserver | undefined;
+    let watched: HTMLElement | null = null;
+    const watch = () => {
+      const root = scrollParent(element);
+      if (observer && root === watched) return;
+      observer?.disconnect();
+      watched = root;
+      observer = new IntersectionObserver(onEntries, { root, rootMargin: BLOCK_MARGIN });
+      for (const block of element.querySelectorAll('[data-transcript-block]')) {
+        observer.observe(block);
+      }
+    };
+    watch();
+    const resizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(watch);
+    resizes?.observe(element);
+    return () => {
+      resizes?.disconnect();
+      observer?.disconnect();
+    };
   }, [windowed, blocks]);
 
   return (
