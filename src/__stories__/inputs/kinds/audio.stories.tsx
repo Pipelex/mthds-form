@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DEFAULT_FIELD_STRINGS as S } from '../../../react';
 import { AppForm, FIFTY_MB, fileOfSize, pickFiles } from '../../app-form';
 import { amrRecording, unreadableRecording, wavRecording } from '../../recording-samples';
-import { atWidth, pinnedTo } from '../../touch-target';
+import { atWidth, expectTouchTarget, pinnedTo } from '../../touch-target';
 
 /**
  * Audio, the canvas's `InputAudio`: a big dashed drop zone asking for a
@@ -161,7 +161,11 @@ export const OneEmptyPhone: Story = {
   },
 };
 
-/** On a phone the player lays out on two rows: the button and the bar, then the clock and the speeds. */
+/**
+ * On a phone the player lays out on two rows: the button and the bar, then the
+ * clock and the speeds; every one of its controls, the bar included, is a
+ * finger's 44 by 44 pixels.
+ */
 export const OneGivenPhone: Story = {
   name: 'One, given, phone',
   ...pinnedTo('phone'),
@@ -172,6 +176,9 @@ export const OneGivenPhone: Story = {
       const play = row.querySelector('button')!.getBoundingClientRect();
       const speeds = row.querySelector('[role="group"]')!.getBoundingClientRect();
       await expect(speeds.top).toBeGreaterThan(play.top);
+      for (const control of row.querySelectorAll('button, input[type="range"]')) {
+        await expectTouchTarget(control);
+      }
     }
   },
 };
