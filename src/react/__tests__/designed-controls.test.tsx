@@ -33,11 +33,16 @@ function Controlled({
   initial,
   allowUrl,
   presentation = 'app',
+  uploading = false,
+  error,
 }: {
   field: RunField;
   initial?: unknown;
   allowUrl?: boolean;
   presentation?: 'app' | 'studio';
+  /** The host reports the field's id as uploading, as it does through a Replace. */
+  uploading?: boolean;
+  error?: string;
 }) {
   const [value, setValue] = useState<unknown>(initial);
   return (
@@ -47,7 +52,12 @@ function Controlled({
         id={field.name}
         value={value}
         onChange={setValue}
-        env={{ onDropFile: () => {}, ...(allowUrl === undefined ? {} : { allowUrl }) }}
+        error={error}
+        env={{
+          onDropFile: () => {},
+          ...(allowUrl === undefined ? {} : { allowUrl }),
+          ...(uploading ? { uploadingIds: new Set([field.name]) } : {}),
+        }}
       />
       <output data-testid="value">{JSON.stringify(value ?? null)}</output>
     </FieldPresentationProvider>
@@ -233,6 +243,57 @@ describe('the file intents', () => {
         expect(screen.queryByRole('button', { name: 'Upload a file instead' })).toBeNull();
       },
     );
+
+    it.each(['app', 'studio'] as const)(
+      'keeps the cursor and the label on the link once the opened upload gives way (%s)',
+      async (presentation) => {
+        const { container } = render(
+          <Controlled field={page()} presentation={presentation} error="Required" />,
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Upload a file instead' }));
+        const link = screen.getByRole('textbox', { name: /^Address of the web page for page$/i });
+        await userEvent.type(link, 'h');
+        // The card stands where the drop zone stood: the label names the link.
+        expect(container.querySelector('input[type="file"][id]')).toBeNull();
+        expect(container.querySelector(`label[for="${link.id}"]`)).not.toBeNull();
+        expect(link.getAttribute('aria-invalid')).toBe('true');
+        // The drop zone comes back when the address is cleared, and the cursor stays.
+        await userEvent.clear(link);
+        expect(container.querySelector('input[type="file"]')).not.toBeNull();
+        expect(document.activeElement).toBe(link);
+      },
+    );
+
+    it.each(['app', 'studio'] as const)(
+      'shows a file on its way while the upload is folded (%s)',
+      (presentation) => {
+        render(
+          <Controlled
+            field={page()}
+            presentation={presentation}
+            uploading
+            initial={{ url: 'https://files.example.invalid/pricing.pdf', filename: 'pricing.pdf' }}
+          />,
+        );
+        expect(screen.getByText('Uploading…')).toBeTruthy();
+      },
+    );
+
+    it('keeps the link input while an address is typed into an app list row', async () => {
+      const list = {
+        kind: 'list',
+        name: 'sources',
+        required: true,
+        item: { kind: 'object', name: 'source', required: true, fields: [page()] },
+      } as unknown as RunField;
+      render(<Controlled field={list} initial={[{}]} />);
+      await userEvent.type(
+        screen.getByRole('textbox', { name: /Address of the web page/ }),
+        'https://example.org/pricing',
+      );
+      expect(valueOf()).toEqual([{ page: { url: 'https://example.org/pricing' } }]);
+      expect(screen.getByRole('textbox', { name: /Address of the web page/ })).toBeTruthy();
+    });
 
     it('takes a typed https address as the value’s url', async () => {
       render(<Controlled field={page()} />);

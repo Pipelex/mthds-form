@@ -4,8 +4,12 @@
 
 ### Added
 
-- **A web page input asks for its address first**: a document input whose method marks it `intent = "webpage"` opens the link input from the start, named "Address of the web page for" its label, with the upload (the drop zone, the camera and the team's files) folded behind "Upload a file instead" under it, the mirror of "Paste a link instead"; a typed address becomes the value's `url`. Without the word a document input is unchanged, and a host that sets `allowUrl` to `false` keeps the drop zone. The strings `uploadFileInstead` and `webpageUrlAria(label)` are new, in English and French. See [docs/upload-seam.md](docs/upload-seam.md#which-ways-into-a-file-value-a-host-offers).
+- **A web page input asks for its address first**: a document input whose method marks it `intent = "webpage"` opens the link input from the start, named "Address of the web page for" its label, with the upload (the drop zone, the camera and the team's files) folded behind "Upload a file instead" under it, the mirror of "Paste a link instead"; a typed address becomes the value's `url`. Without the word a document input is unchanged, and a host that sets `allowUrl` to `false` keeps the drop zone. An `app` list of files, which offers no row to type a link into, stays upload-first. The strings `uploadFileInstead` and `webpageUrlAria(label)` are new, in English and French. See [docs/upload-seam.md](docs/upload-seam.md#which-ways-into-a-file-value-a-host-offers).
 - **`webpage` is read ahead of the `mthds` client**: `INTENT_WORDS` carries it and `intentOf` returns the new `KnownIntentWord` type (the client's `IntentWord` and the words read ahead of it), until the `mthds` release that names it. See [docs/method-form.md](docs/method-form.md#what-the-methods-meaning-changes).
+
+### Fixed
+
+- **A link typed into an `app` list row keeps its input**: in a row of a list of structures, the link input opened by "Paste a link instead" no longer gives way to the file's line after the first character typed, which left the row holding one character; the row keeps the input, which holds the address, while it is being typed.
 
 ## [v0.48.2] - 2026-12-07
 

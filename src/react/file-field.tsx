@@ -374,6 +374,10 @@ function FileField({
   // Whether the person opened the upload a web page field folds behind its
   // link input. See `linkFirst`.
   const [showUpload, setShowUpload] = useState(false);
+  // Set by the click on "Upload a file instead" and spent by the focus it
+  // moves into the drop zone it opened: once, never again when the zone
+  // remounts, as it does when an address typed and then cleared hands it back.
+  const focusZoneOnOpen = useRef(false);
   // The last text the link input itself wrote into the value. See `urlText`.
   const [typedUrl, setTypedUrl] = useState<string | null>(null);
   // The preview is open by default: a reader who attached a file wants to see it.
@@ -724,6 +728,7 @@ function FileField({
   const {
     getRootProps,
     getInputProps,
+    inputRef: zoneInputRef,
     isDragActive,
     open: openFileDialog,
   } = useDropzone({
@@ -771,6 +776,13 @@ function FileField({
       if (name) setRejected({ kind: 'type', name, over: value?.url });
     },
   });
+  // Focus follows the click on "Upload a file instead" into the drop zone it
+  // opened, as it follows "Paste a link instead" into the link input.
+  useEffect(() => {
+    if (!showUpload || !focusZoneOnOpen.current) return;
+    focusZoneOnOpen.current = false;
+    zoneInputRef.current?.focus();
+  }, [showUpload, zoneInputRef]);
 
   const { discard: discardPhotos } = photos;
   const clear = useCallback(() => {
@@ -1104,9 +1116,19 @@ function FileField({
   // whichever way it came, shows as ever.
   const linkFirst = webpage && canUpload;
   const uploadFolded = linkFirst && !showUpload;
+  // The drop zone itself folds only while nothing is arriving: a file on its
+  // way - a Replace from the card, a file the list's drop area placed in this
+  // row - shows its progress where the zone stands, as on any field.
+  const zoneFolded = uploadFolded && !uploading;
+  // Whether the drop zone, and the file input the field's label names in it,
+  // is on the page: not while it is folded, nor while a held file's card or
+  // the camera's pages stand in its place.
+  const zoneShown = canUpload && !zoneFolded && !(hasFile && !uploading) && !photos.held;
   // Whether the link input is the control the field's label names: when there
-  // is no file input, or when the file input is folded away.
-  const linkNamed = !canUpload || uploadFolded;
+  // is no file input, or, on a web page, whenever the drop zone is not shown.
+  const linkNamed = !canUpload || (webpage && !zoneShown);
+  // Whether the value is the text the open link input typed itself.
+  const typingLink = linkOpen && typedUrl !== null && value?.url === typedUrl;
   // The line that stands where the dropzone would, for as long as it would. It
   // says a link may be pasted instead, so it stands only where one may be.
   const noUploadLineShown = !canUpload && allowUrl && !hasFile && !uploading;
@@ -1267,7 +1289,10 @@ function FileField({
         <button
           type="button"
           disabled={busy}
-          onClick={() => setShowUpload(true)}
+          onClick={() => {
+            focusZoneOnOpen.current = true;
+            setShowUpload(true);
+          }}
           className={quietToggleClass}
         >
           <Upload className={quietToggleIconClass} aria-hidden="true" />
@@ -1433,7 +1458,11 @@ function FileField({
       );
     }
 
-    if (inRow && !photos.held && (hasFile || uploading || field.kind === 'image')) {
+    // A link being typed into a row keeps the row's whole body, so the link
+    // input stays the same element under the cursor, and the file line does
+    // not take its place mid-word (`rowTyping`, below).
+    const rowTyping = inRow && field.kind !== 'image' && typingLink && !uploading;
+    if (inRow && !photos.held && !rowTyping && (hasFile || uploading || field.kind === 'image')) {
       if (field.kind === 'image') {
         // One picture of the list's grid, named.
         return (
@@ -1524,6 +1553,9 @@ function FileField({
           )}
         </div>
       );
+    } else if (rowTyping) {
+      // The link input below holds the value; a row's own cross removes it.
+      content = null;
     } else if (hasFile && !uploading) {
       const replace = () => (fileSource ? setPickerOpen(true) : openFileDialog());
       const actions = (
@@ -1587,7 +1619,7 @@ function FileField({
           )}
         </div>
       );
-    } else if (uploadFolded) {
+    } else if (zoneFolded) {
       // A web page's empty field: its link input, above, is the way in.
       content = null;
     } else {
@@ -1612,8 +1644,7 @@ function FileField({
           )}
         >
           <input
-            // Focus follows the click on "Upload a file instead" that opened it.
-            {...getInputProps({ tabIndex: 0, autoFocus: showUpload })}
+            {...getInputProps({ tabIndex: 0 })}
             id={domId}
             disabled={busy}
             aria-invalid={!!error}
@@ -1902,7 +1933,7 @@ function FileField({
             </>
           )}
         </div>
-      ) : uploadFolded ? null : (
+      ) : zoneFolded ? null : (
         // `role="presentation"` and no tab stop: this div is the drop TARGET and
         // the visual affordance, and the control inside it is a real
         // `<input type="file">`, which already has the right role and now has a
@@ -1923,8 +1954,7 @@ function FileField({
           )}
         >
           <input
-            // Focus follows the click on "Upload a file instead" that opened it.
-            {...getInputProps({ tabIndex: 0, autoFocus: showUpload })}
+            {...getInputProps({ tabIndex: 0 })}
             id={domId}
             disabled={busy}
             aria-invalid={!!error}
