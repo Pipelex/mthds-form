@@ -48,6 +48,7 @@ export type {
   PartWord,
   RoleWord,
 } from 'mthds/protocol';
+export type { KnownIntentWord } from './hints';
 export {
   INTENT_WORDS,
   OPTION_TONES,

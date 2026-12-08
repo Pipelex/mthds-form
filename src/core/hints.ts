@@ -14,7 +14,10 @@
  * types-only dependency (docs/dependency-budget.md); each tuple is checked
  * against the standard's union in both directions by
  * `src/core/__tests__/hints.test.ts`, so a word the standard adds fails the
- * build until it is read here.
+ * build until it is read here. A word the standard has added that the `mthds`
+ * client this build is typed against does not name yet is read ahead of it
+ * (`INTENT_WORDS_AHEAD_OF_CLIENT`), and the same test fails once the client
+ * names it, so the stopgap goes with the bump that makes it needless.
  *
  * Pure module: no React.
  */
@@ -24,7 +27,19 @@ import type { ChoiceOption, IntentWord, OptionTone, PartWord, RoleWord } from 'm
 import type { EnumRunField, RunField } from './descriptor';
 import { ownProp } from './own-property';
 
-/** The `intent` words of MTHDS `9.2.0`, in the standard's order. */
+/**
+ * The intent words the standard defines that the `mthds` client's
+ * `IntentWord` does not name yet: `webpage` (MTHDS `11.1.0`), a page on the
+ * web given by its address, for document-valued sites. Read here so the file field can honour
+ * it before the client catches up; once the client's union carries a word,
+ * `hints.test.ts` fails until the word leaves this list.
+ */
+export const INTENT_WORDS_AHEAD_OF_CLIENT = ['webpage'] as const;
+
+/** An intent word this build knows: the client's union, and the words read ahead of it. */
+export type KnownIntentWord = IntentWord | (typeof INTENT_WORDS_AHEAD_OF_CLIENT)[number];
+
+/** The `intent` words this build reads, in the standard's order. */
 export const INTENT_WORDS = [
   'prose',
   'label',
@@ -36,7 +51,8 @@ export const INTENT_WORDS = [
   'photo',
   'screenshot',
   'scan',
-] as const satisfies readonly IntentWord[];
+  'webpage',
+] as const satisfies readonly KnownIntentWord[];
 
 /** The `role` words of MTHDS `9.2.0`: what part an input plays in the job. */
 export const ROLE_WORDS = [
@@ -78,7 +94,7 @@ function wordOf<T extends string>(
 }
 
 /** The field's `intent`, when it is a word this build knows. */
-export function intentOf(field: Pick<RunField, 'hints'>): IntentWord | undefined {
+export function intentOf(field: Pick<RunField, 'hints'>): KnownIntentWord | undefined {
   return wordOf(INTENT_WORDS, field, 'intent');
 }
 

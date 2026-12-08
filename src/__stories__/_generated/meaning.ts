@@ -28,6 +28,7 @@ export const PIPE_REFS = [
   'meaning.screenshot_paste',
   'meaning.sentiment',
   'meaning.share_in_percent',
+  'meaning.webpage_link',
 ] as const;
 
 export const CONTRACTS: PipeIOContracts = {
@@ -3178,6 +3179,174 @@ export const CONTRACTS: PipeIOContracts = {
       optional: false,
     },
   },
+  'meaning.webpage_link': {
+    inputs: {
+      page: {
+        concept_ref: 'native.Document',
+        item_count: null,
+        json_schema: {
+          description: 'A document',
+          properties: {
+            filename: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The original filename of the document',
+              title: 'Filename',
+            },
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the document',
+              title: 'Mime Type',
+            },
+            public_url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The public HTTPS URL of the document',
+              title: 'Public Url',
+            },
+            snippet: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'A text snippet or excerpt from the document',
+              title: 'Snippet',
+            },
+            title: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The title of the document or source',
+              title: 'Title',
+            },
+            url: {
+              description: 'The document URL: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+              type: 'string',
+            },
+          },
+          required: ['url'],
+          title: 'native.Document',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'plain',
+      },
+    },
+    output: {
+      concept_ref: 'native.Text',
+      item_count: null,
+      json_schema: {
+        description: 'A text',
+        properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
+          text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The text',
+            title: 'Text',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
+          },
+        },
+        title: 'native.Text',
+        type: 'object',
+      },
+      multiplicity: 'single',
+      optional: false,
+    },
+  },
 };
 
 export const INPUT_FORM: InputForm = {
@@ -3848,6 +4017,22 @@ export const INPUT_FORM: InputForm = {
       },
     ],
   },
+  'meaning.webpage_link': {
+    fields: [
+      {
+        concept_ref: 'native.Document',
+        description: 'A document',
+        gating: true,
+        hints: {
+          intent: 'webpage',
+        },
+        kind: 'document',
+        name: 'page',
+        presence: 'plain',
+        required: true,
+      },
+    ],
+  },
 };
 
 /**
@@ -4342,6 +4527,15 @@ export const OUTPUT_FORM: OutputForm = {
       required: true,
     },
   },
+  'meaning.webpage_link': {
+    field: {
+      concept_ref: 'native.Text',
+      description: 'A text',
+      kind: 'prose',
+      name: 'output',
+      required: true,
+    },
+  },
 };
 
 /**
@@ -4380,6 +4574,8 @@ export const PIPE_DESCRIPTIONS: Record<string, string> = {
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'meaning.sentiment': 'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'meaning.share_in_percent':
+    'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
+  'meaning.webpage_link':
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
 };
 

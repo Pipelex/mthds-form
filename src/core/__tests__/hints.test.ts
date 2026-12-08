@@ -14,14 +14,22 @@ import {
   partOf,
   roleOf,
 } from '..';
+import { INTENT_WORDS_AHEAD_OF_CLIENT } from '../hints';
 
 describe('the vocabularies are the standard’s', () => {
   // `satisfies` in the module holds every word here to the standard's union;
   // these hold the union to the words here, so a word the standard adds fails
   // the build until it is read.
   it('names every intent word', () => {
-    expectTypeOf<IntentWord>().toEqualTypeOf<(typeof INTENT_WORDS)[number]>();
+    expectTypeOf<IntentWord | (typeof INTENT_WORDS_AHEAD_OF_CLIENT)[number]>().toEqualTypeOf<
+      (typeof INTENT_WORDS)[number]
+    >();
     expect(new Set(INTENT_WORDS).size).toBe(INTENT_WORDS.length);
+  });
+  it('reads ahead of the client only the words the client does not name yet', () => {
+    // Fails once the `mthds` client's union carries a word read ahead of it:
+    // the word then leaves INTENT_WORDS_AHEAD_OF_CLIENT, in the bump's change.
+    expectTypeOf<Extract<IntentWord, (typeof INTENT_WORDS_AHEAD_OF_CLIENT)[number]>>().toBeNever();
   });
   it('names every role word', () => {
     expectTypeOf<RoleWord>().toEqualTypeOf<(typeof ROLE_WORDS)[number]>();
@@ -64,6 +72,7 @@ describe('reading a hint', () => {
   it('reads a known word and ignores an unknown one', () => {
     expect(intentOf(text('a', { intent: 'identifier' }))).toBe('identifier');
     expect(intentOf(text('a', { intent: 'hologram' }))).toBeUndefined();
+    expect(intentOf(text('a', { intent: 'webpage' }))).toBe('webpage');
     expect(roleOf(text('a', { role: 'subject' }))).toBe('subject');
     expect(roleOf(text('a'))).toBeUndefined();
   });

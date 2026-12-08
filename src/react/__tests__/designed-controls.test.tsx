@@ -28,16 +28,26 @@ import { numberEntry } from '../number-field';
 import { dateTimeValue, timeValue } from '../text-field';
 import { CONTRACTS, INPUT_FORM } from '../../__stories__/_generated/meaning';
 
-function Controlled({ field, initial }: { field: RunField; initial?: unknown }) {
+function Controlled({
+  field,
+  initial,
+  allowUrl,
+  presentation = 'app',
+}: {
+  field: RunField;
+  initial?: unknown;
+  allowUrl?: boolean;
+  presentation?: 'app' | 'studio';
+}) {
   const [value, setValue] = useState<unknown>(initial);
   return (
-    <FieldPresentationProvider presentation="app">
+    <FieldPresentationProvider presentation={presentation}>
       <FieldRenderer
         field={field}
         id={field.name}
         value={value}
         onChange={setValue}
-        env={{ onDropFile: () => {} }}
+        env={{ onDropFile: () => {}, ...(allowUrl === undefined ? {} : { allowUrl }) }}
       />
       <output data-testid="value">{JSON.stringify(value ?? null)}</output>
     </FieldPresentationProvider>
@@ -199,6 +209,61 @@ describe('the file intents', () => {
   it('names the camera for scanning pages on a scan', () => {
     render(<Controlled field={file('document', 'scan')} />);
     expect(screen.getByText('Scan pages')).toBeTruthy();
+  });
+
+  describe('a web page', () => {
+    const page = (): FileRunField => ({ ...file('document', 'webpage'), name: 'page' });
+
+    it.each(['app', 'studio'] as const)(
+      'opens the link input first, with the upload folded behind it (%s)',
+      async (presentation) => {
+        const { container } = render(<Controlled field={page()} presentation={presentation} />);
+        // The form's label for the field: its title in an app, its name in a studio.
+        const link = screen.getByRole('textbox', { name: /^Address of the web page for page$/i });
+        expect(link.id).not.toBe('');
+        expect(container.querySelector(`label[for="${link.id}"]`)).not.toBeNull();
+        expect(container.querySelector('input[type="file"]')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Paste a link instead' })).toBeNull();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Upload a file instead' }));
+        const zone = container.querySelector('input[type="file"]')!;
+        expect(zone).not.toBeNull();
+        expect(document.activeElement).toBe(zone);
+        expect(link.compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Upload a file instead' })).toBeNull();
+      },
+    );
+
+    it('takes a typed https address as the value’s url', async () => {
+      render(<Controlled field={page()} />);
+      await userEvent.type(
+        screen.getByRole('textbox', { name: 'Address of the web page for Page' }),
+        'https://example.org/pricing',
+      );
+      expect(valueOf()).toEqual({ url: 'https://example.org/pricing' });
+    });
+
+    it('keeps the link folded without the word', () => {
+      const { container } = render(<Controlled field={file('document', 'scan')} />);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Paste a link instead' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Upload a file instead' })).toBeNull();
+      expect(container.querySelector('input[type="file"]')).not.toBeNull();
+    });
+
+    it('changes nothing where links are off', () => {
+      const { container } = render(<Controlled field={page()} allowUrl={false} />);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Upload a file instead' })).toBeNull();
+      expect(container.querySelector('input[type="file"]')).not.toBeNull();
+    });
+
+    it('changes nothing on an image, which the word does not apply to', () => {
+      const { container } = render(<Controlled field={picture('webpage')} />);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Paste a link instead' })).toBeTruthy();
+      expect(container.querySelector('input[type="file"]')).not.toBeNull();
+    });
   });
 });
 
