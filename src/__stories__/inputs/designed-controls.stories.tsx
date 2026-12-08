@@ -128,6 +128,79 @@ export const ScreenshotPaste: Story = {
 /** A scan: the camera first, named for scanning pages. */
 export const ScanFlow: Story = { args: { pipeCode: 'scan_flow' } };
 
+/** A web page's address, as a person types it. */
+const PAGE_ADDRESS = 'https://example.org/pricing';
+const PAGE_LINK = 'Address of the web page for Page';
+
+/**
+ * A web page: the link input first, as the way in, and the upload folded
+ * behind "Upload a file instead", the mirror of a document's "Paste a link
+ * instead". Opening it in one pane brings that pane's drop zone under the link.
+ */
+export const WebpageLinkFirst: Story = {
+  args: { pipeCode: 'webpage_link' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole('textbox', { name: PAGE_LINK })).toHaveLength(BOTH_THEMES);
+    await expect(canvasElement.querySelectorAll('[data-drop-zone]')).toHaveLength(0);
+    await expect(canvas.queryAllByRole('button', { name: 'Paste a link instead' })).toHaveLength(0);
+    const toggles = canvas.getAllByRole('button', { name: 'Upload a file instead' });
+    await expect(toggles).toHaveLength(BOTH_THEMES);
+    await userEvent.click(toggles[0]!);
+    await expect(canvasElement.querySelectorAll('[data-drop-zone]')).toHaveLength(1);
+  },
+};
+
+/** A web page given: its address in the link input, and the card of the value under it. */
+export const WebpageLinkGiven: Story = {
+  args: { pipeCode: 'webpage_link', initialValues: { page: { url: PAGE_ADDRESS } } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const link of canvas.getAllByRole('textbox', { name: PAGE_LINK })) {
+      await expect(link).toHaveValue(PAGE_ADDRESS);
+    }
+    await expect(canvas.queryAllByRole('button', { name: 'Upload a file instead' })).toHaveLength(
+      0,
+    );
+  },
+};
+
+/** A web page in a studio: the link input first, set as code, and the upload behind it. */
+export const WebpageLinkFirstStudio: Story = {
+  args: { pipeCode: 'webpage_link', presentation: 'studio' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getAllByRole('textbox', { name: 'Address of the web page for page' }),
+    ).toHaveLength(BOTH_THEMES);
+    await expect(canvas.getAllByRole('button', { name: 'Upload a file instead' })).toHaveLength(
+      BOTH_THEMES,
+    );
+  },
+};
+
+/** A web page given, in a studio. */
+export const WebpageLinkGivenStudio: Story = {
+  args: {
+    pipeCode: 'webpage_link',
+    presentation: 'studio',
+    initialValues: { page: { url: PAGE_ADDRESS } },
+  },
+};
+
+/** A web page where the host takes no links: the word has nothing to change, and the drop zone stays. */
+export const WebpageWithoutLinks: Story = {
+  args: { pipeCode: 'webpage_link', allowUrl: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.querySelectorAll('[data-drop-zone]')).toHaveLength(BOTH_THEMES);
+    await expect(canvas.queryAllByRole('textbox')).toHaveLength(0);
+    await expect(canvas.queryAllByRole('button', { name: 'Upload a file instead' })).toHaveLength(
+      0,
+    );
+  },
+};
+
 /**
  * The browser's own keyboard, when the stories run as tests: `vitest/browser`
  * drives Playwright's, so the keys reach the time input's segments as a

@@ -356,6 +356,9 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   pasteScreenshot: 'Coller une capture d’écran',
   pasteNoImage: 'Le presse-papiers ne contient pas d’image.',
   scanPages: 'Numériser des pages',
+  uploadFileInstead: 'Envoyez plutôt un fichier',
+  webpageUrlAria: (label) =>
+    label ? `Adresse de la page web pour ${label}` : 'Adresse de la page web',
   aggregateSum: 'Total',
   aggregateAverage: 'Moyenne',
   verdictCountsAria: 'Par verdict',

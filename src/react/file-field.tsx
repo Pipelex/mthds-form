@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { AudioPlayer } from './audio-player';
-import { InputFillContext, ListRowContext } from './field-context';
+import { InputFillContext, ListFileRowContext, ListRowContext } from './field-context';
 import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large';
 import {
   borderStrongClass,
@@ -359,6 +359,7 @@ function FileField({
   // In an app, a file in a list's row is one line of that list (a document)
   // or one picture of its grid (an image); the list draws the remove cross.
   const inRow = use(ListRowContext);
+  const inFileListRow = use(ListFileRowContext);
   // In an app's grid, an empty file input beside a neighbour fills its cell.
   const fill = use(InputFillContext);
   // Files over the upload limit, from the latest pick, until it is dismissed
@@ -371,6 +372,13 @@ function FileField({
   const isApp = presentation === 'app';
   const domId = useFieldDomId(id);
   const [showUrl, setShowUrl] = useState(false);
+  // Whether the person opened the upload a web page field folds behind its
+  // link input. See `linkFirst`.
+  const [showUpload, setShowUpload] = useState(false);
+  // Set by the click on "Upload a file instead" and spent by the focus it
+  // moves into the drop zone it opened: once, never again when the zone
+  // remounts, as it does when an address typed and then cleared hands it back.
+  const focusZoneOnOpen = useRef(false);
   // The last text the link input itself wrote into the value. See `urlText`.
   const [typedUrl, setTypedUrl] = useState<string | null>(null);
   // The preview is open by default: a reader who attached a file wants to see it.
@@ -664,10 +672,18 @@ function FileField({
   // or a `scan` offers the camera FIRST, above the drop zone, a scan worded as
   // the page-by-page capture it is; a `screenshot` takes a paste from the
   // clipboard, through a button and through Ctrl+V or Cmd+V anywhere in the
-  // drop zone. A word a field does not have changes nothing.
+  // drop zone. A `webpage` document (a page on the web, given by its address)
+  // opens the link input first, with the upload folded behind "Upload a file
+  // instead" (`linkFirst`, below). A word a field does not have changes
+  // nothing.
   const intent = intentOf(field);
   const cameraFirst = intent === 'photo' || intent === 'scan';
   const pasteable = canUpload && intent === 'screenshot';
+  // A web page is asked for by its address, which only a link input can take:
+  // where the host switched links off, the word has nothing to change, and
+  // neither does it in a row of an app list of files, which stays upload-first
+  // (`ListFileRowContext`).
+  const webpage = allowUrl && field.kind === 'document' && intent === 'webpage' && !inFileListRow;
   const takePasted = useCallback(
     (blob: Blob | undefined) => {
       if (!blob) {
@@ -715,6 +731,7 @@ function FileField({
   const {
     getRootProps,
     getInputProps,
+    inputRef: zoneInputRef,
     isDragActive,
     open: openFileDialog,
   } = useDropzone({
@@ -762,6 +779,13 @@ function FileField({
       if (name) setRejected({ kind: 'type', name, over: value?.url });
     },
   });
+  // Focus follows the click on "Upload a file instead" into the drop zone it
+  // opened, as it follows "Paste a link instead" into the link input.
+  useEffect(() => {
+    if (!showUpload || !focusZoneOnOpen.current) return;
+    focusZoneOnOpen.current = false;
+    zoneInputRef.current?.focus();
+  }, [showUpload, zoneInputRef]);
 
   const { discard: discardPhotos } = photos;
   const clear = useCallback(() => {
@@ -1084,9 +1108,30 @@ function FileField({
     );
   }
 
-  // Open from the start when a link is the only way in; behind the toggle when
-  // it is the second way beside an upload; never when the host switched it off.
-  const linkOpen = allowUrl && (!canUpload || showUrl);
+  // Open from the start when a link is the only way in, or the first one, on a
+  // web page; behind the toggle when it is the second way beside an upload;
+  // never when the host switched it off.
+  const linkOpen = allowUrl && (!canUpload || showUrl || webpage);
+  // A web page field beside an upload: the link input leads, and the upload -
+  // the drop zone, the camera and the team's files it holds - waits behind
+  // "Upload a file instead" until the person opens it, the mirror of "Paste a
+  // link instead". Only the empty field's ways in fold: a file it holds, from
+  // whichever way it came, shows as ever.
+  const linkFirst = webpage && canUpload;
+  const uploadFolded = linkFirst && !showUpload;
+  // The drop zone itself folds only while nothing is arriving: a file on its
+  // way - a Replace from the card, a file the list's drop area placed in this
+  // row - shows its progress where the zone stands, as on any field.
+  const zoneFolded = uploadFolded && !uploading;
+  // Whether the drop zone, and the file input the field's label names in it,
+  // is on the page: not while it is folded, nor while a held file's card or
+  // the camera's pages stand in its place.
+  const zoneShown = canUpload && !zoneFolded && !(hasFile && !uploading) && !photos.held;
+  // Whether the link input is the control the field's label names: when there
+  // is no file input, or, on a web page, whenever the drop zone is not shown.
+  const linkNamed = !canUpload || (webpage && !zoneShown);
+  // Whether the value is the text the open link input typed itself.
+  const typingLink = linkOpen && typedUrl !== null && value?.url === typedUrl;
   // The line that stands where the dropzone would, for as long as it would. It
   // says a link may be pasted instead, so it stands only where one may be.
   const noUploadLineShown = !canUpload && allowUrl && !hasFile && !uploading;
@@ -1164,6 +1209,19 @@ function FileField({
       )}
     </>
   );
+  // The quiet text actions that open a folded way in: "Paste a link instead"
+  // under a drop zone, "Upload a file instead" under a web page's link. A
+  // studio's is a mono footnote; an app's is a quiet text action in the page's
+  // face, underlined under the pointer.
+  const quietToggleClass = cn(
+    'flex w-fit items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50 max-sm:min-h-11',
+    isApp
+      ? 'gap-1.5 text-[13px] underline-offset-4 hover:underline'
+      : 'gap-1 font-mono text-[11px]',
+    focusOutlineClass,
+    'focus-visible:outline-offset-2',
+  );
+  const quietToggleIconClass = cn('shrink-0', isApp ? 'h-3.5 w-3.5' : 'h-3 w-3');
   const linkBits = (
     <>
       {/* URL escape hatch - collapsed by default to keep the happy path clean.
@@ -1178,8 +1236,9 @@ function FileField({
       {linkOpen ? (
         <input
           type="text"
-          // With no file input, this is the control the field's label names.
-          id={canUpload ? undefined : domId}
+          // With no file input, or with it folded away behind a web page's
+          // link, this is the control the field's label names.
+          id={linkNamed ? domId : undefined}
           // Focus follows the click that opened it. Rendered from the start, the
           // same attribute would pull focus into the form on page load - and on
           // a form with several file fields, the last one would win.
@@ -1190,9 +1249,11 @@ function FileField({
           // the file input, so without this the placeholder was the only thing
           // a screen reader announced here - and the placeholder used to name a
           // storage scheme. With no upload, it still says what the input is for.
-          aria-label={s.fileUrlAria(fieldLabel(field.title, field.name, presentation))}
+          aria-label={(webpage ? s.webpageUrlAria : s.fileUrlAria)(
+            fieldLabel(field.title, field.name, presentation),
+          )}
           aria-describedby={noUploadLineShown ? noUploadLineId : undefined}
-          aria-invalid={canUpload ? undefined : !!error}
+          aria-invalid={linkNamed ? !!error : undefined}
           placeholder={s.urlPlaceholder}
           onChange={(e) => {
             forgetPhotoRefusal();
@@ -1216,24 +1277,30 @@ function FileField({
             type="button"
             disabled={busy}
             onClick={() => setShowUrl(true)}
-            className={cn(
-              'flex w-fit items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50 max-sm:min-h-11',
-              // A studio's aside is a mono footnote; an app's is a quiet text
-              // action in the page's face, underlined under the pointer.
-              isApp
-                ? 'gap-1.5 text-[13px] underline-offset-4 hover:underline'
-                : 'gap-1 font-mono text-[11px]',
-              focusOutlineClass,
-              'focus-visible:outline-offset-2',
-            )}
+            className={quietToggleClass}
           >
-            <Link2
-              className={cn('shrink-0', isApp ? 'h-3.5 w-3.5' : 'h-3 w-3')}
-              aria-hidden="true"
-            />
+            <Link2 className={quietToggleIconClass} aria-hidden="true" />
             {s.pasteUrlInstead}
           </button>
         )
+      )}
+      {/* The upload a web page's link input leads, folded until it is asked
+      for, while the field holds nothing and nothing is on its way. Focus
+      moves into the drop zone it opens, as it moves into the link input
+      "Paste a link instead" opens. */}
+      {uploadFolded && !hasFile && !uploading && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            focusZoneOnOpen.current = true;
+            setShowUpload(true);
+          }}
+          className={quietToggleClass}
+        >
+          <Upload className={quietToggleIconClass} aria-hidden="true" />
+          {s.uploadFileInstead}
+        </button>
       )}
     </>
   );
@@ -1394,7 +1461,19 @@ function FileField({
       );
     }
 
-    if (inRow && !photos.held && (hasFile || uploading || field.kind === 'image')) {
+    // A document row whose value is a link keeps the row's whole body, with
+    // its link input holding the address rather than the file line: while an
+    // address is typed, so the input stays the same element under the cursor
+    // and the line does not take its place mid-word, and on a web page for
+    // any readable link, so a saved address can be read and edited in place.
+    // Other kinds keep their line, a recording's player above all.
+    const rowLink =
+      inRow &&
+      field.kind === 'document' &&
+      hasFile &&
+      !uploading &&
+      (typingLink || (linkFirst && isReadableLink(urlValue)));
+    if (inRow && !photos.held && !rowLink && (hasFile || uploading || field.kind === 'image')) {
       if (field.kind === 'image') {
         // One picture of the list's grid, named.
         return (
@@ -1485,6 +1564,9 @@ function FileField({
           )}
         </div>
       );
+    } else if (rowLink) {
+      // The link input below holds the value; a row's own cross removes it.
+      content = null;
     } else if (hasFile && !uploading) {
       const replace = () => (fileSource ? setPickerOpen(true) : openFileDialog());
       const actions = (
@@ -1548,6 +1630,9 @@ function FileField({
           )}
         </div>
       );
+    } else if (zoneFolded) {
+      // A web page's empty field: its link input, above, is the way in.
+      content = null;
     } else {
       // The big drop zone: a click anywhere in it browses, a file dragged over
       // it turns its edge to the accent, and over the limit its edge is red.
@@ -1646,6 +1731,8 @@ function FileField({
               onTake={() => openCamera(null)}
             />
           )}
+          {/* A web page's link leads, above the upload it folds. */}
+          {linkFirst && linkBits}
           {content}
           {tooLarge && maxFileBytes !== undefined && (
             <FileTooLarge
@@ -1656,9 +1743,9 @@ function FileField({
               onDismiss={() => setTooLarge(null)}
             />
           )}
-          {cameraBits}
+          {!uploadFolded && cameraBits}
           {alerts}
-          {linkBits}
+          {!linkFirst && linkBits}
           {/* With no upload, the team's files are a row of their own. */}
           {fileSource && !hasFile && !photos.held && !canUpload && (
             <FilePickerEntry
@@ -1702,6 +1789,8 @@ function FileField({
           onTake={() => openCamera(null)}
         />
       )}
+      {/* A web page's link leads, above the upload it folds. */}
+      {linkFirst && linkBits}
       {photos.held && photoKind ? (
         // The pages in place of the dropzone, and under them the file they
         // made once it is stored, or its upload while it is on its way.
@@ -1855,7 +1944,7 @@ function FileField({
             </>
           )}
         </div>
-      ) : (
+      ) : zoneFolded ? null : (
         // `role="presentation"` and no tab stop: this div is the drop TARGET and
         // the visual affordance, and the control inside it is a real
         // `<input type="file">`, which already has the right role and now has a
@@ -1904,7 +1993,7 @@ function FileField({
         </div>
       )}
 
-      {cameraBits}
+      {!uploadFolded && cameraBits}
       {tooLarge && maxFileBytes !== undefined && (
         <FileTooLarge
           files={tooLarge}
@@ -1915,11 +2004,12 @@ function FileField({
         />
       )}
       {alerts}
-      {linkBits}
+      {!linkFirst && linkBits}
       {/* The host's files: a way in beside the upload and the link, offered
           while the field holds no file, as the dropzone is, and shut while a
-          file is arriving, as every other way in is. */}
-      {fileSource && !hasFile && !photos.held && (
+          file is arriving, as every other way in is. A web page folds them
+          with the upload. */}
+      {fileSource && !hasFile && !photos.held && !uploadFolded && (
         <FilePickerEntry
           ref={pickerEntryRef}
           id={choosingOnly ? domId : undefined}
