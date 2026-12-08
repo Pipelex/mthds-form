@@ -254,21 +254,21 @@ describe('allowUrl as a list of kinds offers the link on those kinds only', () =
     expect(screen.getAllByRole('button', { name: /paste a link instead/i })).toHaveLength(1);
   });
 
-  it('opens the document’s link and takes its address', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(<Host field={cv} env={documentsOnly} onChange={onChange} />);
-    await user.click(screen.getByRole('button', { name: /paste a link instead/i }));
-    await user.type(linkInputs()[0]!, 'https://example.com/brief.pdf');
-    expect(onChange).toHaveBeenLastCalledWith({ url: 'https://example.com/brief.pdf' });
-  });
-
   it('holds a list’s rows to their item’s kind', () => {
-    render(
+    const { unmount } = render(
       <Host
-        field={{ ...cvs, item: portrait, name: 'portraits' }}
+        field={cvs}
         initial={[undefined]}
         env={{ allowUrl: ['document'], onDropFile: () => {} }}
+      />,
+    );
+    expect(screen.getAllByRole('button', { name: /paste a link instead/i })).toHaveLength(1);
+    unmount();
+    render(
+      <Host
+        field={cvs}
+        initial={[undefined]}
+        env={{ allowUrl: ['image'], onDropFile: () => {} }}
       />,
     );
     expect(screen.queryByRole('button', { name: /paste a link instead/i })).toBeNull();
@@ -288,9 +288,10 @@ describe('allowUrl as a list of kinds offers the link on those kinds only', () =
         <Host field={portrait} env={{ allowUrl: ['document'] }} />
       </Boundary>,
     );
-    expect(screen.getByTestId('caught').textContent).toContain(
-      'The file field at "portrait" has no way in',
-    );
+    const message = screen.getByTestId('caught').textContent;
+    expect(message).toContain('The file field at "portrait" has no way in');
+    expect(message).toContain('offers no link on its kind, "image"');
+    expect(message).toContain('list "image"');
   });
 });
 

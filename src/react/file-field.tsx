@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { AudioPlayer } from './audio-player';
-import { InputFillContext, ListFileRowContext, ListRowContext } from './field-context';
+import { InputFillContext, ListRowContext } from './field-context';
 import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large';
 import {
   borderStrongClass,
@@ -372,7 +372,6 @@ function FileField({
   // In an app, a file in a list's row is one line of that list (a document)
   // or one picture of its grid (an image); the list draws the remove cross.
   const inRow = use(ListRowContext);
-  const inFileListRow = use(ListFileRowContext);
   // In an app's grid, an empty file input beside a neighbour fills its cell.
   const fill = use(InputFillContext);
   // Files over the upload limit, from the latest pick, until it is dismissed
@@ -612,6 +611,8 @@ function FileField({
   // PDF's title and the chip: the field's, as the form shows it. A list's row
   // shows none, so its file is named for what it is.
   const label = fieldLabel(field.title, field.name, presentation);
+  // The drop zone's own words, its file input's name where no label names it.
+  const zoneName = category === 'audio' ? s.dropRecordingOrBrowse : s.dropOrBrowse;
   const photoName = label || (field.kind === 'document' ? s.photoDocument : s.photoImage);
   const photos = usePhotoPages({
     kind: photoKind,
@@ -693,10 +694,11 @@ function FileField({
   const cameraFirst = intent === 'photo' || intent === 'scan';
   const pasteable = canUpload && intent === 'screenshot';
   // A web page is asked for by its address, which only a link input can take:
-  // where the host switched links off, the word has nothing to change, and
-  // neither does it in a row of an app list of files, which stays upload-first
-  // (`ListFileRowContext`).
-  const webpage = allowUrl && field.kind === 'document' && intent === 'webpage' && !inFileListRow;
+  // where the host switched a document's link off, the word has nothing to
+  // change. That is also what keeps an app list of web pages without links a
+  // list of files, its rows upload-first: the list draws them as files only
+  // then (`webpageList` in `list-field.tsx`).
+  const webpage = allowUrl && field.kind === 'document' && intent === 'webpage';
   const takePasted = useCallback(
     (blob: Blob | undefined) => {
       if (!blob) {
@@ -1039,8 +1041,12 @@ function FileField({
   // with no resolver nothing is on its way. Keyed by URI for the same reason
   // `resolvedSrc` is: an answer belonging to the previous value is not an answer
   // about this one.
+  // A typed address waiting out its pause is on its way too, and shows as
+  // such rather than as the broken picture a refusal draws.
+  const settlingTyped = directSrc !== undefined && paintedSrc === undefined;
   const previewPending =
-    !local && !previewSrc && !!storageUri && !!resolveUrl && resolved?.uri !== storageUri;
+    settlingTyped ||
+    (!local && !previewSrc && !!storageUri && !!resolveUrl && resolved?.uri !== storageUri);
 
   // A recording's length and whether the player is offered, read once it is
   // held and its address, when the host's resolver is asked for one, has come:
@@ -1130,7 +1136,7 @@ function FileField({
   const canChoose = fileSource !== undefined;
   if (!canUpload && !allowUrl && !canChoose) {
     throw new Error(
-      `The file field at "${id}" has no way in: the form's environment supplies no onDropFile and no fileSource, and its allowUrl offers no link on a ${category} field. Supply onDropFile so the file can be uploaded, let allowUrl offer a link on this kind (leave it unset, or list "${category}") so a link can be pasted, or supply a fileSource so a stored file can be chosen.`,
+      `The file field at "${id}" has no way in: the form's environment supplies no onDropFile and no fileSource, and its allowUrl offers no link on its kind, "${category}". Supply onDropFile so the file can be uploaded, let allowUrl offer a link on this kind (leave it unset, or list "${category}") so a link can be pasted, or supply a fileSource so a stored file can be chosen.`,
     );
   }
 
@@ -1509,7 +1515,7 @@ function FileField({
       (field.kind === 'document' || field.kind === 'audio') &&
       hasFile &&
       !uploading &&
-      (typingLink || (linkFirst && isReadableLink(urlValue)));
+      (typingLink || (webpage && isReadableLink(urlValue)));
     if (inRow && !photos.held && !rowLink && (hasFile || uploading || field.kind === 'image')) {
       if (field.kind === 'image') {
         // One picture of the list's grid, named.
@@ -1694,6 +1700,9 @@ function FileField({
           <input
             {...getInputProps({ tabIndex: 0 })}
             id={domId}
+            // A list's row draws no label of its own, so its file input says
+            // what it is for itself, as an empty picture tile's does.
+            aria-label={label ? undefined : zoneName}
             disabled={busy}
             aria-invalid={!!error}
           />
@@ -2004,6 +2013,9 @@ function FileField({
           <input
             {...getInputProps({ tabIndex: 0 })}
             id={domId}
+            // A list's row draws no label of its own, so its file input says
+            // what it is for itself, as an empty picture tile's does.
+            aria-label={label ? undefined : zoneName}
             disabled={busy}
             aria-invalid={!!error}
           />
@@ -2413,6 +2425,33 @@ interface RecordingFacts {
  */
 const TYPED_ADDRESS_PAUSE_MS = 300;
 
+/** How long a typed address stands unchanged before its picture is painted. */
+const TYPED_PREVIEW_PAUSE_MS = 400;
+
+/**
+ * `value`, or, while `settling`, `value` once it has stood unchanged for
+ * `delayMs` and `undefined` until then. Read in render, so a value that moves
+ * on is never answered by the one before it, not even for a frame, and every
+ * change starts the wait again, so an address typed back to one that had
+ * settled waits like any other.
+ */
+function useSettled<T>(value: T, settling: boolean, delayMs: number): T | undefined {
+  const [settled, setSettled] = useState<{ value: T } | null>(null);
+  // Forgotten in the render the value changes in, before anything is drawn.
+  const [seen, setSeen] = useState(value);
+  if (!Object.is(seen, value)) {
+    setSeen(value);
+    setSettled(null);
+  }
+  useEffect(() => {
+    if (!settling) return;
+    const timer = setTimeout(() => setSettled({ value }), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, settling, delayMs]);
+  if (!settling) return value;
+  return settled !== null && Object.is(settled.value, value) ? value : undefined;
+}
+
 /**
  * Reads a held recording's length and whether its address plays, again for
  * each new file or address, then keeps what the mounted player learns of that
@@ -2433,25 +2472,6 @@ const TYPED_ADDRESS_PAUSE_MS = 300;
  * as the player's, since a stale signed URL or a dropped request that fails
  * the probe would otherwise leave no player to fail and so nothing to ask.
  */
-/** How long a typed address stands unchanged before its picture is painted. */
-const TYPED_PREVIEW_PAUSE_MS = 400;
-
-/**
- * `value`, or, while `settling`, `value` once it has stood unchanged for
- * `delayMs` and `undefined` until then. Read in render, so a value that moves
- * on is never answered by the one before it, not even for a frame.
- */
-function useSettled<T>(value: T, settling: boolean, delayMs: number): T | undefined {
-  const [settled, setSettled] = useState<{ value: T } | null>(null);
-  useEffect(() => {
-    if (!settling) return;
-    const timer = setTimeout(() => setSettled({ value }), delayMs);
-    return () => clearTimeout(timer);
-  }, [value, settling, delayMs]);
-  if (!settling) return value;
-  return settled !== null && Object.is(settled.value, value) ? value : undefined;
-}
-
 function useRecordingFacts(
   active: boolean,
   file: Blob | undefined,

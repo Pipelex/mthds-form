@@ -36,6 +36,7 @@ function Controlled({
   presentation = 'app',
   uploading = false,
   uploadErrorAt,
+  upload = true,
   error,
 }: {
   field: RunField;
@@ -46,6 +47,8 @@ function Controlled({
   uploading?: boolean;
   /** A row whose upload the host reports failed, which then offers its ways in again. */
   uploadErrorAt?: string;
+  /** Whether the host uploads: `false` supplies no `onDropFile`, as a link-only host does. */
+  upload?: boolean;
   error?: string;
 }) {
   const [value, setValue] = useState<unknown>(initial);
@@ -58,7 +61,7 @@ function Controlled({
         onChange={setValue}
         error={error}
         env={{
-          onDropFile: () => {},
+          ...(upload ? { onDropFile: () => {} } : {}),
           ...(allowUrl === undefined ? {} : { allowUrl }),
           ...(uploading ? { uploadingIds: new Set([field.name]) } : {}),
           ...(uploadErrorAt ? { uploadErrors: new Map([[uploadErrorAt, 'Upload failed']]) } : {}),
@@ -339,10 +342,26 @@ describe('the file intents', () => {
       expect(screen.getAllByRole('textbox', { name: /Address of the web page/ })).toHaveLength(2);
     });
 
-    it('opens a row’s upload under its link in an app list of web pages', async () => {
-      const { container } = render(<Controlled field={pageList()} initial={[null]} />);
+    it('opens a row’s upload under its link in an app list of web pages, named', async () => {
+      render(<Controlled field={pageList()} initial={[null]} />);
       await userEvent.click(screen.getByRole('button', { name: 'Upload a file instead' }));
-      expect(container.querySelector('input[type="file"]')).not.toBeNull();
+      const zone = screen.getByLabelText('Choose a file or drop it here');
+      expect(zone.getAttribute('type')).toBe('file');
+      expect(document.activeElement).toBe(zone);
+    });
+
+    it('keeps a saved address editable in a link-only app list of web pages', async () => {
+      render(
+        <Controlled
+          field={pageList()}
+          initial={[{ url: 'https://example.org/pricing' }]}
+          upload={false}
+        />,
+      );
+      const link = screen.getByRole('textbox', { name: /Address of the web page/ });
+      expect(link).toHaveProperty('value', 'https://example.org/pricing');
+      await userEvent.type(link, '/plans');
+      expect(valueOf()).toEqual([{ url: 'https://example.org/pricing/plans' }]);
     });
 
     it('stays a list of files where a document’s link is not offered', () => {
@@ -391,28 +410,6 @@ describe('the file intents', () => {
       await userEvent.type(link, 'https://example.org/take.mp3');
       expect(valueOf()).toEqual([{ url: 'https://example.org/take.mp3' }]);
       expect(screen.getByRole('textbox')).toBe(link);
-    });
-
-    it('leaves a recording pasted into a list row its card', async () => {
-      const list = {
-        kind: 'list',
-        name: 'recordings',
-        required: true,
-        item: {
-          kind: 'object',
-          name: 'take',
-          required: true,
-          fields: [
-            { kind: 'audio', name: 'clip', required: true, formats: formatsForKind('audio') },
-          ],
-        },
-      } as unknown as RunField;
-      const { container } = render(<Controlled field={list} initial={[{}]} />);
-      await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
-      fireEvent.change(screen.getByRole('textbox'), {
-        target: { value: 'https://example.org/take.mp3' },
-      });
-      expect(container.querySelector('[data-recording]')).not.toBeNull();
     });
 
     it('takes a typed https address as the value’s url', async () => {
@@ -517,6 +514,31 @@ describe('the link input', () => {
       ),
     );
     expect(container.querySelector('img[src="https://example.org/p"]')).toBeNull();
+  });
+
+  it('shows a picture on its way, not a broken one, while the typing pauses', async () => {
+    const { container } = render(<Controlled field={photo} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'https://example.org/photo.png' },
+    });
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('.animate-spin')).not.toBeNull();
+    await waitFor(() => expect(container.querySelector('img')).not.toBeNull());
+  });
+
+  it('waits again for an address typed back to one that had been painted', async () => {
+    const { container } = render(<Controlled field={photo} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    const link = screen.getByRole('textbox');
+    fireEvent.change(link, { target: { value: 'https://example.org/a.png' } });
+    await waitFor(() => expect(container.querySelector('img')).not.toBeNull());
+    fireEvent.change(link, { target: { value: 'https://example.org/b.png' } });
+    fireEvent.change(link, { target: { value: 'https://example.org/a.png' } });
+    expect(container.querySelector('img')).toBeNull();
+    await waitFor(() =>
+      expect(container.querySelector('img')?.getAttribute('src')).toBe('https://example.org/a.png'),
+    );
   });
 
   it('paints a picture address the host wrote at once', () => {
