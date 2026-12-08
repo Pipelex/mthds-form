@@ -7,7 +7,7 @@
  * each; the form-level cases use the generated `meaning` fixtures.
  */
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import type {
@@ -28,16 +28,36 @@ import { numberEntry } from '../number-field';
 import { dateTimeValue, timeValue } from '../text-field';
 import { CONTRACTS, INPUT_FORM } from '../../__stories__/_generated/meaning';
 
-function Controlled({ field, initial }: { field: RunField; initial?: unknown }) {
+function Controlled({
+  field,
+  initial,
+  allowUrl,
+  presentation = 'app',
+  uploading = false,
+  error,
+}: {
+  field: RunField;
+  initial?: unknown;
+  allowUrl?: boolean;
+  presentation?: 'app' | 'studio';
+  /** The host reports the field's id as uploading, as it does through a Replace. */
+  uploading?: boolean;
+  error?: string;
+}) {
   const [value, setValue] = useState<unknown>(initial);
   return (
-    <FieldPresentationProvider presentation="app">
+    <FieldPresentationProvider presentation={presentation}>
       <FieldRenderer
         field={field}
         id={field.name}
         value={value}
         onChange={setValue}
-        env={{ onDropFile: () => {} }}
+        error={error}
+        env={{
+          onDropFile: () => {},
+          ...(allowUrl === undefined ? {} : { allowUrl }),
+          ...(uploading ? { uploadingIds: new Set([field.name]) } : {}),
+        }}
       />
       <output data-testid="value">{JSON.stringify(value ?? null)}</output>
     </FieldPresentationProvider>
@@ -199,6 +219,168 @@ describe('the file intents', () => {
   it('names the camera for scanning pages on a scan', () => {
     render(<Controlled field={file('document', 'scan')} />);
     expect(screen.getByText('Scan pages')).toBeTruthy();
+  });
+
+  describe('a web page', () => {
+    const page = (): FileRunField => ({ ...file('document', 'webpage'), name: 'page' });
+
+    it.each(['app', 'studio'] as const)(
+      'opens the link input first, with the upload folded behind it (%s)',
+      async (presentation) => {
+        const { container } = render(<Controlled field={page()} presentation={presentation} />);
+        // The form's label for the field: its title in an app, its name in a studio.
+        const link = screen.getByRole('textbox', { name: /^Address of the web page for page$/i });
+        expect(link.id).not.toBe('');
+        expect(container.querySelector(`label[for="${link.id}"]`)).not.toBeNull();
+        expect(container.querySelector('input[type="file"]')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Paste a link instead' })).toBeNull();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Upload a file instead' }));
+        const zone = container.querySelector('input[type="file"]')!;
+        expect(zone).not.toBeNull();
+        expect(document.activeElement).toBe(zone);
+        expect(link.compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Upload a file instead' })).toBeNull();
+      },
+    );
+
+    it.each(['app', 'studio'] as const)(
+      'keeps the cursor and the label on the link once the opened upload gives way (%s)',
+      async (presentation) => {
+        const { container } = render(
+          <Controlled field={page()} presentation={presentation} error="Required" />,
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Upload a file instead' }));
+        const link = screen.getByRole('textbox', { name: /^Address of the web page for page$/i });
+        await userEvent.type(link, 'h');
+        // The card stands where the drop zone stood: the label names the link.
+        expect(container.querySelector('input[type="file"][id]')).toBeNull();
+        expect(container.querySelector(`label[for="${link.id}"]`)).not.toBeNull();
+        expect(link.getAttribute('aria-invalid')).toBe('true');
+        // The drop zone comes back when the address is cleared, and the cursor stays.
+        await userEvent.clear(link);
+        expect(container.querySelector('input[type="file"]')).not.toBeNull();
+        expect(document.activeElement).toBe(link);
+      },
+    );
+
+    it.each(['app', 'studio'] as const)(
+      'shows a file on its way while the upload is folded (%s)',
+      (presentation) => {
+        render(
+          <Controlled
+            field={page()}
+            presentation={presentation}
+            uploading
+            initial={{ url: 'https://files.example.invalid/pricing.pdf', filename: 'pricing.pdf' }}
+          />,
+        );
+        expect(screen.getByText('Uploading…')).toBeTruthy();
+      },
+    );
+
+    it('keeps the link input while an address is typed into an app list row', async () => {
+      const list = {
+        kind: 'list',
+        name: 'sources',
+        required: true,
+        item: { kind: 'object', name: 'source', required: true, fields: [page()] },
+      } as unknown as RunField;
+      render(<Controlled field={list} initial={[{}]} />);
+      await userEvent.type(
+        screen.getByRole('textbox', { name: /Address of the web page/ }),
+        'https://example.org/pricing',
+      );
+      expect(valueOf()).toEqual([{ page: { url: 'https://example.org/pricing' } }]);
+      expect(screen.getByRole('textbox', { name: /Address of the web page/ })).toBeTruthy();
+    });
+
+    const structuredList = (): RunField =>
+      ({
+        kind: 'list',
+        name: 'sources',
+        required: true,
+        item: { kind: 'object', name: 'source', required: true, fields: [page()] },
+      }) as unknown as RunField;
+
+    it('shows a saved address in its link input in an app list row, to read and edit', () => {
+      render(
+        <Controlled
+          field={structuredList()}
+          initial={[{ page: { url: 'https://example.org/pricing' } }]}
+        />,
+      );
+      expect(screen.getByRole('textbox', { name: /Address of the web page/ })).toHaveProperty(
+        'value',
+        'https://example.org/pricing',
+      );
+    });
+
+    it('stays upload-first in a row of an app list of files', () => {
+      const list = {
+        kind: 'list',
+        name: 'pages',
+        required: true,
+        item: page(),
+      } as unknown as RunField;
+      const { container } = render(<Controlled field={list} initial={[{}]} />);
+      expect(screen.queryByRole('button', { name: 'Upload a file instead' })).toBeNull();
+      expect(screen.queryByRole('textbox', { name: /Address of the web page/ })).toBeNull();
+      expect(container.querySelectorAll('input[type="file"]').length).toBeGreaterThan(1);
+    });
+
+    it('leaves a recording pasted into a list row its card', async () => {
+      const list = {
+        kind: 'list',
+        name: 'recordings',
+        required: true,
+        item: {
+          kind: 'object',
+          name: 'take',
+          required: true,
+          fields: [
+            { kind: 'audio', name: 'clip', required: true, formats: formatsForKind('audio') },
+          ],
+        },
+      } as unknown as RunField;
+      const { container } = render(<Controlled field={list} initial={[{}]} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+      fireEvent.change(screen.getByRole('textbox'), {
+        target: { value: 'https://example.org/take.mp3' },
+      });
+      expect(container.querySelector('[data-recording]')).not.toBeNull();
+    });
+
+    it('takes a typed https address as the value’s url', async () => {
+      render(<Controlled field={page()} />);
+      await userEvent.type(
+        screen.getByRole('textbox', { name: 'Address of the web page for Page' }),
+        'https://example.org/pricing',
+      );
+      expect(valueOf()).toEqual({ url: 'https://example.org/pricing' });
+    });
+
+    it('keeps the link folded without the word', () => {
+      const { container } = render(<Controlled field={file('document', 'scan')} />);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Paste a link instead' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Upload a file instead' })).toBeNull();
+      expect(container.querySelector('input[type="file"]')).not.toBeNull();
+    });
+
+    it('changes nothing where links are off', () => {
+      const { container } = render(<Controlled field={page()} allowUrl={false} />);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Upload a file instead' })).toBeNull();
+      expect(container.querySelector('input[type="file"]')).not.toBeNull();
+    });
+
+    it('changes nothing on an image, which the word does not apply to', () => {
+      const { container } = render(<Controlled field={picture('webpage')} />);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Paste a link instead' })).toBeTruthy();
+      expect(container.querySelector('input[type="file"]')).not.toBeNull();
+    });
   });
 });
 

@@ -567,6 +567,18 @@ export interface FieldStrings {
   pasteNoImage: string;
   /** The camera action of a scan field (`intent = "scan"`), in place of `takePhoto`. */
   scanPages: string;
+  /**
+   * The quiet action under a web page field's link input (`intent =
+   * "webpage"`), which opens the upload that link-first field folds away: the
+   * mirror of `pasteUrlInstead`.
+   */
+  uploadFileInstead: string;
+  /**
+   * The accessible name of a web page field's link input, given the field's
+   * label as the form shows it, in place of `fileUrlAria`: the address it asks
+   * for is the page's, not a file's. Empty inside a list row, as there.
+   */
+  webpageUrlAria: (label: string) => string;
   /** A result table's total row, before the column's name. */
   aggregateSum: string;
   /** A result table's average row. */

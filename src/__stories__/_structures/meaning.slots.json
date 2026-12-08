@@ -98,6 +98,10 @@
       "slots": [{ "name": "attachment", "concept": "Document", "hints": { "intent": "scan" } }]
     },
     {
+      "code": "webpage_link",
+      "slots": [{ "name": "page", "concept": "Document", "hints": { "intent": "webpage" } }]
+    },
+    {
       "code": "roles",
       "slots": [
         { "name": "invoice", "concept": "Invoice", "hints": { "role": "context" } },

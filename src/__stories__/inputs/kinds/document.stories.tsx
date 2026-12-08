@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { AppForm, FIFTY_MB, documentValue, fileOfSize, pickFiles } from '../../app-form';
 import { fileSourceOf } from '../../story-file-picker';
+import { CONTRACTS as MEANING, INPUT_FORM as MEANING_FORM } from '../../_generated/meaning';
 
 /**
  * Document: a big dashed drop zone that fills its card, its upload icon, the
@@ -148,5 +149,48 @@ export const SeveralOverTheLimit: Story = {
       ),
     );
     await waitFor(() => expect(canvas.getAllByText('statutes-2024.pdf').length).toBeGreaterThan(0));
+  },
+};
+
+/**
+ * A web page (`intent = "webpage"`, the `meaning` case's `webpage_link`), in
+ * its card on the grid, where the host takes links: the link input leads and
+ * the drop zone waits behind "Upload a file instead", which opens it under the
+ * link with Pick from your team's files inside it.
+ */
+const WEBPAGE = {
+  pipeCode: 'webpage_link',
+  domain: 'meaning',
+  contracts: MEANING,
+  inputForm: MEANING_FORM,
+  allowUrl: true,
+} as const;
+
+export const WebpageEmpty: Story = {
+  args: { ...WEBPAGE, fileSource: fileSourceOf('team') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getAllByRole('textbox', { name: 'Address of the web page for Page' }),
+    ).toHaveLength(2);
+    await expect(canvasElement.querySelectorAll('[data-drop-zone]')).toHaveLength(0);
+    await expect(canvas.queryAllByRole('button', { name: /team's files/ })).toHaveLength(0);
+    const [upload] = canvas.getAllByRole('button', { name: 'Upload a file instead' });
+    await userEvent.click(upload!);
+    await waitFor(() => expect(canvasElement.querySelectorAll('[data-drop-zone]')).toHaveLength(1));
+    const [entry] = canvas.getAllByRole('button', { name: /team's files/ });
+    await expect(entry!.closest('[data-drop-zone]')).not.toBeNull();
+  },
+};
+
+export const WebpageGiven: Story = {
+  args: { ...WEBPAGE, initialValues: { page: { url: 'https://example.org/pricing' } } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const link of canvas.getAllByRole('textbox', {
+      name: 'Address of the web page for Page',
+    })) {
+      await expect(link).toHaveValue('https://example.org/pricing');
+    }
   },
 };

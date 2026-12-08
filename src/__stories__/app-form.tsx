@@ -44,8 +44,12 @@ export interface AppFormProps {
   holdUploads?: boolean;
   /** Draws the inputs one under the other rather than on the grid. */
   layout?: 'stack' | 'grid';
+  /** Whether a link may be pasted into a file input (`false` by default, as the canvas draws it). */
+  allowUrl?: boolean;
   contracts?: PipeIOContracts;
   inputForm?: InputForm;
+  /** The case's `domain` line, when `contracts` and `inputForm` are another case's than `inputs`. */
+  domain?: string;
 }
 
 export function AppForm({
@@ -62,14 +66,16 @@ export function AppForm({
   upload = true,
   holdUploads,
   layout = 'grid',
+  allowUrl = false,
   contracts = CONTRACTS,
   inputForm = INPUT_FORM,
+  domain = 'inputs',
 }: AppFormProps) {
-  const contract = getPipeIOContract(contracts, 'inputs', pipeCode);
-  const descriptor = getPipeInputForm(inputForm, 'inputs', pipeCode);
+  const contract = getPipeIOContract(contracts, domain, pipeCode);
+  const descriptor = getPipeInputForm(inputForm, domain, pipeCode);
   if (!contract || !descriptor) {
     throw new Error(
-      `No fixture entry for inputs.${pipeCode}. Did the case change without \`make fixtures\`?`,
+      `No fixture entry for ${domain}.${pipeCode}. Did the case change without \`make fixtures\`?`,
     );
   }
   const prepareFields = React.useMemo(
@@ -113,7 +119,7 @@ export function AppForm({
       generated={generatedSet}
       maxFileBytes={maxFileBytes}
       upgradeHref={upgradeHref}
-      allowUrl={false}
+      allowUrl={allowUrl}
     />
   );
 }

@@ -5,6 +5,7 @@ import { CaseForm } from '../case-form';
 import { CONTRACTS, INPUT_FORM } from '../_generated/files';
 import { CONTRACTS as STATES, INPUT_FORM as STATES_FORM } from '../_generated/states';
 import { CONTRACTS as TRIPS, INPUT_FORM as TRIPS_FORM } from '../_generated/trips';
+import { CONTRACTS as MEANING, INPUT_FORM as MEANING_FORM } from '../_generated/meaning';
 import { TOUCH_TARGET, atWidth, expectClearOf, expectTouchTarget, pinnedTo } from '../touch-target';
 
 /**
@@ -304,5 +305,56 @@ export const TripRequestDesktop: Story = {
     for (const option of within(canvasElement).getAllByRole('radio')) {
       await expect(Math.round(option.getBoundingClientRect().height)).toBe(34);
     }
+  },
+};
+
+// ─── A web page ──────────────────────────────────────────────────────────────
+
+const webpage = {
+  contracts: MEANING,
+  inputForm: MEANING_FORM,
+  domain: 'meaning',
+  pipeCode: 'webpage_link',
+};
+
+/**
+ * **A web page, on a phone.** The link input leads, 44 pixels tall as every
+ * app input, and "Upload a file instead" under it grows to 44 pixels as "Paste
+ * a link instead" does; opening it brings the drop zone under the link, with
+ * nothing scrolling sideways.
+ */
+export const WebpagePhone: Story = {
+  name: 'A web page, phone',
+  ...pinnedTo('phone'),
+  args: webpage,
+  play: async ({ canvasElement }) => {
+    await atWidth('phone');
+    await expectNoSidewaysScroll(canvasElement);
+    const canvas = within(canvasElement);
+    const links = canvas.getAllByRole('textbox', { name: 'Address of the web page for Page' });
+    await expect(links).toHaveLength(2);
+    for (const link of links) await expect(link.getBoundingClientRect().height).toBe(TOUCH_TARGET);
+    const toggles = buttons(canvasElement, S.uploadFileInstead);
+    await expect(toggles).toHaveLength(2);
+    for (const toggle of toggles) await expectTouchTarget(toggle);
+    await userEvent.click(toggles[0]!);
+    await waitFor(() => expect(canvasElement.querySelectorAll('[data-drop-zone]')).toHaveLength(1));
+    await expectNoSidewaysScroll(canvasElement);
+  },
+};
+
+/** **A web page given, on a phone**: a long address stays inside the form. */
+export const WebpageGivenPhone: Story = {
+  name: 'A web page given, phone',
+  ...pinnedTo('phone'),
+  args: {
+    ...webpage,
+    initialValues: {
+      page: { url: 'https://example.org/en-GB/pricing/enterprise-plans-and-volume-discounts' },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await atWidth('phone');
+    await expectNoSidewaysScroll(canvasElement);
   },
 };

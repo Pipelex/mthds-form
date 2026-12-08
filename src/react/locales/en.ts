@@ -328,6 +328,9 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   pasteScreenshot: 'Paste a screenshot',
   pasteNoImage: 'The clipboard holds no picture.',
   scanPages: 'Scan pages',
+  uploadFileInstead: 'Upload a file instead',
+  webpageUrlAria: (label) =>
+    label ? `Address of the web page for ${label}` : 'Address of the web page',
   aggregateSum: 'Total',
   aggregateAverage: 'Average',
   verdictCountsAria: 'By verdict',
