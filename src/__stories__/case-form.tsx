@@ -14,6 +14,7 @@ import {
   type FieldPresentation,
   type PdfWorkerConfig,
   type AllowUrl,
+  type PictureOrigins,
 } from '../react';
 import { standInUpload } from './stand-in-upload';
 
@@ -89,6 +90,12 @@ export interface CaseFormProps {
    */
   allowUrl?: AllowUrl;
   /**
+   * `FieldEnv.pictureOrigins`: the web origins, beside the page's own, a file
+   * field paints a picture from; `[]` shows every third party's picture as a
+   * link. Absent, every address is painted.
+   */
+  pictureOrigins?: PictureOrigins;
+  /**
    * `FieldEnv.pdfWorker`: pdf.js's worker, which draws a PDF a file field holds
    * page by page. Absent, a PDF's preview is its compact card.
    */
@@ -125,6 +132,7 @@ export function CaseForm({
   presentation = 'studio',
   upload = true,
   allowUrl,
+  pictureOrigins,
   pdfWorker,
 }: CaseFormProps) {
   const fields = React.useMemo(() => {
@@ -141,6 +149,7 @@ export function CaseForm({
       uploadingIds: uploadingIds ? new Set(uploadingIds) : undefined,
       uploadErrors: failures,
       allowUrl,
+      pictureOrigins,
       pdfWorker,
       // The id is `<pipeCode>-<path>`, and the path is what a host writes back
       // to (docs/upload-seam.md). The object URL is never revoked: a story's
@@ -159,7 +168,7 @@ export function CaseForm({
           }
         : undefined,
     }),
-    [disabled, uploadingIds, failures, allowUrl, pdfWorker, upload, pipeCode],
+    [disabled, uploadingIds, failures, allowUrl, pictureOrigins, pdfWorker, upload, pipeCode],
   );
 
   return (

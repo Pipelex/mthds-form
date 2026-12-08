@@ -44,6 +44,7 @@ import { FilePicker, FilePickerEntry } from './file-picker';
 import { firstFocusable, followingFocusable } from './focus';
 import { ListDropAreaContext, type ListDropArea, type PlacedFile } from './list-drop-area';
 import { ListFileDrop, useListDropReport } from './list-file-drop';
+import { ListLink } from './list-link';
 import { destinationOf, movedId, type RowMove } from './row-moves';
 
 interface ListFieldProps {
@@ -372,6 +373,23 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
       landing.current = placement.targets[count - 1] ?? null;
     }
     return count;
+  };
+
+  // An app's list of files also takes an address, where the host offers the
+  // link on its item's kind: typed under its drop area, it becomes a file of
+  // the list, in the first free row or a new one after the last, by the same
+  // placement a dropped file gets. With no upload it is the way in, open from
+  // the start. A list of web pages is rows of addresses already.
+  const linkOffered = fileList !== null && urlAllowedFor(env?.allowUrl, fileList.kind);
+  const linkRoom = linkOffered ? roomForDroppedFiles(items, field.maxItemCount, isFreeRow) : 0;
+  const addLink = (url: string): boolean => {
+    const placement = placeDroppedFiles(items, 1, field.maxItemCount, isFreeRow);
+    const target = placement.targets[0];
+    if (target === undefined) return false;
+    const next = placement.items;
+    next[target] = { url };
+    onChange(next);
+    return true;
   };
 
   const label = fieldLabel(field.title, field.name, presentation);
@@ -752,6 +770,14 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         {header}
         {itemDescription && <FieldDescription>{itemDescription}</FieldDescription>}
         {body}
+        {linkOffered && !json && (
+          <ListLink
+            label={label}
+            only={!dropOffered}
+            disabled={!!env?.disabled || linkRoom === 0}
+            onAdd={addLink}
+          />
+        )}
         {/* On a touch screen, a list of files still takes photos: "Take photo"
             adds an empty row, whose own camera makes the file, page by page. */}
         {fileList && dropOffered && takesPhotos(fileList) && !json && (

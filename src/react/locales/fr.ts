@@ -359,6 +359,9 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   uploadFileInstead: 'Envoyez plutôt un fichier',
   webpageUrlAria: (label) =>
     label ? `Adresse de la page web pour ${label}` : 'Adresse de la page web',
+  listUrlAria: (label) =>
+    label ? `Lien vers un fichier à ajouter à ${label}` : 'Lien vers un fichier à ajouter',
+  addLink: 'Ajouter le lien',
   aggregateSum: 'Total',
   aggregateAverage: 'Moyenne',
   verdictCountsAria: 'Par verdict',

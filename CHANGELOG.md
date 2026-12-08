@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **`pictureOrigins` keeps a third party's picture a link**: `FieldEnv.pictureOrigins` and `MethodForm`'s `pictureOrigins` (`PictureOrigins`, exported from `./react`) name the web origins, beside the page's own, a file field paints a picture from, `[]` for the page's own alone; a picture field's address, or a document's that names a picture, on any other origin is never loaded, and shows as the link card with "Open in a new tab" in `studio` and as the file's line with Replace and Remove in `app`. Absent, every address is painted as before, and a stored reference still paints through `resolveUrl`. See [docs/upload-seam.md](docs/upload-seam.md#which-addresses-a-field-paints-as-a-picture).
+- **An `app` list of files takes an address**: where the host offers the link on the item's kind, "Paste a link instead" under the list's drop area opens an input and an "Add link" button, and the address, added by the button or by Enter, becomes a file of the list in its first free row or a new one; with no upload the input is open from the start. The strings `listUrlAria(label)` and `addLink` are new, in English and French. See [docs/upload-seam.md](docs/upload-seam.md#a-list-of-files-in-app).
+
+### Fixed
+
+- **A filled file in an `app` list row of structures keeps its actions**: a file field of a structure in a list's row, filled by an upload, a link, an example or a past run, shows Replace, Remove and, where the link is offered, "Paste a link instead", as the same structure does outside a list, where it was a bare file line that only removing the whole row could change.
+
 ## [v0.50.0] - 2026-12-08
 
 ### Added

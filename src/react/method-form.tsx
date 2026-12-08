@@ -52,6 +52,7 @@ import type { LoadBytes, OpenExternal, PdfWorkerConfig } from './result-env';
 import { destinationOf, movedId, type RowMove } from './row-moves';
 import { cn } from './utils';
 import { allowUrlKey, allowUrlOfKey, type AllowUrl } from './allow-url';
+import { pictureOriginsKey, pictureOriginsOfKey, type PictureOrigins } from './picture-origins';
 
 /**
  * A whole method's input form: every input of one pipe, built from its
@@ -903,6 +904,12 @@ export interface MethodFormProps {
    * and a list of file kinds keeps it on those kinds only (`['document']`).
    */
   allowUrl?: AllowUrl;
+  /**
+   * `FieldEnv.pictureOrigins`: the web origins, beside the page's own, a file
+   * field paints a picture from; `[]` keeps every picture at a third party's
+   * address a link. Absent, every web address is painted.
+   */
+  pictureOrigins?: PictureOrigins;
   /** `FieldEnv.resolveUrl`: turns a stored reference into a URL a preview can load. */
   resolveUrl?: FormResolveUrl;
   /** `FieldEnv.loadBytes`: a stored file's bytes, from which a stored PDF's pages are drawn. */
@@ -1023,6 +1030,7 @@ function MethodFormFields({
   form,
   disabled,
   allowUrl: allowUrlGiven,
+  pictureOrigins: pictureOriginsGiven,
   resolveUrl,
   loadBytes,
   pdfWorker,
@@ -1070,6 +1078,8 @@ function MethodFormFields({
   // environment below is not remade for a new array saying the same thing.
   const urlKey = allowUrlKey(allowUrlGiven);
   const allowUrl = useMemo(() => allowUrlOfKey(urlKey), [urlKey]);
+  const originsKey = pictureOriginsKey(pictureOriginsGiven);
+  const pictureOrigins = useMemo(() => pictureOriginsOfKey(originsKey), [originsKey]);
   const uploadErrors = useMemo(
     () => new Map([...failedUploadIds].map((id) => [id, s.uploadFailed] as const)),
     [failedUploadIds, s.uploadFailed],
@@ -1089,6 +1099,7 @@ function MethodFormFields({
       onRemoveItem: removeItem,
       rowMoves,
       allowUrl,
+      pictureOrigins,
       resolveUrl,
       loadBytes,
       pdfWorker,
@@ -1110,6 +1121,7 @@ function MethodFormFields({
       removeItem,
       rowMoves,
       allowUrl,
+      pictureOrigins,
       resolveUrl,
       loadBytes,
       pdfWorker,

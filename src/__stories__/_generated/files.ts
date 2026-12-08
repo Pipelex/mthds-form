@@ -10,6 +10,7 @@ import type { InputForm, OutputForm, PipeIOContracts } from 'mthds/protocol';
 
 /** Every pipe_ref this case projects, in sorted order. */
 export const PIPE_REFS = [
+  'files.candidates',
   'files.document_and_image',
   'files.many_files',
   'files.native_vs_refined_document',
@@ -21,6 +22,197 @@ export const PIPE_REFS = [
 ] as const;
 
 export const CONTRACTS: PipeIOContracts = {
+  'files.candidates': {
+    inputs: {
+      candidates: {
+        concept_ref: 'files.Candidate',
+        item_count: null,
+        json_schema: {
+          items: {
+            $defs: {
+              DocumentContent: {
+                description: 'A document',
+                properties: {
+                  filename: {
+                    anyOf: [
+                      {
+                        type: 'string',
+                      },
+                      {
+                        type: 'null',
+                      },
+                    ],
+                    default: null,
+                    description: 'The original filename of the document',
+                    title: 'Filename',
+                  },
+                  mime_type: {
+                    anyOf: [
+                      {
+                        type: 'string',
+                      },
+                      {
+                        type: 'null',
+                      },
+                    ],
+                    default: null,
+                    description: 'The MIME type of the document',
+                    title: 'Mime Type',
+                  },
+                  public_url: {
+                    anyOf: [
+                      {
+                        type: 'string',
+                      },
+                      {
+                        type: 'null',
+                      },
+                    ],
+                    default: null,
+                    description: 'The public HTTPS URL of the document',
+                    title: 'Public Url',
+                  },
+                  snippet: {
+                    anyOf: [
+                      {
+                        type: 'string',
+                      },
+                      {
+                        type: 'null',
+                      },
+                    ],
+                    default: null,
+                    description: 'A text snippet or excerpt from the document',
+                    title: 'Snippet',
+                  },
+                  title: {
+                    anyOf: [
+                      {
+                        type: 'string',
+                      },
+                      {
+                        type: 'null',
+                      },
+                    ],
+                    default: null,
+                    description: 'The title of the document or source',
+                    title: 'Title',
+                  },
+                  url: {
+                    description:
+                      'The document URL: a storage URI, an HTTP(S) URL, or a base64 data URL',
+                    title: 'Url',
+                    type: 'string',
+                  },
+                },
+                required: ['url'],
+                title: 'DocumentContent',
+                type: 'object',
+              },
+            },
+            description: 'A candidate and their CV',
+            properties: {
+              cv: {
+                $ref: '#/$defs/DocumentContent',
+                description: 'Their CV',
+              },
+              full_name: {
+                description: "The candidate's full name",
+                title: 'Full Name',
+                type: 'string',
+              },
+            },
+            required: ['full_name', 'cv'],
+            title: 'files.Candidate',
+            type: 'object',
+          },
+          type: 'array',
+        },
+        multiplicity: 'variable',
+        presence: 'plain',
+      },
+    },
+    output: {
+      concept_ref: 'native.Text',
+      item_count: null,
+      json_schema: {
+        description: 'A text',
+        properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
+          text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The text',
+            title: 'Text',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
+          },
+        },
+        title: 'native.Text',
+        type: 'object',
+      },
+      multiplicity: 'single',
+      optional: false,
+    },
+  },
   'files.document_and_image': {
     inputs: {
       attachment: {
@@ -2046,6 +2238,40 @@ export const CONTRACTS: PipeIOContracts = {
 };
 
 export const INPUT_FORM: InputForm = {
+  'files.candidates': {
+    fields: [
+      {
+        concept_ref: 'files.Candidate',
+        description: 'A candidate and their CV',
+        gating: false,
+        item: {
+          concept_ref: 'files.Candidate',
+          description: 'A candidate and their CV',
+          fields: [
+            {
+              description: "The candidate's full name",
+              kind: 'text',
+              name: 'full_name',
+              required: true,
+            },
+            {
+              concept_ref: 'native.Document',
+              description: 'Their CV',
+              kind: 'document',
+              name: 'cv',
+              required: true,
+            },
+          ],
+          kind: 'object',
+          required: true,
+        },
+        kind: 'list',
+        name: 'candidates',
+        presence: 'plain',
+        required: true,
+      },
+    ],
+  },
   'files.document_and_image': {
     fields: [
       {
@@ -2225,6 +2451,15 @@ export const INPUT_FORM: InputForm = {
  * standard puts it, beside the input schemas.
  */
 export const OUTPUT_FORM: OutputForm = {
+  'files.candidates': {
+    field: {
+      concept_ref: 'native.Text',
+      description: 'A text',
+      kind: 'prose',
+      name: 'output',
+      required: true,
+    },
+  },
   'files.document_and_image': {
     field: {
       concept_ref: 'native.Text',
@@ -2306,6 +2541,7 @@ export const OUTPUT_FORM: OutputForm = {
  * every entry is the synthesized carrier's line, and the hero states its own.
  */
 export const PIPE_DESCRIPTIONS: Record<string, string> = {
+  'files.candidates': 'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'files.document_and_image':
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'files.many_files': 'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',

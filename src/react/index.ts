@@ -6,6 +6,7 @@
 
 export type { FieldEnv, FieldRendererProps } from './field-renderer';
 export type { AllowUrl, FileKind } from './allow-url';
+export type { PictureOrigins } from './picture-origins';
 export type { RowMove } from './row-moves';
 export { FieldRenderer } from './field-renderer';
 

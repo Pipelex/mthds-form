@@ -23,7 +23,7 @@ import { FieldDescription } from './field-shell';
 import { useFieldStrings } from './field-strings';
 import { OptionalToggle } from './optional-toggle';
 import { headingFaceClass } from './style-tokens';
-import { StructureDepthContext } from './field-context';
+import { ListRowContext, StructureDepthContext } from './field-context';
 import { FieldHeader, OptionalPill } from './field-shell';
 import { PasteJsonEditor, PasteJsonSwitch } from './paste-json';
 
@@ -282,25 +282,32 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
   );
 
   if (isApp) {
+    // A structure's fields are its own, never the list's row the structure
+    // may stand in: a file among them is a file field of the structure, with
+    // its Replace, its Remove and its link, as the same structure shows them
+    // outside a list, never one line of the list, whose cross removes the
+    // whole row. So the row's mark stops here.
     const fields = (
-      <StructureDepthContext value={depth + 1}>
-        {visible.map((child) => {
-          const childId = `${id}.${child.name}`;
-          const mark = markOf(child);
-          return (
-            <RefusedStructureContext key={child.name} value={mark.refused ? childId : null}>
-              <FieldRenderer
-                field={child}
-                value={ownProp(data, child.name)}
-                onChange={(v) => setChild(child.name, v)}
-                id={childId}
-                error={mark.message}
-                env={env}
-              />
-            </RefusedStructureContext>
-          );
-        })}
-      </StructureDepthContext>
+      <ListRowContext value={false}>
+        <StructureDepthContext value={depth + 1}>
+          {visible.map((child) => {
+            const childId = `${id}.${child.name}`;
+            const mark = markOf(child);
+            return (
+              <RefusedStructureContext key={child.name} value={mark.refused ? childId : null}>
+                <FieldRenderer
+                  field={child}
+                  value={ownProp(data, child.name)}
+                  onChange={(v) => setChild(child.name, v)}
+                  id={childId}
+                  error={mark.message}
+                  env={env}
+                />
+              </RefusedStructureContext>
+            );
+          })}
+        </StructureDepthContext>
+      </ListRowContext>
     );
     const optionalToggle = (folded.length > 0 || structureOpen) && (
       <OptionalToggle count={folded.length} expanded={expanded} onToggle={toggle} noun="field" />

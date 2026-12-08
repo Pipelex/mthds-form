@@ -579,6 +579,14 @@ export interface FieldStrings {
    * for is the page's, not a file's. Empty inside a list row, as there.
    */
   webpageUrlAria: (label: string) => string;
+  /**
+   * The accessible name of an app list of files' own link input, under its
+   * drop area, given the list's label: the address typed there is added to
+   * the list as a file of its own.
+   */
+  listUrlAria: (label: string) => string;
+  /** The button beside that input which adds the address typed there to the list. */
+  addLink: string;
   /** A result table's total row, before the column's name. */
   aggregateSum: string;
   /** A result table's average row. */

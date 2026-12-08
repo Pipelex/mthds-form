@@ -415,12 +415,16 @@ describe('the file intents', () => {
         required: true,
         item: { kind: 'audio', name: 'clip', required: true, formats: formatsForKind('audio') },
       } as unknown as RunField;
-      render(<Controlled field={list} initial={[{}]} uploadErrorAt="recordings.0" />);
-      await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
-      const link = screen.getByRole('textbox');
+      const { container } = render(
+        <Controlled field={list} initial={[{}]} uploadErrorAt="recordings.0" />,
+      );
+      // The row's own toggle; the list's, under its drop area, adds a new row.
+      const row = container.querySelector<HTMLElement>('[data-list-row]')!;
+      await userEvent.click(within(row).getByRole('button', { name: 'Paste a link instead' }));
+      const link = within(row).getByRole('textbox');
       await userEvent.type(link, 'https://example.org/take.mp3');
       expect(valueOf()).toEqual([{ url: 'https://example.org/take.mp3' }]);
-      expect(screen.getByRole('textbox')).toBe(link);
+      expect(within(row).getByRole('textbox')).toBe(link);
     });
 
     it('takes a typed https address as the value’s url', async () => {
