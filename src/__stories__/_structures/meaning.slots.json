@@ -102,6 +102,17 @@
       "slots": [{ "name": "page", "concept": "Document", "hints": { "intent": "webpage" } }]
     },
     {
+      "code": "webpage_list",
+      "slots": [
+        {
+          "name": "pages",
+          "concept": "Document",
+          "multiplicity": "variable",
+          "hints": { "intent": "webpage" }
+        }
+      ]
+    },
+    {
       "code": "roles",
       "slots": [
         { "name": "invoice", "concept": "Invoice", "hints": { "role": "context" } },

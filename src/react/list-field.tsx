@@ -13,6 +13,8 @@ import { focusOutlineClass, selectedHoverBorderClass } from './role-tokens';
 import { cn, isThenable } from './utils';
 import type { ListRunField, RunField } from '../core';
 import { conceptCategory, isFileField } from '../core/descriptor';
+import { intentOf } from '../core/hints';
+import { urlAllowedFor } from './allow-url';
 import { ConceptPill } from './concept-pill';
 import {
   fieldLabel,
@@ -208,6 +210,19 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // can take a second file dropped on it directly, and the first answer must
   // not free it. A throw is not caught here: the row's dropzone reports it.
   const fileItem = isFileField(field.item) ? field.item : null;
+  // A list of web pages, in an app, is a list of addresses: it is drawn as a
+  // list of rows with "Add item", each row a web page field that opens its
+  // link input first with its upload folded under it, as a single web page
+  // field does, rather than as a list of files, which adds through its own
+  // drop area and camera and whose rows stay upload-first. Only where a
+  // document's link is offered: without it there is no address to type, and
+  // the list of files is the way in.
+  const webpageList =
+    presentation === 'app' &&
+    fileItem?.kind === 'document' &&
+    intentOf(fileItem) === 'webpage' &&
+    urlAllowedFor(env?.allowUrl, 'document');
+  const fileList = webpageList ? null : fileItem;
   const tracksUploads = fileItem !== null;
   const rowEnv = useMemo<FieldEnv | undefined>(() => {
     if (!env || (staleErrors.size === 0 && !tracksUploads && !env.onPreparingFile)) return env;
@@ -298,7 +313,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // and the free-row test never targets one in flight. See docs/upload-seam.md,
   // "A list of files takes several files at once".
   const dropFile = rowEnv?.onDropFile;
-  const dropOffered = fileItem !== null && dropFile !== undefined;
+  const dropOffered = fileList !== null && dropFile !== undefined;
   const isFreeRow = (index: number) => {
     const rowId = `${id}.${index}`;
     return (
@@ -389,11 +404,11 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     presentation,
   );
 
-  const pickerSheet = fileSource && fileItem && (
+  const pickerSheet = fileSource && fileList && (
     <FilePicker
       source={fileSource}
       label={label}
-      formats={fileItem.formats}
+      formats={fileList.formats}
       multiple
       maxChoices={room}
       held={items}
@@ -433,7 +448,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     const top = depth === 0 && label.trim() !== '';
     const row = (item: unknown, index: number) => (
       <ListRowContext value>
-        <ListFileRowContext value={fileItem !== null}>
+        <ListFileRowContext value={fileList !== null}>
           <FieldRenderer
             // `required: true`: a row is in the array because the person added
             // it, so it is never optional.
@@ -486,7 +501,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
           }}
         />
       );
-    } else if (fileItem) {
+    } else if (fileList) {
       // A list of files: the big drop zone while it is empty, then the files
       // as lines, or the pictures as a grid, with "Add more" under them.
       const pickEntry = fileSource && (
@@ -517,13 +532,13 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
               )}
             >
               <Plus className="size-3.5 shrink-0" aria-hidden="true" />
-              {fileItem.kind === 'image' ? s.addMoreImages : s.addMoreFiles}
+              {fileList.kind === 'image' ? s.addMoreImages : s.addMoreFiles}
             </button>
           )
         ) : (
           <ListFileDrop
             label={label}
-            formats={fileItem.formats}
+            formats={fileList.formats}
             shut={!dropOpen}
             onPlace={placeFiles}
             maxFileBytes={env?.maxFileBytes}
@@ -533,7 +548,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             report={dropReport}
             buttonRef={fileSource ? pickerEntryRef : undefined}
             uploadRef={uploadRef}
-            images={fileItem.kind === 'image'}
+            images={fileList.kind === 'image'}
             cellSpan={cellSpan}
             onPick={fileSource && room !== 0 ? () => setPickerOpen(true) : undefined}
           />
@@ -543,7 +558,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
           <div ref={dropRef} className="flex flex-1 flex-col">
             <ListFileDrop
               label={label}
-              formats={fileItem.formats}
+              formats={fileList.formats}
               shut={!dropOpen}
               onPlace={placeFiles}
               maxFileBytes={env?.maxFileBytes}
@@ -566,7 +581,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             />
           )
         );
-      } else if (fileItem.kind === 'image') {
+      } else if (fileList.kind === 'image') {
         // Up to seven pictures, the first one large; past seven, six and a
         // "+N more" cell. "Add more images" fills the free cells of the last row.
         const shownCount = items.length > 7 && !showAll ? 6 : items.length;
@@ -746,7 +761,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         {body}
         {/* On a touch screen, a list of files still takes photos: "Take photo"
             adds an empty row, whose own camera makes the file, page by page. */}
-        {fileItem && dropOffered && takesPhotos(fileItem) && !json && (
+        {fileList && dropOffered && takesPhotos(fileList) && !json && (
           <TakePhotoButton label={label} disabled={env?.disabled || isFull} onTake={addItem} />
         )}
         {tooLarge && env?.maxFileBytes !== undefined && (
@@ -754,7 +769,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             files={tooLarge}
             limit={env.maxFileBytes}
             upgradeHref={env.upgradeHref}
-            recording={fileItem?.kind === 'audio'}
+            recording={fileList?.kind === 'audio'}
             onDismiss={() => setTooLarge(null)}
           />
         )}

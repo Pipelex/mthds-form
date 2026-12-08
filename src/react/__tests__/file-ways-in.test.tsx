@@ -244,6 +244,56 @@ describe('allowUrl: false takes the link away', () => {
   });
 });
 
+describe('allowUrl as a list of kinds offers the link on those kinds only', () => {
+  const documentsOnly = { onDropFile: () => {}, allowUrl: ['document'] } satisfies FieldEnv;
+
+  it('offers the toggle on a document and not on an image', () => {
+    const { container } = render(<Host field={application} env={documentsOnly} initial={{}} />);
+    // Both fields keep their drop zone; only the document offers a link.
+    expect(fileInputs(container)).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /paste a link instead/i })).toHaveLength(1);
+  });
+
+  it('opens the document’s link and takes its address', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Host field={cv} env={documentsOnly} onChange={onChange} />);
+    await user.click(screen.getByRole('button', { name: /paste a link instead/i }));
+    await user.type(linkInputs()[0]!, 'https://example.com/brief.pdf');
+    expect(onChange).toHaveBeenLastCalledWith({ url: 'https://example.com/brief.pdf' });
+  });
+
+  it('holds a list’s rows to their item’s kind', () => {
+    render(
+      <Host
+        field={{ ...cvs, item: portrait, name: 'portraits' }}
+        initial={[undefined]}
+        env={{ allowUrl: ['document'], onDropFile: () => {} }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /paste a link instead/i })).toBeNull();
+  });
+
+  it('leaves an empty list offering the link on no kind, as false does', () => {
+    render(<Host field={cv} env={{ onDropFile: () => {}, allowUrl: [] }} />);
+    expect(screen.queryByRole('button', { name: /paste a link instead/i })).toBeNull();
+  });
+
+  it('makes a link-only field of a listed kind, and throws for an unlisted one with no upload', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Host field={cv} env={{ allowUrl: ['document'] }} />);
+    expect(linkInputs()).toHaveLength(1);
+    render(
+      <Boundary>
+        <Host field={portrait} env={{ allowUrl: ['document'] }} />
+      </Boundary>,
+    );
+    expect(screen.getByTestId('caught').textContent).toContain(
+      'The file field at "portrait" has no way in',
+    );
+  });
+});
+
 /** Catches what a subtree throws while rendering, and shows its message. */
 class Boundary extends Component<{ children: ReactNode }, { message: string | null }> {
   override state = { message: null as string | null };

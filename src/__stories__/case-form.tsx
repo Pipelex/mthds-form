@@ -13,6 +13,7 @@ import {
   type FieldEnv,
   type FieldPresentation,
   type PdfWorkerConfig,
+  type AllowUrl,
 } from '../react';
 import { standInUpload } from './stand-in-upload';
 
@@ -82,8 +83,11 @@ export interface CaseFormProps {
    * host with no way to store a file does, and every file field is link-only.
    */
   upload?: boolean;
-  /** `FieldEnv.allowUrl`: `false` takes the "Paste a link instead" link away. */
-  allowUrl?: boolean;
+  /**
+   * `FieldEnv.allowUrl`: `false` takes the "Paste a link instead" link away,
+   * and a list of file kinds keeps it on those kinds only.
+   */
+  allowUrl?: AllowUrl;
   /**
    * `FieldEnv.pdfWorker`: pdf.js's worker, which draws a PDF a file field holds
    * page by page. Absent, a PDF's preview is its compact card.

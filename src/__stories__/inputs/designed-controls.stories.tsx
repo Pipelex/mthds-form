@@ -202,6 +202,56 @@ export const WebpageWithoutLinks: Story = {
 };
 
 /**
+ * A list of web pages in an app: a list of addresses, each row a web page
+ * field that opens its link first with its upload folded under it, and "Add
+ * item" under the rows, where a list of files would draw its own drop area.
+ */
+export const WebpageList: Story = {
+  args: { pipeCode: 'webpage_list' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.querySelectorAll('[data-drop-zone]')).toHaveLength(0);
+    const [add] = canvas.getAllByRole('button', { name: 'Add item' });
+    await userEvent.click(add!);
+    const link = canvas.getByRole('textbox', { name: /^Address of the web page/ });
+    await expect(canvas.getAllByRole('button', { name: 'Upload a file instead' })).toHaveLength(1);
+    await userEvent.type(link, PAGE_ADDRESS);
+    await expect(link).toHaveValue(PAGE_ADDRESS);
+  },
+};
+
+/** A list of web pages given: each address in its row's link input, to read and edit. */
+export const WebpageListGiven: Story = {
+  args: {
+    pipeCode: 'webpage_list',
+    initialValues: {
+      pages: [{ url: PAGE_ADDRESS }, { url: 'https://example.org/en-GB/pricing/enterprise' }],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const links = canvas.getAllByRole('textbox', { name: /^Address of the web page/ });
+    await expect(links).toHaveLength(2 * BOTH_THEMES);
+    await expect(links[0]).toHaveValue(PAGE_ADDRESS);
+  },
+};
+
+/** A list of web pages in a studio: its rows link first, as they always were there. */
+export const WebpageListStudio: Story = {
+  args: { pipeCode: 'webpage_list', presentation: 'studio', initialValues: { pages: [null] } },
+};
+
+/** A list of web pages where the host takes no links: a list of files, as before. */
+export const WebpageListWithoutLinks: Story = {
+  args: { pipeCode: 'webpage_list', allowUrl: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryAllByRole('textbox')).toHaveLength(0);
+    await expect(canvas.queryAllByRole('button', { name: 'Add item' })).toHaveLength(0);
+  },
+};
+
+/**
  * The browser's own keyboard, when the stories run as tests: `vitest/browser`
  * drives Playwright's, so the keys reach the time input's segments as a
  * person's would. Absent in the Storybook UI, where the play function stops

@@ -223,6 +223,19 @@ function isReadableLink(url: string): boolean {
   return WEB_URL_RE.test(url) || !URL_SCHEME_RE.test(url);
 }
 
+/**
+ * The address the link input writes for the text in it: trimmed, since a link
+ * pasted with a space around it is the same link, and with its scheme in
+ * lower case (`Https://` is `https://`, RFC 3986 § 3.1), since a phone that
+ * capitalized the first letter typed the same address. A platform that
+ * accepts a URL only by an exact, case-sensitive prefix refuses the text as
+ * typed after Run; written this way, the value is the address the person
+ * meant. Nothing else is touched: the rest of a URL can be case-sensitive.
+ */
+function typedLinkValue(text: string): string {
+  return text.trim().replace(URL_SCHEME_RE, (scheme) => scheme.toLowerCase());
+}
+
 /*
  * This control reads the kernel's URL gate directly - `viewableUrl` from core,
  * the same function the result view paints through.
@@ -1006,7 +1019,18 @@ function FileField({
   // it has to be the sink that keeps it.
   const resolvedSrc =
     resolved && resolved.uri === storageUri ? viewableUrl(resolved.src ?? undefined) : undefined;
-  const previewSrc = directSrc ?? resolvedSrc;
+  // Whether the value is what the link input wrote for the text it holds, which
+  // the input then shows as typed, spaces and capital included, so the caret
+  // stays where the person put it while the value is the address they meant.
+  const urlValue = value?.url ?? '';
+  const typedHere = typedUrl !== null && urlValue === typedLinkValue(typedUrl);
+  // A picture of an address being typed is painted once the typing pauses,
+  // never on each keystroke: `https://e` on its way to `https://example.com`
+  // is a request to a host nobody meant, and under a host's content policy
+  // each one a violation of its own. A recording waits likewise, in the probe
+  // that reads its length (`measureRecording`).
+  const paintedSrc = useSettled(directSrc, typedHere && !isAudio, TYPED_PREVIEW_PAUSE_MS);
+  const previewSrc = paintedSrc ?? resolvedSrc;
   // Whether anything can still arrive: there is a reference to resolve, a
   // resolver to resolve it, and no answer has landed FOR IT yet. Without this
   // the "nothing to show" case and the "still waiting" case rendered the same
@@ -1088,9 +1112,11 @@ function FileField({
   // keeps typing intact, since every keystroke IS that text - `https:` on its
   // way to `https://…` carries a scheme and is not a web link yet. `studio`
   // shows the value as it is, as its card does.
-  const urlValue = value?.url ?? '';
-  const urlText =
-    presentation === 'studio' || isReadableLink(urlValue) || urlValue === typedUrl ? urlValue : '';
+  const urlText = typedHere
+    ? typedUrl
+    : presentation === 'studio' || isReadableLink(urlValue)
+      ? urlValue
+      : '';
 
   // A host that offers neither way in has made a configuration error, and it is
   // reported the way `narrowFileFormats` reports a slot left accepting nothing:
@@ -1104,7 +1130,7 @@ function FileField({
   const canChoose = fileSource !== undefined;
   if (!canUpload && !allowUrl && !canChoose) {
     throw new Error(
-      `The file field at "${id}" has no way in: the form's environment supplies no onDropFile and no fileSource, and sets allowUrl to false. Supply onDropFile so the file can be uploaded, leave allowUrl unset so a link can be pasted, or supply a fileSource so a stored file can be chosen.`,
+      `The file field at "${id}" has no way in: the form's environment supplies no onDropFile and no fileSource, and its allowUrl offers no link on a ${category} field. Supply onDropFile so the file can be uploaded, let allowUrl offer a link on this kind (leave it unset, or list "${category}") so a link can be pasted, or supply a fileSource so a stored file can be chosen.`,
     );
   }
 
@@ -1131,7 +1157,7 @@ function FileField({
   // is no file input, or, on a web page, whenever the drop zone is not shown.
   const linkNamed = !canUpload || (webpage && !zoneShown);
   // Whether the value is the text the open link input typed itself.
-  const typingLink = linkOpen && typedUrl !== null && value?.url === typedUrl;
+  const typingLink = linkOpen && hasFile && typedHere;
   // The line that stands where the dropzone would, for as long as it would. It
   // says a link may be pasted instead, so it stands only where one may be.
   const noUploadLineShown = !canUpload && allowUrl && !hasFile && !uploading;
@@ -1255,6 +1281,12 @@ function FileField({
           aria-describedby={noUploadLineShown ? noUploadLineId : undefined}
           aria-invalid={linkNamed ? !!error : undefined}
           placeholder={s.urlPlaceholder}
+          // An address, not a sentence: a phone keyboard with the keys an
+          // address needs, and no capital, correction or spelling mark on it.
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           onChange={(e) => {
             forgetPhotoRefusal();
             setPasteNote(null);
@@ -1262,7 +1294,8 @@ function FileField({
             // A link typed after a failed upload is the user moving past it.
             dismissUploadError();
             setTypedUrl(e.target.value);
-            onChange(e.target.value ? { url: e.target.value } : undefined);
+            const url = typedLinkValue(e.target.value);
+            onChange(url ? { url } : undefined);
           }}
           className={cn(
             fieldControlClass,
@@ -1461,15 +1494,19 @@ function FileField({
       );
     }
 
-    // A document row whose value is a link keeps the row's whole body, with
-    // its link input holding the address rather than the file line: while an
-    // address is typed, so the input stays the same element under the cursor
-    // and the line does not take its place mid-word, and on a web page for
+    // A row whose value is a link keeps the row's whole body, with its link
+    // input holding the address: while an address is typed into a document or
+    // a recording, so the input stays the same element under the cursor and
+    // the file's line does not take its place mid-word, and on a web page for
     // any readable link, so a saved address can be read and edited in place.
-    // Other kinds keep their line, a recording's player above all.
+    // A document's row then shows the input alone, the address being all
+    // there is to its file; a recording's shows its card and player above the
+    // input, as a recording field outside a list does, so the address typed
+    // is heard as soon as it plays. A picture's row is its tile, which takes
+    // no link.
     const rowLink =
       inRow &&
-      field.kind === 'document' &&
+      (field.kind === 'document' || field.kind === 'audio') &&
       hasFile &&
       !uploading &&
       (typingLink || (linkFirst && isReadableLink(urlValue)));
@@ -1565,8 +1602,8 @@ function FileField({
         </div>
       );
     } else if (rowLink) {
-      // The link input below holds the value; a row's own cross removes it.
-      content = null;
+      // The link input holds the value; a row's own cross removes it.
+      content = isAudio ? recordingCard() : null;
     } else if (hasFile && !uploading) {
       const replace = () => (fileSource ? setPickerOpen(true) : openFileDialog());
       const actions = (
@@ -2396,6 +2433,25 @@ const TYPED_ADDRESS_PAUSE_MS = 300;
  * as the player's, since a stale signed URL or a dropped request that fails
  * the probe would otherwise leave no player to fail and so nothing to ask.
  */
+/** How long a typed address stands unchanged before its picture is painted. */
+const TYPED_PREVIEW_PAUSE_MS = 400;
+
+/**
+ * `value`, or, while `settling`, `value` once it has stood unchanged for
+ * `delayMs` and `undefined` until then. Read in render, so a value that moves
+ * on is never answered by the one before it, not even for a frame.
+ */
+function useSettled<T>(value: T, settling: boolean, delayMs: number): T | undefined {
+  const [settled, setSettled] = useState<{ value: T } | null>(null);
+  useEffect(() => {
+    if (!settling) return;
+    const timer = setTimeout(() => setSettled({ value }), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, settling, delayMs]);
+  if (!settling) return value;
+  return settled !== null && Object.is(settled.value, value) ? value : undefined;
+}
+
 function useRecordingFacts(
   active: boolean,
   file: Blob | undefined,
