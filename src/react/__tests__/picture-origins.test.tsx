@@ -91,8 +91,21 @@ describe('paintsDirectly', () => {
 
   it('matches nothing for an entry that is no URL, and only the list on a server', () => {
     expect(paintsDirectly('https://cdn.example/a.png', ['cdn.example'], page)).toBe(false);
-    expect(paintsDirectly('https://app.example/a.png', [], null)).toBe(false);
-    expect(paintsDirectly('https://cdn.example/a.png', ['https://cdn.example'], null)).toBe(true);
+    expect(paintsDirectly('https://app.example/a.png', [], undefined)).toBe(false);
+    expect(paintsDirectly('/api/assets/a.png', [], undefined)).toBe(false);
+    expect(paintsDirectly('https://cdn.example/a.png', ['https://cdn.example'], undefined)).toBe(
+      true,
+    );
+  });
+
+  it('reads a relative address against the document’s base, on whatever origin it is', () => {
+    const elsewhere = 'https://cdn.example/app/';
+    expect(paintsDirectly('/api/assets/a.png', [], page, elsewhere)).toBe(false);
+    expect(paintsDirectly('//third.example/a.png', [], page)).toBe(false);
+    expect(paintsDirectly('/api/assets/a.png', ['https://cdn.example'], page, elsewhere)).toBe(
+      true,
+    );
+    expect(paintsDirectly('/api/assets/a.png', [], page, 'https://app.example/forms/')).toBe(true);
   });
 
   it('keys a list by what it says, absent apart from empty', () => {
@@ -158,8 +171,18 @@ describe('a picture at an address the host does not paint from is a link', () =>
     );
     expect(container.querySelector('img')).toBeNull();
     expect(screen.getByText(THIRD_PARTY)).toBeTruthy();
+    // Named by its address, and opened at it, outside the form.
+    expect(screen.getByText('chart.png')).toBeTruthy();
+    const open = screen.getByRole('link', { name: 'Open' });
+    expect(open.getAttribute('href')).toBe(THIRD_PARTY);
+    expect(open.getAttribute('target')).toBe('_blank');
     expect(screen.getByRole('button', { name: 'Replace' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy();
+  });
+
+  it('offers no Open on a picture it paints', () => {
+    render(<Host field={photo} initial={{ url: THIRD_PARTY }} presentation="app" />);
+    expect(screen.queryByRole('link', { name: 'Open' })).toBeNull();
   });
 
   it('marks an app list tile as a link rather than loading it', () => {
@@ -173,5 +196,18 @@ describe('a picture at an address the host does not paint from is a link', () =>
     );
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('[data-link-picture]')?.getAttribute('title')).toBe(THIRD_PARTY);
+  });
+
+  it('tells two linked tiles apart by their addresses', () => {
+    render(
+      <Host
+        field={photos}
+        initial={[{ url: THIRD_PARTY }, { url: 'https://third.example/maps/plan%20b.png' }]}
+        pictureOrigins={[]}
+        presentation="app"
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'chart.png' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'plan b.png' })).toBeTruthy();
   });
 });

@@ -73,7 +73,8 @@ import { CameraInput, TakePhotoButton } from './photo-camera';
 import { PhotoPageStrip } from './photo-page-strip';
 import { usePhotoPages } from './photo-pages';
 import { measureRecording, type AudioProbe } from './recording-length';
-import { paintsDirectly, usePageOrigin, type PictureOrigins } from './picture-origins';
+import { usePageBase, usePageOrigin } from './page-origin';
+import { paintsDirectly, type PictureOrigins } from './picture-origins';
 import type {
   BytesRequest,
   LoadBytes,
@@ -958,8 +959,9 @@ function FileField({
   // does not paint pictures from (`pictureOrigins`) is not, and is shown as a
   // link to open instead. A recording's player is no picture, and plays it.
   const pageOrigin = usePageOrigin();
+  const pageBase = usePageBase();
   const directPicture =
-    directSrc !== undefined && paintsDirectly(directSrc, pictureOrigins, pageOrigin)
+    directSrc !== undefined && paintsDirectly(directSrc, pictureOrigins, pageOrigin, pageBase)
       ? directSrc
       : undefined;
   // A reference the browser cannot render, for the host's resolver to turn into
@@ -1413,7 +1415,12 @@ function FileField({
   );
 
   function appBody() {
-    const shownName = value?.filename ?? s.uploadedFile;
+    // A picture shown as its link is named by its address, so two of a list's
+    // tiles, each a link, are told apart.
+    const shownName =
+      value?.filename ??
+      (unpaintedPicture && directSrc ? addressName(directSrc) : undefined) ??
+      s.uploadedFile;
     const subtitle = local
       ? s.fileSize(local.file.size)
       : fileChipSubtitle(value?.url, value?.filename, formats, presentation, s);
@@ -1450,6 +1457,8 @@ function FileField({
         // A picture at an address the host does not paint pictures from: a
         // tile of a list's grid says it is a link, its address in its title.
         <span
+          role="img"
+          aria-label={shownName}
           className="absolute inset-0 grid place-items-center"
           title={directSrc}
           data-link-picture=""
@@ -1647,6 +1656,17 @@ function FileField({
       const replace = () => (fileSource ? setPickerOpen(true) : openFileDialog());
       const actions = (
         <span className="flex shrink-0 gap-1.5">
+          {/* A picture shown as its link opens at its address, outside the
+              form, as the link card a studio draws offers. */}
+          {unpaintedPicture && openHref && (
+            <ExternalLink
+              href={openHref}
+              openExternal={openExternal}
+              className={cn(appMiniButtonClass, focusOutlineClass)}
+            >
+              {s.openLink}
+            </ExternalLink>
+          )}
           {/* The file dialog Replace (and the host picker's upload) opens: the
               drop zone that holds it is gone once the input is filled. */}
           {canUpload && <input {...getInputProps()} disabled={busy} aria-label={s.replaceFile} />}
@@ -2192,6 +2212,61 @@ function ImagePreview({
 const EXTERNAL_LINK_RE = /^(https?|mailto):/i;
 
 /**
+ * A link that opens `href` outside the form, in a new tab, or through the
+ * host's `openExternal` for a web or mail address when it has one.
+ */
+function ExternalLink({
+  href,
+  openExternal,
+  className,
+  children,
+}: {
+  href: string;
+  openExternal: OpenExternal | undefined;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+      onClick={(event) => {
+        // The resolved URL, as the browser would open it.
+        const resolved = event.currentTarget.href;
+        if (!openExternal || !EXTERNAL_LINK_RE.test(resolved)) return;
+        event.preventDefault();
+        openExternal(resolved);
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+/**
+ * The name an address gives the file it points to: its last path segment,
+ * decoded, or its host where the path has none (`https://cdn.example/`), or
+ * the address itself where it is not one the browser can read.
+ */
+function addressName(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  const last = parsed.pathname.split('/').filter(Boolean).pop();
+  if (!last) return parsed.hostname || url;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
+/**
  * A PDF's preview where its pages are not drawn: the host supplies no
  * `pdfWorker`, has no way to its bytes, or the renderer could not draw it. A
  * compact card, never a frame: the browser's own PDF viewer in an `<object>`
@@ -2227,21 +2302,13 @@ function PdfCard({
           {href && (
             <>
               {' '}
-              <a
+              <ExternalLink
                 href={href}
-                target="_blank"
-                rel="noopener noreferrer"
+                openExternal={openExternal}
                 className={cn('rounded-sm underline underline-offset-2', focusOutlineClass)}
-                onClick={(event) => {
-                  // The resolved URL, as the browser would open it.
-                  const resolved = event.currentTarget.href;
-                  if (!openExternal || !EXTERNAL_LINK_RE.test(resolved)) return;
-                  event.preventDefault();
-                  openExternal(resolved);
-                }}
               >
                 {s.openInNewTab}
-              </a>
+              </ExternalLink>
             </>
           )}
         </p>

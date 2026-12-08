@@ -108,6 +108,7 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   previewUnavailablePdf: 'Aperçu indisponible - ouvrez le fichier pour le consulter.',
   pdfViewerUnavailable: 'Ce navigateur ne peut pas afficher le PDF ici.',
   openInNewTab: 'Ouvrir dans un nouvel onglet',
+  openLink: 'Ouvrir',
   documentPdfPreparing: 'Préparation de l’aperçu…',
   documentPdfFailed: 'Impossible de préparer un aperçu.',
   documentPdfUnavailable: 'Aucun aperçu pour ce fichier.',

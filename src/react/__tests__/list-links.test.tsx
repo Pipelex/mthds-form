@@ -8,7 +8,7 @@
  */
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FileRunField, ListRunField, ObjectRunField, TextRunField } from '../../core';
 import { formatsForKind } from '../../core/file-formats';
@@ -129,6 +129,39 @@ describe('an app list of files takes an address beside its drop area', () => {
     await userEvent.type(listLink(), '   {Enter}');
     expect(addLink()).toBeDisabled();
     expect(valueOf()).toEqual([]);
+  });
+
+  it('gives focus back to the input after the button adds, for the next address', async () => {
+    render(<Host field={listOf(cv)} initial={[]} allowUrl={['document']} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    await userEvent.type(listLink(), 'https://example.org/a.pdf');
+    await userEvent.click(addLink());
+    expect(document.activeElement).toBe(listLink());
+    await userEvent.keyboard('https://example.org/b.pdf{Enter}');
+    expect(valueOf()).toEqual([
+      { url: 'https://example.org/a.pdf' },
+      { url: 'https://example.org/b.pdf' },
+    ]);
+    expect(document.activeElement).toBe(listLink());
+  });
+
+  it('lands focus on the row an address fills the list with', async () => {
+    render(<Host field={listOf(cv, { maxItemCount: 1 })} initial={[]} allowUrl={['document']} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    await userEvent.type(listLink(), 'https://example.org/a.pdf{Enter}');
+    expect(valueOf()).toEqual([{ url: 'https://example.org/a.pdf' }]);
+    expect(listLink()).toBeDisabled();
+    const row = document.querySelector('[data-list-row]')!;
+    expect(row.contains(document.activeElement)).toBe(true);
+  });
+
+  it('leaves the Enter that confirms an input method’s composition to it', () => {
+    render(<Host field={listOf(cv)} initial={[]} allowUrl={['document']} upload={false} />);
+    fireEvent.change(listLink(), { target: { value: 'https://example.org/a.pdf' } });
+    fireEvent.keyDown(listLink(), { key: 'Enter', isComposing: true });
+    expect(valueOf()).toEqual([]);
+    fireEvent.keyDown(listLink(), { key: 'Enter' });
+    expect(valueOf()).toEqual([{ url: 'https://example.org/a.pdf' }]);
   });
 
   it('is shut once a bounded list is full', async () => {

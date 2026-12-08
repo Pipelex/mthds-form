@@ -343,14 +343,16 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // the last row filled, or on past the area when that row has nothing to take
   // it yet, as a row whose file is still arriving does not.
   const dropRef = useRef<HTMLDivElement>(null);
-  const landing = useRef<number | null>(null);
+  // The row to land on, and the control focus left, whose following control
+  // takes it when the row has nothing to take it yet.
+  const landing = useRef<{ row: number; from: HTMLElement | null } | null>(null);
   useEffect(() => {
     const landed = landing.current;
     if (landed === null) return;
     landing.current = null;
     const rows = rowsRef.current?.querySelectorAll(':scope > [data-list-row]');
     const target =
-      firstFocusable(rows?.[landed]) ?? followingFocusable(dropRef.current, dropRef.current);
+      firstFocusable(rows?.[landed.row]) ?? followingFocusable(landed.from, landed.from);
     target?.focus();
   });
   const placeFiles = (files: readonly File[]): number => {
@@ -370,7 +372,8 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     const count = placement.targets.length;
     if (count > 0) setPlacements((generation) => generation + 1);
     if (count > 0 && count === dropRoom && dropRef.current?.contains(document.activeElement)) {
-      landing.current = placement.targets[count - 1] ?? null;
+      const row = placement.targets[count - 1];
+      landing.current = row === undefined ? null : { row, from: dropRef.current };
     }
     return count;
   };
@@ -382,6 +385,9 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // the start. A list of web pages is rows of addresses already.
   const linkOffered = fileList !== null && urlAllowedFor(env?.allowUrl, fileList.kind);
   const linkRoom = linkOffered ? roomForDroppedFiles(items, field.maxItemCount, isFreeRow) : 0;
+  // The address that fills the list shuts the link input that held focus, so
+  // focus lands on the row it went into, as a pick that fills it does.
+  const linkRef = useRef<HTMLDivElement>(null);
   const addLink = (url: string): boolean => {
     const placement = placeDroppedFiles(items, 1, field.maxItemCount, isFreeRow);
     const target = placement.targets[0];
@@ -389,6 +395,9 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     const next = placement.items;
     next[target] = { url };
     onChange(next);
+    if (linkRoom === 1 && linkRef.current?.contains(document.activeElement)) {
+      landing.current = { row: target, from: linkRef.current };
+    }
     return true;
   };
 
@@ -771,12 +780,14 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         {itemDescription && <FieldDescription>{itemDescription}</FieldDescription>}
         {body}
         {linkOffered && !json && (
-          <ListLink
-            label={label}
-            only={!dropOffered}
-            disabled={!!env?.disabled || linkRoom === 0}
-            onAdd={addLink}
-          />
+          <div ref={linkRef}>
+            <ListLink
+              label={label}
+              only={!dropOffered}
+              disabled={!!env?.disabled || linkRoom === 0}
+              onAdd={addLink}
+            />
+          </div>
         )}
         {/* On a touch screen, a list of files still takes photos: "Take photo"
             adds an empty row, whose own camera makes the file, page by page. */}

@@ -84,6 +84,8 @@ export interface FieldStrings {
   pdfViewerUnavailable: string;
   /** The link that opens a file in a new tab, where it cannot be shown in the page. */
   openInNewTab: string;
+  /** An `app` file line's button that opens a picture shown as its link, at its address. */
+  openLink: string;
   /** Said in a document's preview while the host makes a PDF of it. */
   documentPdfPreparing: string;
   /** Said in a document's preview when the host could not make a PDF of it and gives no reason. */

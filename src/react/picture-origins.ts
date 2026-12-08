@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from 'react';
-
 /**
  * The web origins, beside the page's own, from which a file field paints a
  * picture straight from its address: `['https://cdn.example.com']`, or `[]`
@@ -20,29 +18,37 @@ export type PictureOrigins = readonly string[];
  * Whether a file field paints `src`, a URL the URL gate has already admitted,
  * as a picture straight from its address under `origins`: always when the
  * host names no list; otherwise for a `data:` or `blob:` URL, which carries
- * or is the page's own bytes, for a root-relative path, which is the page's
- * own origin, and for a web address on the page's own origin or one the list
- * names. `pageOrigin` is `null` where there is no page to ask (a server's
- * render), where only the list's origins count.
+ * or is the page's own bytes, and for an address whose origin is the page's
+ * own or one the list names. A relative address (`/api/assets/a.png`) is read
+ * against `baseUrl`, the document's base URL, as the browser will fetch it:
+ * a `<base href>` on another origin sends a root-relative path there, so it is
+ * judged by that origin, not taken for the page's. `pageOrigin` and `baseUrl`
+ * are `undefined` where there is no page to ask (a server's render), where an
+ * absolute address counts by the list alone and a relative one is not painted
+ * until the page is known.
  */
 export function paintsDirectly(
   src: string,
   origins: PictureOrigins | undefined,
-  pageOrigin: string | null,
+  pageOrigin: string | undefined,
+  baseUrl: string | undefined = pageOrigin,
 ): boolean {
   if (origins === undefined) return true;
-  if (/^(data|blob):/i.test(src) || (src.startsWith('/') && !src.startsWith('//'))) return true;
-  const origin = originOf(src);
+  if (/^(data|blob):/i.test(src)) return true;
+  const origin = originOf(src, baseUrl);
   if (origin === undefined) return false;
-  if (pageOrigin !== null && origin === pageOrigin) return true;
+  if (pageOrigin !== undefined && origin === pageOrigin) return true;
   return origins.some((entry) => originOf(entry) === origin);
 }
 
-/** The origin of an absolute `http:` or `https:` URL, or `undefined` for anything else. */
-function originOf(url: string): string | undefined {
+/**
+ * The origin of an `http:` or `https:` URL, read against `base` when it is
+ * relative and one is given, or `undefined` for anything else.
+ */
+function originOf(url: string, base?: string): string | undefined {
   let parsed: URL;
   try {
-    parsed = new URL(url);
+    parsed = new URL(url, base);
   } catch {
     return undefined;
   }
@@ -63,17 +69,4 @@ export function pictureOriginsKey(origins: PictureOrigins | undefined): string |
 /** The `PictureOrigins` a `pictureOriginsKey` stands for. */
 export function pictureOriginsOfKey(key: string | undefined): PictureOrigins | undefined {
   return key === undefined ? undefined : (JSON.parse(key) as string[]);
-}
-
-const noSubscription = () => () => {};
-const pageOriginNow = () => globalThis.location?.origin ?? null;
-const noPageOrigin = () => null;
-
-/**
- * The page's own origin, or `null` while the field renders on a server and
- * hydrates, so the markup a server drew is the markup the first client render
- * draws, and the picture appears once the page is known.
- */
-export function usePageOrigin(): string | null {
-  return useSyncExternalStore(noSubscription, pageOriginNow, noPageOrigin);
 }

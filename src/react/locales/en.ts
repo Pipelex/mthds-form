@@ -101,6 +101,7 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   previewUnavailablePdf: 'Preview unavailable - open to view.',
   pdfViewerUnavailable: 'This browser cannot show the PDF here.',
   openInNewTab: 'Open in a new tab',
+  openLink: 'Open',
   documentPdfPreparing: 'Preparing the preview…',
   documentPdfFailed: 'Couldn’t prepare a preview.',
   documentPdfUnavailable: 'No preview for this file.',

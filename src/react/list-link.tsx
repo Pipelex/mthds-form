@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link2 } from 'lucide-react';
 import { typedLinkValue } from './file-field';
 import { useFieldStrings } from './field-strings';
@@ -18,7 +18,11 @@ interface ListLinkProps {
   only: boolean;
   /** Shut: the form is disabled, or the list has no room left. */
   disabled: boolean;
-  /** Adds the address to the list; answers whether it went in. */
+  /**
+   * Adds the address to the list; answers whether it went in. When it fills
+   * the list, the list moves focus to the row it went into, since the input
+   * shuts under it.
+   */
   onAdd: (url: string) => boolean;
 }
 
@@ -29,8 +33,10 @@ interface ListLinkProps {
  * input until it is added, by the button or by Enter, and then becomes a file
  * of the list, `{ url }`, written as the single field's link input writes it
  * (`typedLinkValue`): the list's first free row takes it, or a new one after
- * the last. The input then empties and keeps focus, so a second address can
- * follow. With no upload it is the list's way in, open from the start. See
+ * the last. The input then empties and takes focus, from the button too,
+ * which shuts as it empties, so a second address can follow; an address that
+ * fills the list shuts the input as well, and the list hands focus to its
+ * row. With no upload it is the list's way in, open from the start. See
  * docs/upload-seam.md, "A list of files in `app`".
  */
 export function ListLink({ label, only, disabled, onAdd }: ListLinkProps) {
@@ -38,9 +44,20 @@ export function ListLink({ label, only, disabled, onAdd }: ListLinkProps) {
   const [opened, setOpened] = useState(false);
   const [text, setText] = useState('');
   const url = typedLinkValue(text);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Set by an add, read once the input has emptied: focus goes back to the
+  // input while the list has room, and is the list's to place when it has none.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    if (!disabled) inputRef.current?.focus();
+  });
   const add = () => {
     if (disabled || url === '') return;
-    if (onAdd(url)) setText('');
+    if (!onAdd(url)) return;
+    setText('');
+    refocus.current = true;
   };
 
   if (!only && !opened) {
@@ -59,6 +76,7 @@ export function ListLink({ label, only, disabled, onAdd }: ListLinkProps) {
   return (
     <div className="flex items-center gap-2" data-list-link="">
       <input
+        ref={inputRef}
         type="text"
         // Focus follows the click that opened it; open from the start, it
         // would pull focus into the form on page load.
@@ -74,8 +92,9 @@ export function ListLink({ label, only, disabled, onAdd }: ListLinkProps) {
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           // Enter adds the address, and never submits a form the host wraps
-          // the fields in.
-          if (event.key !== 'Enter') return;
+          // the fields in. The Enter that confirms an input method's
+          // composition is the composition's, not an add.
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
           event.preventDefault();
           add();
         }}
