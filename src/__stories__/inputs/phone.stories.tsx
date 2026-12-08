@@ -343,18 +343,23 @@ export const WebpagePhone: Story = {
   },
 };
 
-/** **A web page given, on a phone**: a long address stays inside the form. */
+const LONG_PAGE_ADDRESS = 'https://example.org/en-GB/pricing/enterprise-plans-and-volume-discounts';
+
+/**
+ * **A web page given, on a phone**: the address stays in the link input, to
+ * read and edit, with its card under it, and a long one stays inside the form.
+ */
 export const WebpageGivenPhone: Story = {
   name: 'A web page given, phone',
   ...pinnedTo('phone'),
-  args: {
-    ...webpage,
-    initialValues: {
-      page: { url: 'https://example.org/en-GB/pricing/enterprise-plans-and-volume-discounts' },
-    },
-  },
+  args: { ...webpage, initialValues: { page: { url: LONG_PAGE_ADDRESS } } },
   play: async ({ canvasElement }) => {
     await atWidth('phone');
+    const links = within(canvasElement).getAllByRole('textbox', {
+      name: 'Address of the web page for Page',
+    });
+    await expect(links).toHaveLength(2);
+    for (const link of links) await expect(link).toHaveValue(LONG_PAGE_ADDRESS);
     await expectNoSidewaysScroll(canvasElement);
   },
 };
