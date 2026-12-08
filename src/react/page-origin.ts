@@ -30,3 +30,17 @@ function serverOrigin(): string | undefined {
 export function usePageOrigin(): string | undefined {
   return useSyncExternalStore(subscribe, browserOrigin, serverOrigin);
 }
+
+function browserBase(): string | undefined {
+  return document.baseURI;
+}
+
+/**
+ * The base URL the page's relative addresses are fetched against
+ * (`document.baseURI`): the page's own address, or a `<base href>`'s, which
+ * may be on another origin. `undefined` on a server and through hydration,
+ * as `usePageOrigin` is, and for the same reason.
+ */
+export function usePageBase(): string | undefined {
+  return useSyncExternalStore(subscribe, browserBase, serverOrigin);
+}

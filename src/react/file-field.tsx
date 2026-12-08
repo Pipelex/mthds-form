@@ -19,6 +19,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Image as ImageIcon,
   ImageOff,
   Link2,
   Loader2,
@@ -58,6 +59,7 @@ import { useFieldStrings, type FieldStrings } from './field-strings';
 import {
   appMiniButtonClass,
   fieldControlClass,
+  quietToggleClass,
   rowActionClass,
   smallPrintClass,
 } from './field-styles';
@@ -71,6 +73,8 @@ import { CameraInput, TakePhotoButton } from './photo-camera';
 import { PhotoPageStrip } from './photo-page-strip';
 import { usePhotoPages } from './photo-pages';
 import { measureRecording, type AudioProbe } from './recording-length';
+import { usePageBase, usePageOrigin } from './page-origin';
+import { paintsDirectly, type PictureOrigins } from './picture-origins';
 import type {
   BytesRequest,
   LoadBytes,
@@ -135,6 +139,16 @@ interface FileFieldProps {
    * which values are valid. With no `onDropFile` either, the control throws.
    */
   allowUrl?: boolean;
+  /**
+   * The web origins, beside the page's own, the field paints a picture from
+   * straight from its address. Absent, every web address is painted; a list
+   * (`[]` for the page's own origin alone) shows a picture at any other
+   * origin as a link to open instead, so a host whose content policy keeps
+   * `img-src` to its own origin never has the field load a third party's
+   * picture. See docs/upload-seam.md, "Which addresses a field paints as a
+   * picture".
+   */
+  pictureOrigins?: PictureOrigins;
   /**
    * Called when the field starts making a file from photos it has not yet
    * handed to `onDropFile`, and the function it returns is called once it has,
@@ -232,7 +246,7 @@ function isReadableLink(url: string): boolean {
  * typed after Run; written this way, the value is the address the person
  * meant. Nothing else is touched: the rest of a URL can be case-sensitive.
  */
-function typedLinkValue(text: string): string {
+export function typedLinkValue(text: string): string {
   return text.trim().replace(URL_SCHEME_RE, (scheme) => scheme.toLowerCase());
 }
 
@@ -353,6 +367,7 @@ function FileField({
   value,
   onDropFile,
   allowUrl = true,
+  pictureOrigins,
   onPreparingFile,
   onChange,
   id,
@@ -940,6 +955,15 @@ function FileField({
   // The gate's own string, not a yes-or-no over the raw member: what is judged
   // is what is painted, here as everywhere else the package touches a URL.
   const directSrc = viewableUrl(value?.url);
+  // What of it is painted as a picture: a web address on an origin the host
+  // does not paint pictures from (`pictureOrigins`) is not, and is shown as a
+  // link to open instead. A recording's player is no picture, and plays it.
+  const pageOrigin = usePageOrigin();
+  const pageBase = usePageBase();
+  const directPicture =
+    directSrc !== undefined && paintsDirectly(directSrc, pictureOrigins, pageOrigin, pageBase)
+      ? directSrc
+      : undefined;
   // A reference the browser cannot render, for the host's resolver to turn into
   // one. Keyed on the value being a REFERENCE rather than on "the gate said no":
   // a `data:` URL carries its own bytes, so no resolver can resolve one, and a
@@ -1031,7 +1055,8 @@ function FileField({
   // is a request to a host nobody meant, and under a host's content policy
   // each one a violation of its own. A recording waits likewise, in the probe
   // that reads its length (`measureRecording`).
-  const paintedSrc = useSettled(directSrc, typedHere && !isAudio, TYPED_PREVIEW_PAUSE_MS);
+  const directSink = isAudio ? directSrc : directPicture;
+  const paintedSrc = useSettled(directSink, typedHere && !isAudio, TYPED_PREVIEW_PAUSE_MS);
   const previewSrc = paintedSrc ?? resolvedSrc;
   // Whether anything can still arrive: there is a reference to resolve, a
   // resolver to resolve it, and no answer has landed FOR IT yet. Without this
@@ -1043,7 +1068,12 @@ function FileField({
   // about this one.
   // A typed address waiting out its pause is on its way too, and shows as
   // such rather than as the broken picture a refusal draws.
-  const settlingTyped = directSrc !== undefined && paintedSrc === undefined;
+  const settlingTyped = directSink !== undefined && paintedSrc === undefined;
+  // A picture at a web address the host does not paint pictures from: the
+  // link card the field draws for a PDF it cannot read stands in for it, in a
+  // studio, and the file's line, as a document's, in an app.
+  const unpaintedPicture =
+    isImage && !local && directSrc !== undefined && directPicture === undefined;
   const previewPending =
     settlingTyped ||
     (!local && !previewSrc && !!storageUri && !!resolveUrl && resolved?.uri !== storageUri);
@@ -1242,17 +1272,8 @@ function FileField({
     </>
   );
   // The quiet text actions that open a folded way in: "Paste a link instead"
-  // under a drop zone, "Upload a file instead" under a web page's link. A
-  // studio's is a mono footnote; an app's is a quiet text action in the page's
-  // face, underlined under the pointer.
-  const quietToggleClass = cn(
-    'flex w-fit items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50 max-sm:min-h-11',
-    isApp
-      ? 'gap-1.5 text-[13px] underline-offset-4 hover:underline'
-      : 'gap-1 font-mono text-[11px]',
-    focusOutlineClass,
-    'focus-visible:outline-offset-2',
-  );
+  // under a drop zone, "Upload a file instead" under a web page's link.
+  const quietToggle = cn(focusOutlineClass, quietToggleClass(isApp));
   const quietToggleIconClass = cn('shrink-0', isApp ? 'h-3.5 w-3.5' : 'h-3 w-3');
   const linkBits = (
     <>
@@ -1316,7 +1337,7 @@ function FileField({
             type="button"
             disabled={busy}
             onClick={() => setShowUrl(true)}
-            className={quietToggleClass}
+            className={quietToggle}
           >
             <Link2 className={quietToggleIconClass} aria-hidden="true" />
             {s.pasteUrlInstead}
@@ -1335,7 +1356,7 @@ function FileField({
             focusZoneOnOpen.current = true;
             setShowUpload(true);
           }}
-          className={quietToggleClass}
+          className={quietToggle}
         >
           <Upload className={quietToggleIconClass} aria-hidden="true" />
           {s.uploadFileInstead}
@@ -1394,7 +1415,12 @@ function FileField({
   );
 
   function appBody() {
-    const shownName = value?.filename ?? s.uploadedFile;
+    // A picture shown as its link is named by its address, so two of a list's
+    // tiles, each a link, are told apart.
+    const shownName =
+      value?.filename ??
+      (unpaintedPicture && directSrc ? addressName(directSrc) : undefined) ??
+      s.uploadedFile;
     const subtitle = local
       ? s.fileSize(local.file.size)
       : fileChipSubtitle(value?.url, value?.filename, formats, presentation, s);
@@ -1427,6 +1453,24 @@ function FileField({
         <span className="absolute inset-0 grid place-items-center">
           <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
         </span>
+      ) : unpaintedPicture && openHref ? (
+        // A picture at an address the host does not paint pictures from: a
+        // tile of a list's grid is a link to it, named as the picture, its
+        // address in its title, opened outside the form.
+        <ExternalLink
+          href={openHref}
+          openExternal={openExternal}
+          title={directSrc}
+          className={cn(
+            'absolute inset-0 grid place-items-center text-muted-foreground hover:text-foreground',
+            focusOutlineClass,
+            'focus-visible:outline-offset-[-2px]',
+          )}
+          data-link-picture=""
+        >
+          <Link2 className="size-5" aria-hidden="true" />
+          <span className="sr-only">{shownName}</span>
+        </ExternalLink>
       ) : (
         <span className="absolute inset-0 grid place-items-center">
           <ImageOff className="size-5 text-muted-foreground" aria-hidden="true" />
@@ -1618,6 +1662,17 @@ function FileField({
       const replace = () => (fileSource ? setPickerOpen(true) : openFileDialog());
       const actions = (
         <span className="flex shrink-0 gap-1.5">
+          {/* A picture shown as its link opens at its address, outside the
+              form, as the link card a studio draws offers. */}
+          {unpaintedPicture && openHref && (
+            <ExternalLink
+              href={openHref}
+              openExternal={openExternal}
+              className={cn(appMiniButtonClass, focusOutlineClass)}
+            >
+              {s.openLink}
+            </ExternalLink>
+          )}
           {/* The file dialog Replace (and the host picker's upload) opens: the
               drop zone that holds it is gone once the input is filled. */}
           {canUpload && <input {...getInputProps()} disabled={busy} aria-label={s.replaceFile} />}
@@ -1642,7 +1697,7 @@ function FileField({
       );
       content = isAudio ? (
         recordingCard(actions)
-      ) : field.kind === 'image' ? (
+      ) : field.kind === 'image' && !unpaintedPicture ? (
         <div ref={cardRef} tabIndex={-1} className="flex flex-col gap-3 outline-none">
           <div className="relative h-[180px] overflow-hidden rounded-lg bg-input shadow-[inset_0_0_0_1px_var(--border,hsl(240_5.9%_90%))]">
             {picture('')}
@@ -1929,6 +1984,11 @@ function FileField({
                 <ImagePreview key={previewSrc} src={previewSrc} filename={value?.filename} />
               ) : previewPending ? (
                 <PreviewLoading />
+              ) : unpaintedPicture ? (
+                // A picture at an address the host does not paint pictures
+                // from: the card a PDF the field cannot read gets, with the
+                // address to open.
+                <PdfCard summary={undefined} href={openHref} openExternal={openExternal} picture />
               ) : (
                 // Nothing to show and nothing on its way: a reference the gate
                 // refuses, or a stored one with no resolver behind it. A spinner
@@ -2158,6 +2218,67 @@ function ImagePreview({
 const EXTERNAL_LINK_RE = /^(https?|mailto):/i;
 
 /**
+ * A link that opens `href` outside the form, in a new tab, or through the
+ * host's `openExternal` for a web or mail address when it has one.
+ */
+function ExternalLink({
+  href,
+  openExternal,
+  className,
+  title,
+  children,
+  ...data
+}: {
+  href: string;
+  openExternal: OpenExternal | undefined;
+  className: string;
+  title?: string;
+  children: ReactNode;
+  'data-link-picture'?: string;
+}) {
+  return (
+    <a
+      {...data}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={title}
+      className={className}
+      onClick={(event) => {
+        // The resolved URL, as the browser would open it.
+        const resolved = event.currentTarget.href;
+        if (!openExternal || !EXTERNAL_LINK_RE.test(resolved)) return;
+        event.preventDefault();
+        openExternal(resolved);
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+/**
+ * The name an address gives the file it points to: its last path segment,
+ * decoded, or its host where the path has none (`https://cdn.example/`), or
+ * the address itself where it is not one the browser can read.
+ */
+function addressName(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  const last = parsed.pathname.split('/').filter(Boolean).pop();
+  if (!last) return parsed.hostname || url;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
+/**
  * A PDF's preview where its pages are not drawn: the host supplies no
  * `pdfWorker`, has no way to its bytes, or the renderer could not draw it. A
  * compact card, never a frame: the browser's own PDF viewer in an `<object>`
@@ -2170,15 +2291,22 @@ function PdfCard({
   summary,
   href,
   openExternal,
+  picture = false,
 }: {
   summary: string | undefined;
   href: string | undefined;
   openExternal: OpenExternal | undefined;
+  /** A picture the field does not paint from its address, which the card links to. */
+  picture?: boolean;
 }) {
   const s = useFieldStrings();
+  const Icon = picture ? ImageIcon : FileText;
   return (
-    <div className="flex items-start gap-3 rounded-md border border-border bg-muted px-3 py-2.5">
-      <FileText aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+    <div
+      className="flex items-start gap-3 rounded-md border border-border bg-muted px-3 py-2.5"
+      data-link-card={picture ? '' : undefined}
+    >
+      <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1 space-y-0.5 text-[12px] text-muted-foreground">
         {summary && <p className="text-foreground">{summary}</p>}
         <p>
@@ -2186,21 +2314,13 @@ function PdfCard({
           {href && (
             <>
               {' '}
-              <a
+              <ExternalLink
                 href={href}
-                target="_blank"
-                rel="noopener noreferrer"
+                openExternal={openExternal}
                 className={cn('rounded-sm underline underline-offset-2', focusOutlineClass)}
-                onClick={(event) => {
-                  // The resolved URL, as the browser would open it.
-                  const resolved = event.currentTarget.href;
-                  if (!openExternal || !EXTERNAL_LINK_RE.test(resolved)) return;
-                  event.preventDefault();
-                  openExternal(resolved);
-                }}
               >
                 {s.openInNewTab}
-              </a>
+              </ExternalLink>
             </>
           )}
         </p>

@@ -101,6 +101,7 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   previewUnavailablePdf: 'Preview unavailable - open to view.',
   pdfViewerUnavailable: 'This browser cannot show the PDF here.',
   openInNewTab: 'Open in a new tab',
+  openLink: 'Open',
   documentPdfPreparing: 'Preparing the preview…',
   documentPdfFailed: 'Couldn’t prepare a preview.',
   documentPdfUnavailable: 'No preview for this file.',
@@ -331,6 +332,8 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   uploadFileInstead: 'Upload a file instead',
   webpageUrlAria: (label) =>
     label ? `Address of the web page for ${label}` : 'Address of the web page',
+  listUrlAria: (label) => (label ? `Link to a file to add to ${label}` : 'Link to a file to add'),
+  addLink: 'Add link',
   aggregateSum: 'Total',
   aggregateAverage: 'Average',
   verdictCountsAria: 'By verdict',

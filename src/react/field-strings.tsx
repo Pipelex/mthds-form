@@ -84,6 +84,8 @@ export interface FieldStrings {
   pdfViewerUnavailable: string;
   /** The link that opens a file in a new tab, where it cannot be shown in the page. */
   openInNewTab: string;
+  /** An `app` file line's button that opens a picture shown as its link, at its address. */
+  openLink: string;
   /** Said in a document's preview while the host makes a PDF of it. */
   documentPdfPreparing: string;
   /** Said in a document's preview when the host could not make a PDF of it and gives no reason. */
@@ -579,6 +581,14 @@ export interface FieldStrings {
    * for is the page's, not a file's. Empty inside a list row, as there.
    */
   webpageUrlAria: (label: string) => string;
+  /**
+   * The accessible name of an app list of files' own link input, under its
+   * drop area, given the list's label: the address typed there is added to
+   * the list as a file of its own.
+   */
+  listUrlAria: (label: string) => string;
+  /** The button beside that input which adds the address typed there to the list. */
+  addLink: string;
   /** A result table's total row, before the column's name. */
   aggregateSum: string;
   /** A result table's average row. */

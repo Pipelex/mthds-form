@@ -44,6 +44,7 @@ import { FilePicker, FilePickerEntry } from './file-picker';
 import { firstFocusable, followingFocusable } from './focus';
 import { ListDropAreaContext, type ListDropArea, type PlacedFile } from './list-drop-area';
 import { ListFileDrop, useListDropReport } from './list-file-drop';
+import { ListLink } from './list-link';
 import { destinationOf, movedId, type RowMove } from './row-moves';
 
 interface ListFieldProps {
@@ -342,14 +343,18 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // the last row filled, or on past the area when that row has nothing to take
   // it yet, as a row whose file is still arriving does not.
   const dropRef = useRef<HTMLDivElement>(null);
-  const landing = useRef<number | null>(null);
+  // The row to land on, and the control focus left, whose following control
+  // takes it when the row has nothing to take it yet. Setting it also opens
+  // the list's every row, since the row that filled it can be one "+N more"
+  // hides, and a hidden row takes no focus.
+  const landing = useRef<{ row: number; from: HTMLElement | null } | null>(null);
   useEffect(() => {
     const landed = landing.current;
     if (landed === null) return;
     landing.current = null;
     const rows = rowsRef.current?.querySelectorAll(':scope > [data-list-row]');
     const target =
-      firstFocusable(rows?.[landed]) ?? followingFocusable(dropRef.current, dropRef.current);
+      firstFocusable(rows?.[landed.row]) ?? followingFocusable(landed.from, landed.from);
     target?.focus();
   });
   const placeFiles = (files: readonly File[]): number => {
@@ -369,9 +374,36 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     const count = placement.targets.length;
     if (count > 0) setPlacements((generation) => generation + 1);
     if (count > 0 && count === dropRoom && dropRef.current?.contains(document.activeElement)) {
-      landing.current = placement.targets[count - 1] ?? null;
+      const row = placement.targets[count - 1];
+      landing.current = row === undefined ? null : { row, from: dropRef.current };
+      // The row may sit behind "+N more": the full list shows every row.
+      setShowAll(true);
     }
     return count;
+  };
+
+  // An app's list of files also takes an address, where the host offers the
+  // link on its item's kind: typed under its drop area, it becomes a file of
+  // the list, in the first free row or a new one after the last, by the same
+  // placement a dropped file gets. With no upload it is the way in, open from
+  // the start. A list of web pages is rows of addresses already.
+  const linkOffered = fileList !== null && urlAllowedFor(env?.allowUrl, fileList.kind);
+  const linkRoom = linkOffered ? roomForDroppedFiles(items, field.maxItemCount, isFreeRow) : 0;
+  // The address that fills the list shuts the link input that held focus, so
+  // focus lands on the row it went into, as a pick that fills it does.
+  const linkRef = useRef<HTMLDivElement>(null);
+  const addLink = (url: string): boolean => {
+    const placement = placeDroppedFiles(items, 1, field.maxItemCount, isFreeRow);
+    const target = placement.targets[0];
+    if (target === undefined) return false;
+    const next = placement.items;
+    next[target] = { url };
+    onChange(next);
+    if (linkRoom === 1 && linkRef.current?.contains(document.activeElement)) {
+      landing.current = { row: target, from: linkRef.current };
+      setShowAll(true);
+    }
+    return true;
   };
 
   const label = fieldLabel(field.title, field.name, presentation);
@@ -752,6 +784,16 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         {header}
         {itemDescription && <FieldDescription>{itemDescription}</FieldDescription>}
         {body}
+        {linkOffered && !json && (
+          <div ref={linkRef}>
+            <ListLink
+              label={label}
+              only={!dropOffered}
+              disabled={!!env?.disabled || linkRoom === 0}
+              onAdd={addLink}
+            />
+          </div>
+        )}
         {/* On a touch screen, a list of files still takes photos: "Take photo"
             adds an empty row, whose own camera makes the file, page by page. */}
         {fileList && dropOffered && takesPhotos(fileList) && !json && (
