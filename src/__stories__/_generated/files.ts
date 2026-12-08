@@ -1,7 +1,7 @@
 /**
  * Generated from src/__stories__/_structures/files.mthds - DO NOT EDIT.
  *
- * Document and image slots. Each pipe isolates ONE comparison, so a story can name what varies.
+ * Document and image slots, and a structure carrying a document. Each pipe isolates ONE comparison, so a story can name what varies.
  *
  * Regenerate with `make fixtures`. The pipes below are synthesized carriers:
  * the authored bundle declares structures only. See scripts/generate-fixtures.mjs.

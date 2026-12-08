@@ -1,5 +1,5 @@
 {
-  "description": "Document and image slots. Each pipe isolates ONE comparison, so a story can name what varies.",
+  "description": "Document and image slots, and a structure carrying a document. Each pipe isolates ONE comparison, so a story can name what varies.",
   "pipes": [
     {
       "code": "one_document",
