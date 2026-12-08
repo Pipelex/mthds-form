@@ -7,7 +7,7 @@
  * each; the form-level cases use the generated `meaning` fixtures.
  */
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import type {
@@ -293,6 +293,62 @@ describe('the file intents', () => {
       );
       expect(valueOf()).toEqual([{ page: { url: 'https://example.org/pricing' } }]);
       expect(screen.getByRole('textbox', { name: /Address of the web page/ })).toBeTruthy();
+    });
+
+    const structuredList = (): RunField =>
+      ({
+        kind: 'list',
+        name: 'sources',
+        required: true,
+        item: { kind: 'object', name: 'source', required: true, fields: [page()] },
+      }) as unknown as RunField;
+
+    it('shows a saved address in its link input in an app list row, to read and edit', () => {
+      render(
+        <Controlled
+          field={structuredList()}
+          initial={[{ page: { url: 'https://example.org/pricing' } }]}
+        />,
+      );
+      expect(screen.getByRole('textbox', { name: /Address of the web page/ })).toHaveProperty(
+        'value',
+        'https://example.org/pricing',
+      );
+    });
+
+    it('stays upload-first in a row of an app list of files', () => {
+      const list = {
+        kind: 'list',
+        name: 'pages',
+        required: true,
+        item: page(),
+      } as unknown as RunField;
+      const { container } = render(<Controlled field={list} initial={[{}]} />);
+      expect(screen.queryByRole('button', { name: 'Upload a file instead' })).toBeNull();
+      expect(screen.queryByRole('textbox', { name: /Address of the web page/ })).toBeNull();
+      expect(container.querySelectorAll('input[type="file"]').length).toBeGreaterThan(1);
+    });
+
+    it('leaves a recording pasted into a list row its card', async () => {
+      const list = {
+        kind: 'list',
+        name: 'recordings',
+        required: true,
+        item: {
+          kind: 'object',
+          name: 'take',
+          required: true,
+          fields: [
+            { kind: 'audio', name: 'clip', required: true, formats: formatsForKind('audio') },
+          ],
+        },
+      } as unknown as RunField;
+      const { container } = render(<Controlled field={list} initial={[{}]} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+      fireEvent.change(screen.getByRole('textbox'), {
+        target: { value: 'https://example.org/take.mp3' },
+      });
+      expect(container.querySelector('[data-recording]')).not.toBeNull();
     });
 
     it('takes a typed https address as the value’s url', async () => {

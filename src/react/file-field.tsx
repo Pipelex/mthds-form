@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { AudioPlayer } from './audio-player';
-import { InputFillContext, ListRowContext } from './field-context';
+import { InputFillContext, ListFileRowContext, ListRowContext } from './field-context';
 import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large';
 import {
   borderStrongClass,
@@ -359,6 +359,7 @@ function FileField({
   // In an app, a file in a list's row is one line of that list (a document)
   // or one picture of its grid (an image); the list draws the remove cross.
   const inRow = use(ListRowContext);
+  const inFileListRow = use(ListFileRowContext);
   // In an app's grid, an empty file input beside a neighbour fills its cell.
   const fill = use(InputFillContext);
   // Files over the upload limit, from the latest pick, until it is dismissed
@@ -679,8 +680,10 @@ function FileField({
   const cameraFirst = intent === 'photo' || intent === 'scan';
   const pasteable = canUpload && intent === 'screenshot';
   // A web page is asked for by its address, which only a link input can take:
-  // where the host switched links off, the word has nothing to change.
-  const webpage = allowUrl && field.kind === 'document' && intent === 'webpage';
+  // where the host switched links off, the word has nothing to change, and
+  // neither does it in a row of an app list of files, which stays upload-first
+  // (`ListFileRowContext`).
+  const webpage = allowUrl && field.kind === 'document' && intent === 'webpage' && !inFileListRow;
   const takePasted = useCallback(
     (blob: Blob | undefined) => {
       if (!blob) {
@@ -1458,11 +1461,19 @@ function FileField({
       );
     }
 
-    // A link being typed into a row keeps the row's whole body, so the link
-    // input stays the same element under the cursor, and the file line does
-    // not take its place mid-word (`rowTyping`, below).
-    const rowTyping = inRow && field.kind !== 'image' && typingLink && !uploading;
-    if (inRow && !photos.held && !rowTyping && (hasFile || uploading || field.kind === 'image')) {
+    // A document row whose value is a link keeps the row's whole body, with
+    // its link input holding the address rather than the file line: while an
+    // address is typed, so the input stays the same element under the cursor
+    // and the line does not take its place mid-word, and on a web page for
+    // any readable link, so a saved address can be read and edited in place.
+    // Other kinds keep their line, a recording's player above all.
+    const rowLink =
+      inRow &&
+      field.kind === 'document' &&
+      hasFile &&
+      !uploading &&
+      (typingLink || (linkFirst && isReadableLink(urlValue)));
+    if (inRow && !photos.held && !rowLink && (hasFile || uploading || field.kind === 'image')) {
       if (field.kind === 'image') {
         // One picture of the list's grid, named.
         return (
@@ -1553,7 +1564,7 @@ function FileField({
           )}
         </div>
       );
-    } else if (rowTyping) {
+    } else if (rowLink) {
       // The link input below holds the value; a row's own cross removes it.
       content = null;
     } else if (hasFile && !uploading) {

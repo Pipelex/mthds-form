@@ -28,6 +28,15 @@ export function useStructureDepth(): number {
 export const ListRowContext = createContext(false);
 
 /**
+ * Whether the control is the row of an `app` list of files itself, rather than
+ * a field of a structure in a list's row. Such a list adds its files through
+ * its own drop area, its camera and the team's files, and its rows are the
+ * files those make, so a row stays upload-first whatever its item's intent:
+ * a web page row there does not open its link first.
+ */
+export const ListFileRowContext = createContext(false);
+
+/**
  * Whether the control sits inside a structure or a list's row: what sets an
  * app's control in the compact height of a structure's (36 pixels rather than
  * 40), as the mockup's form rows are.

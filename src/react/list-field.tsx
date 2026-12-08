@@ -28,7 +28,12 @@ import {
   OptionalMark,
   OptionalPill,
 } from './field-shell';
-import { ListRowContext, InputFillContext, useStructureDepth } from './field-context';
+import {
+  ListFileRowContext,
+  ListRowContext,
+  InputFillContext,
+  useStructureDepth,
+} from './field-context';
 import { appIconButtonClass } from './field-styles';
 import { PasteJsonEditor, PasteJsonSwitch } from './paste-json';
 import { FileTooLarge, type OversizedFile } from './file-too-large';
@@ -428,15 +433,17 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     const top = depth === 0 && label.trim() !== '';
     const row = (item: unknown, index: number) => (
       <ListRowContext value>
-        <FieldRenderer
-          // `required: true`: a row is in the array because the person added
-          // it, so it is never optional.
-          field={{ ...field.item, title: '', name: `${field.name}[${index}]`, required: true }}
-          value={item}
-          onChange={(v) => setItem(index, v)}
-          id={`${id}.${index}`}
-          env={rowEnv}
-        />
+        <ListFileRowContext value={fileItem !== null}>
+          <FieldRenderer
+            // `required: true`: a row is in the array because the person added
+            // it, so it is never optional.
+            field={{ ...field.item, title: '', name: `${field.name}[${index}]`, required: true }}
+            value={item}
+            onChange={(v) => setItem(index, v)}
+            id={`${id}.${index}`}
+            env={rowEnv}
+          />
+        </ListFileRowContext>
       </ListRowContext>
     );
     const remove = (index: number, name: string, className?: string) => (
