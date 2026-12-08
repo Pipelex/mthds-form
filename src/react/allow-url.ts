@@ -20,10 +20,13 @@ export function urlAllowedFor(allowUrl: AllowUrl | undefined, kind: FileKind): b
 }
 
 /**
- * A key that is equal for two `AllowUrl` values that say the same thing, so a
- * host writing a list inline (`allowUrl={['document']}`) hands a memoised
- * environment the same answer on every render rather than a new array:
- * `allowUrlOfKey` turns it back into the value.
+ * A key that is equal for two `AllowUrl` values written the same way, a list
+ * keyed by its kinds in any order and with repeats dropped, so a host writing
+ * a list inline (`allowUrl={['document']}`) hands a memoised environment the
+ * same answer on every render rather than a new array: `allowUrlOfKey` turns
+ * it back into the value. It does not equate a boolean with the list that
+ * means the same (`false` and `[]`), which costs one rebuild, never a wrong
+ * answer.
  */
 export function allowUrlKey(allowUrl: AllowUrl | undefined): string {
   if (allowUrl === undefined || typeof allowUrl === 'boolean') return String(allowUrl ?? true);

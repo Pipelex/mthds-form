@@ -248,6 +248,7 @@ export const WebpageListWithoutLinks: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.queryAllByRole('textbox')).toHaveLength(0);
     await expect(canvas.queryAllByRole('button', { name: 'Add item' })).toHaveLength(0);
+    await expect(canvasElement.querySelectorAll('input[type="file"]').length).toBeGreaterThan(0);
   },
 };
 
