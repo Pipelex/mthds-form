@@ -155,6 +155,17 @@ describe('an app list of files takes an address beside its drop area', () => {
     expect(row.contains(document.activeElement)).toBe(true);
   });
 
+  it('opens a collapsed list to land focus on the row the last address fills it with', async () => {
+    const held = [1, 2, 3, 4].map((n) => ({ url: `https://example.org/${n}.pdf` }));
+    render(<Host field={listOf(cv, { maxItemCount: 5 })} initial={held} allowUrl={['document']} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    await userEvent.type(listLink(), 'https://example.org/5.pdf{Enter}');
+    const rows = document.querySelectorAll('[data-list-row]');
+    expect(rows).toHaveLength(5);
+    expect(rows[4]!.hasAttribute('hidden')).toBe(false);
+    expect(rows[4]!.contains(document.activeElement)).toBe(true);
+  });
+
   it('leaves the Enter that confirms an input method’s composition to it', () => {
     render(<Host field={listOf(cv)} initial={[]} allowUrl={['document']} upload={false} />);
     fireEvent.change(listLink(), { target: { value: 'https://example.org/a.pdf' } });

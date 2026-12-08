@@ -72,7 +72,7 @@ export interface FieldEnv {
    * own origin alone, shows a picture at any other origin as a link to open
    * instead: in a studio the card a PDF the field cannot read gets, in an app
    * the file's line, named by its address, with an Open button, and a list
-   * tile a link glyph under that name. So a host whose
+   * tile a link to the address under that name. So a host whose
    * content policy keeps `img-src` to its own origin never has the field load
    * a third party's picture. A stored reference is unaffected: the host's
    * `resolveUrl` answers it with an address the host can load. See

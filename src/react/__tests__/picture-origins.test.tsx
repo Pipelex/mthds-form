@@ -198,7 +198,7 @@ describe('a picture at an address the host does not paint from is a link', () =>
     expect(container.querySelector('[data-link-picture]')?.getAttribute('title')).toBe(THIRD_PARTY);
   });
 
-  it('tells two linked tiles apart by their addresses', () => {
+  it('tells two linked tiles apart by their addresses, each a link to its own', () => {
     render(
       <Host
         field={photos}
@@ -207,7 +207,17 @@ describe('a picture at an address the host does not paint from is a link', () =>
         presentation="app"
       />,
     );
-    expect(screen.getByRole('img', { name: 'chart.png' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'plan b.png' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'chart.png' }).getAttribute('href')).toBe(THIRD_PARTY);
+    const plan = screen.getByRole('link', { name: 'plan b.png' });
+    expect(plan.getAttribute('href')).toBe('https://third.example/maps/plan%20b.png');
+    expect(plan.getAttribute('target')).toBe('_blank');
+  });
+
+  it('names an app document whose address names a picture by it, and offers Open', () => {
+    render(
+      <Host field={doc} initial={{ url: THIRD_PARTY }} pictureOrigins={[]} presentation="app" />,
+    );
+    expect(screen.getByText('chart.png')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open' }).getAttribute('href')).toBe(THIRD_PARTY);
   });
 });

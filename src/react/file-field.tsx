@@ -1453,18 +1453,24 @@ function FileField({
         <span className="absolute inset-0 grid place-items-center">
           <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
         </span>
-      ) : unpaintedPicture ? (
+      ) : unpaintedPicture && openHref ? (
         // A picture at an address the host does not paint pictures from: a
-        // tile of a list's grid says it is a link, its address in its title.
-        <span
-          role="img"
-          aria-label={shownName}
-          className="absolute inset-0 grid place-items-center"
+        // tile of a list's grid is a link to it, named as the picture, its
+        // address in its title, opened outside the form.
+        <ExternalLink
+          href={openHref}
+          openExternal={openExternal}
           title={directSrc}
+          className={cn(
+            'absolute inset-0 grid place-items-center text-muted-foreground hover:text-foreground',
+            focusOutlineClass,
+            'focus-visible:outline-offset-[-2px]',
+          )}
           data-link-picture=""
         >
-          <Link2 className="size-5 text-muted-foreground" aria-hidden="true" />
-        </span>
+          <Link2 className="size-5" aria-hidden="true" />
+          <span className="sr-only">{shownName}</span>
+        </ExternalLink>
       ) : (
         <span className="absolute inset-0 grid place-items-center">
           <ImageOff className="size-5 text-muted-foreground" aria-hidden="true" />
@@ -2219,18 +2225,24 @@ function ExternalLink({
   href,
   openExternal,
   className,
+  title,
   children,
+  ...data
 }: {
   href: string;
   openExternal: OpenExternal | undefined;
   className: string;
+  title?: string;
   children: ReactNode;
+  'data-link-picture'?: string;
 }) {
   return (
     <a
+      {...data}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      title={title}
       className={className}
       onClick={(event) => {
         // The resolved URL, as the browser would open it.

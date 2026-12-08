@@ -344,7 +344,9 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // it yet, as a row whose file is still arriving does not.
   const dropRef = useRef<HTMLDivElement>(null);
   // The row to land on, and the control focus left, whose following control
-  // takes it when the row has nothing to take it yet.
+  // takes it when the row has nothing to take it yet. Setting it also opens
+  // the list's every row, since the row that filled it can be one "+N more"
+  // hides, and a hidden row takes no focus.
   const landing = useRef<{ row: number; from: HTMLElement | null } | null>(null);
   useEffect(() => {
     const landed = landing.current;
@@ -374,6 +376,8 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     if (count > 0 && count === dropRoom && dropRef.current?.contains(document.activeElement)) {
       const row = placement.targets[count - 1];
       landing.current = row === undefined ? null : { row, from: dropRef.current };
+      // The row may sit behind "+N more": the full list shows every row.
+      setShowAll(true);
     }
     return count;
   };
@@ -397,6 +401,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     onChange(next);
     if (linkRoom === 1 && linkRef.current?.contains(document.activeElement)) {
       landing.current = { row: target, from: linkRef.current };
+      setShowAll(true);
     }
     return true;
   };
