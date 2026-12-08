@@ -315,6 +315,31 @@ export const UploadOnly: Story = {
 };
 
 /**
+ * **A host that takes links on documents only**, with `allowUrl:
+ * ['document']`: the document offers "Paste a link instead" under its
+ * dropzone, and the picture beside it keeps its dropzone alone, as a host
+ * does whose page cannot load a picture from an address it does not know.
+ * Opening the document's link and typing an address fills it.
+ */
+export const LinksOnDocumentsOnly: Story = {
+  args: { pipeCode: 'document_and_image', allowUrl: ['document'] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Both dropzones in each pane; one link, the document's, in each.
+    await expect(
+      canvasElement.querySelectorAll('input[type="file"]:not([data-camera-input])'),
+    ).toHaveLength(4);
+    const toggles = canvas.getAllByRole('button', { name: 'Paste a link instead' });
+    await expect(toggles).toHaveLength(2);
+    await userEvent.click(toggles[0]!);
+    const link = canvas.getByRole('textbox', { name: 'Link to the file for attachment' });
+    await userEvent.type(link, 'https://example.org/brief.pdf');
+    await expect(link).toHaveValue('https://example.org/brief.pdf');
+    await expect(canvas.queryAllByRole('textbox', { name: /picture/ })).toHaveLength(0);
+  },
+};
+
+/**
  * **What a slot actually accepts, and what happens when it does not.**
  *
  * The accepted formats are not a wire fact: the descriptor says the kind is

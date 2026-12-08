@@ -10,6 +10,13 @@
       "slots": [{ "name": "picture", "concept": "Image" }]
     },
     {
+      "code": "document_and_image",
+      "slots": [
+        { "name": "attachment", "concept": "Document" },
+        { "name": "picture", "concept": "Image" }
+      ]
+    },
+    {
       "code": "native_vs_refined_document",
       "slots": [
         { "name": "attachment", "concept": "Document" },

@@ -51,6 +51,7 @@ import { OptionalToggle } from './optional-toggle';
 import type { LoadBytes, OpenExternal, PdfWorkerConfig } from './result-env';
 import { destinationOf, movedId, type RowMove } from './row-moves';
 import { cn } from './utils';
+import { allowUrlKey, allowUrlOfKey, type AllowUrl } from './allow-url';
 
 /**
  * A whole method's input form: every input of one pipe, built from its
@@ -897,8 +898,11 @@ export interface MethodFormProps {
   form: MethodFormController;
   /** Holds every control read-only, as a host does while a run is in flight. */
   disabled?: boolean;
-  /** `FieldEnv.allowUrl`: `false` takes the "Paste a link instead" link away. */
-  allowUrl?: boolean;
+  /**
+   * `FieldEnv.allowUrl`: `false` takes the "Paste a link instead" link away,
+   * and a list of file kinds keeps it on those kinds only (`['document']`).
+   */
+  allowUrl?: AllowUrl;
   /** `FieldEnv.resolveUrl`: turns a stored reference into a URL a preview can load. */
   resolveUrl?: FormResolveUrl;
   /** `FieldEnv.loadBytes`: a stored file's bytes, from which a stored PDF's pages are drawn. */
@@ -1018,7 +1022,7 @@ const SECTION_RULES =
 function MethodFormFields({
   form,
   disabled,
-  allowUrl,
+  allowUrl: allowUrlGiven,
   resolveUrl,
   loadBytes,
   pdfWorker,
@@ -1062,6 +1066,10 @@ function MethodFormFields({
     exampleSource,
   } = form;
 
+  // The same answer on every render for a list the host writes inline, so the
+  // environment below is not remade for a new array saying the same thing.
+  const urlKey = allowUrlKey(allowUrlGiven);
+  const allowUrl = useMemo(() => allowUrlOfKey(urlKey), [urlKey]);
   const uploadErrors = useMemo(
     () => new Map([...failedUploadIds].map((id) => [id, s.uploadFailed] as const)),
     [failedUploadIds, s.uploadFailed],

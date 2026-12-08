@@ -1,5 +1,23 @@
 # Changelog
 
+## [v0.50.0] - 2026-12-08
+
+### Added
+
+- **`allowUrl` takes the file kinds it offers the link on**: `FieldEnv.allowUrl` and `MethodForm`'s `allowUrl` are `true`, `false` or a list of file kinds (`AllowUrl`, with `FileKind`, exported from `./react`), so `allowUrl={['document']}` offers "Paste a link instead" on document inputs and keeps image and audio inputs upload-only, in records and list rows alike; a kind left out reads as `false`, and an inline list does not remake the form's environment on each render. See [docs/upload-seam.md](docs/upload-seam.md#which-ways-into-a-file-value-a-host-offers).
+- **A list of web pages in an `app` takes typed addresses**: a `Document[]` input marked `intent = "webpage"`, where a document's link is offered, is drawn as rows with "Add item", each row leading with its address input, which keeps a saved address to read and edit with an upload or without one, and folding its upload behind "Upload a file instead", where it was a list of files with only a drop area. Without the link it is a list of files as before.
+
+### Changed
+
+- **`intentOf` returns the client's `IntentWord` (Breaking)**: the kernel is typed against `mthds` 0.40.0, whose `IntentWord` names `webpage`, so the `KnownIntentWord` type is removed; use `IntentWord` from `mthds/protocol`.
+- **A typed picture address is painted once the typing pauses**: an image preview of an address being typed in the link input waits until the text has stood unchanged for 400 milliseconds, showing the spinner of a picture on its way meanwhile, rather than loading every partial address; an address the host writes, a stored file and a dropped one are painted at once.
+
+### Fixed
+
+- **The link input writes the address trimmed, its scheme in lower case**: a link pasted with surrounding spaces, or typed on a phone that capitalized it (`Https://…`), is written as `https://…`, which a platform matching an exact prefix accepts; the input keeps the text as typed, and is now an address input with no automatic capital, correction or spelling mark (`inputMode="url"`, `autoCapitalize="none"`, `autoCorrect="off"`, `spellCheck={false}`).
+- **A list row's drop zone is named**: an empty file row, which draws no label, names its file input by the drop zone's words ("Choose a file or drop it here", or the recording's), so focus moved there by "Upload a file instead" or a tab lands on a named control.
+- **A recording's list row keeps its link input while an address is typed**: in an `app` list row, an audio field's link input no longer gives way to the recording's card after the first character; the row shows the card and player above the input, as a recording field outside a list does.
+
 ## [v0.49.0] - 2026-12-08
 
 ### Added

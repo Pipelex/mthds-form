@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { InputForm, PipeIOContracts, RunField } from '../core';
 import { getPipeInputForm, getPipeIOContract } from '../core';
-import { MethodForm, useMethodForm, type FilePickerSource } from '../react';
+import { MethodForm, useMethodForm, type AllowUrl, type FilePickerSource } from '../react';
 import { CONTRACTS, INPUT_FORM } from './_generated/inputs';
 
 /**
@@ -44,8 +44,11 @@ export interface AppFormProps {
   holdUploads?: boolean;
   /** Draws the inputs one under the other rather than on the grid. */
   layout?: 'stack' | 'grid';
-  /** Whether a link may be pasted into a file input (`false` by default, as the canvas draws it). */
-  allowUrl?: boolean;
+  /**
+   * Which file inputs a link may be pasted into (`false` by default, as the
+   * canvas draws it): `true`, or a list of file kinds.
+   */
+  allowUrl?: AllowUrl;
   contracts?: PipeIOContracts;
   inputForm?: InputForm;
   /** The case's `domain` line, when `contracts` and `inputForm` are another case's than `inputs`. */

@@ -22,6 +22,7 @@ import { ListField } from './list-field';
 import type { LoadBytes, OpenExternal, PdfWorkerConfig } from './result-env';
 import type { RowMove } from './row-moves';
 import { UnknownField } from './unknown-field';
+import { urlAllowedFor, type AllowUrl } from './allow-url';
 
 /**
  * Ambient state that any field in the tree may need, threaded unchanged through
@@ -48,17 +49,20 @@ export interface FieldEnv {
    */
   onDropFile?: (id: string, file: File) => void | PromiseLike<UploadedFile | void>;
   /**
-   * Whether a file field offers a link input, the way in that needs no upload.
+   * Which file fields offer a link input, the way in that needs no upload.
    * `true` when absent; `false` hides the "Paste a link instead" toggle and the
-   * input behind it on every file field.
+   * input behind it on every file field; a list of file kinds offers it on
+   * those kinds only, so `['document']` takes a document's web address while
+   * a picture or a recording stays upload-only (`AllowUrl`).
    *
    * It governs that input and nothing else. A file value is a URL whichever way
    * it arrived, so this says nothing about which values are valid: a web link
    * the host writes is still shown on the field's card and can still be
-   * cleared. Setting it to `false` with no `onDropFile` leaves a file field no
-   * way in at all, and the field throws, naming its path, when it renders.
+   * cleared. A field whose kind it leaves out, with no `onDropFile` and no
+   * file source, has no way in at all, and throws, naming its path, when it
+   * renders.
    */
-  allowUrl?: boolean;
+  allowUrl?: AllowUrl;
   /**
    * Removes a list's row on the host's side: `listId` is the list's id, the
    * one its rows' ids extend (`cvs` for `cvs.1`), and `index` the row's.
@@ -357,7 +361,7 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
           onChange={onChange}
           onDropFile={drop ? (file) => drop(id, file) : undefined}
           onPreparingFile={preparing ? () => preparing(id) : undefined}
-          allowUrl={env?.allowUrl}
+          allowUrl={urlAllowedFor(env?.allowUrl, field.kind)}
           uploading={env?.uploadingIds?.has(id)}
           uploadError={env?.uploadErrors?.get(id)}
           resolveUrl={env?.resolveUrl}

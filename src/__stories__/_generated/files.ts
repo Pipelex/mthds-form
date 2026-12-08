@@ -10,6 +10,7 @@ import type { InputForm, OutputForm, PipeIOContracts } from 'mthds/protocol';
 
 /** Every pipe_ref this case projects, in sorted order. */
 export const PIPE_REFS = [
+  'files.document_and_image',
   'files.many_files',
   'files.native_vs_refined_document',
   'files.native_vs_refined_image',
@@ -20,6 +21,299 @@ export const PIPE_REFS = [
 ] as const;
 
 export const CONTRACTS: PipeIOContracts = {
+  'files.document_and_image': {
+    inputs: {
+      attachment: {
+        concept_ref: 'native.Document',
+        item_count: null,
+        json_schema: {
+          description: 'A document',
+          properties: {
+            filename: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The original filename of the document',
+              title: 'Filename',
+            },
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the document',
+              title: 'Mime Type',
+            },
+            public_url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The public HTTPS URL of the document',
+              title: 'Public Url',
+            },
+            snippet: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'A text snippet or excerpt from the document',
+              title: 'Snippet',
+            },
+            title: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The title of the document or source',
+              title: 'Title',
+            },
+            url: {
+              description: 'The document URL: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+              type: 'string',
+            },
+          },
+          required: ['url'],
+          title: 'native.Document',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'plain',
+      },
+      picture: {
+        concept_ref: 'native.Image',
+        item_count: null,
+        json_schema: {
+          description: 'An image',
+          properties: {
+            caption: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The caption of the image',
+              title: 'Caption',
+            },
+            filename: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The original filename of the image',
+              title: 'Filename',
+            },
+            height: {
+              anyOf: [
+                {
+                  exclusiveMinimum: 0,
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The height of the image, in pixels',
+              title: 'Height',
+            },
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the image',
+              title: 'Mime Type',
+            },
+            public_url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The public URL of the image',
+              title: 'Public Url',
+            },
+            source_negative_prompt: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The source negative prompt of the image',
+              title: 'Source Negative Prompt',
+            },
+            source_prompt: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The source prompt of the image',
+              title: 'Source Prompt',
+            },
+            url: {
+              description: 'The image URL: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+              type: 'string',
+            },
+            width: {
+              anyOf: [
+                {
+                  exclusiveMinimum: 0,
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The width of the image, in pixels',
+              title: 'Width',
+            },
+          },
+          required: ['url'],
+          title: 'native.Image',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'plain',
+      },
+    },
+    output: {
+      concept_ref: 'native.Text',
+      item_count: null,
+      json_schema: {
+        description: 'A text',
+        properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
+          text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The text',
+            title: 'Text',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
+          },
+        },
+        title: 'native.Text',
+        type: 'object',
+      },
+      multiplicity: 'single',
+      optional: false,
+    },
+  },
   'files.many_files': {
     inputs: {
       attachments: {
@@ -1752,6 +2046,28 @@ export const CONTRACTS: PipeIOContracts = {
 };
 
 export const INPUT_FORM: InputForm = {
+  'files.document_and_image': {
+    fields: [
+      {
+        concept_ref: 'native.Document',
+        description: 'A document',
+        gating: true,
+        kind: 'document',
+        name: 'attachment',
+        presence: 'plain',
+        required: true,
+      },
+      {
+        concept_ref: 'native.Image',
+        description: 'An image',
+        gating: true,
+        kind: 'image',
+        name: 'picture',
+        presence: 'plain',
+        required: true,
+      },
+    ],
+  },
   'files.many_files': {
     fields: [
       {
@@ -1909,6 +2225,15 @@ export const INPUT_FORM: InputForm = {
  * standard puts it, beside the input schemas.
  */
 export const OUTPUT_FORM: OutputForm = {
+  'files.document_and_image': {
+    field: {
+      concept_ref: 'native.Text',
+      description: 'A text',
+      kind: 'prose',
+      name: 'output',
+      required: true,
+    },
+  },
   'files.many_files': {
     field: {
       concept_ref: 'native.Text',
@@ -1981,6 +2306,8 @@ export const OUTPUT_FORM: OutputForm = {
  * every entry is the synthesized carrier's line, and the hero states its own.
  */
 export const PIPE_DESCRIPTIONS: Record<string, string> = {
+  'files.document_and_image':
+    'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'files.many_files': 'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'files.native_vs_refined_document':
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
