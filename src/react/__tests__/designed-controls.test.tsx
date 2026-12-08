@@ -350,6 +350,17 @@ describe('the file intents', () => {
       expect(document.activeElement).toBe(zone);
     });
 
+    it('keeps a named file’s line in an app list of web pages, whatever its URL', () => {
+      render(
+        <Controlled
+          field={pageList()}
+          initial={[{ url: 'https://files.example.invalid/report.pdf', filename: 'report.pdf' }]}
+        />,
+      );
+      expect(screen.getByText('report.pdf')).toBeTruthy();
+      expect(screen.queryByRole('textbox', { name: /Address of the web page/ })).toBeNull();
+    });
+
     it('keeps a saved address editable in a link-only app list of web pages', async () => {
       render(
         <Controlled

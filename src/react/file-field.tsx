@@ -1504,7 +1504,11 @@ function FileField({
     // input holding the address: while an address is typed into a document or
     // a recording, so the input stays the same element under the cursor and
     // the file's line does not take its place mid-word, and on a web page for
-    // any readable link, so a saved address can be read and edited in place.
+    // a readable link with no file name, so a saved address can be read and
+    // edited in place. A named file, uploaded or chosen from the host's, is a
+    // file whatever its URL looks like, and keeps its line: its name is what
+    // the person knows it by, and the link input writes none, so editing its
+    // address there would drop it.
     // A document's row then shows the input alone, the address being all
     // there is to its file; a recording's shows its card and player above the
     // input, as a recording field outside a list does, so the address typed
@@ -1515,7 +1519,7 @@ function FileField({
       (field.kind === 'document' || field.kind === 'audio') &&
       hasFile &&
       !uploading &&
-      (typingLink || (webpage && isReadableLink(urlValue)));
+      (typingLink || (webpage && !value?.filename && isReadableLink(urlValue)));
     if (inRow && !photos.held && !rowLink && (hasFile || uploading || field.kind === 'image')) {
       if (field.kind === 'image') {
         // One picture of the list's grid, named.
