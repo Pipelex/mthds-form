@@ -340,6 +340,100 @@ export const LinksOnDocumentsOnly: Story = {
 };
 
 /**
+ * **An app list of files takes an address beside its drop area**, where the
+ * host offers the link on its item's kind: with `allowUrl: ['document']` the
+ * list of documents offers "Paste a link instead" under its drop zone, and
+ * the gallery beside it, a list of pictures, does not. The address typed
+ * there becomes a file of the list with "Add link" or Enter.
+ */
+export const ListOfFilesTakesALink: Story = {
+  args: { pipeCode: 'many_files', allowUrl: ['document'], presentation: 'app' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // One toggle per pane, the documents'.
+    const toggles = canvas.getAllByRole('button', { name: 'Paste a link instead' });
+    await expect(toggles).toHaveLength(2);
+    await userEvent.click(toggles[0]!);
+    const link = canvas.getByRole('textbox', { name: /^Link to a file to add to / });
+    await userEvent.type(link, 'https://example.org/brief.pdf{Enter}');
+    await expect(canvas.getByText('https://example.org/brief.pdf')).toBeInTheDocument();
+    await expect(link).toHaveValue('');
+  },
+};
+
+/** A picture's address on a third party's host, which no story loads. */
+const THIRD_PARTY_PICTURE = 'https://pictures.example.invalid/chart.png';
+
+/**
+ * **A host that paints pictures from its own origin only**, with
+ * `pictureOrigins: []`: a document whose address names a picture, and a
+ * picture given by a third party's address, are shown as the link card a PDF
+ * the field cannot read gets, with "Open in a new tab", and nothing is loaded
+ * from that address. Without `pictureOrigins` both would be painted.
+ */
+export const ThirdPartyPictureAsLink: Story = {
+  args: {
+    pipeCode: 'document_and_image',
+    pictureOrigins: [],
+    initialValues: {
+      attachment: { url: THIRD_PARTY_PICTURE },
+      picture: { url: THIRD_PARTY_PICTURE },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.querySelectorAll('img')).toHaveLength(0);
+    // Two cards per pane, each with its link.
+    await expect(canvasElement.querySelectorAll('[data-link-card]')).toHaveLength(4);
+    await expect(canvas.getAllByRole('link', { name: 'Open in a new tab' })).toHaveLength(4);
+  },
+};
+
+/**
+ * The same values in an app, where a document is never previewed: the picture
+ * field shows the address as its file's line, with Replace and Remove, in
+ * place of a picture it would not load.
+ */
+export const ThirdPartyPictureAsLinkApp: Story = {
+  args: { ...ThirdPartyPictureAsLink.args, presentation: 'app' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.querySelectorAll('img')).toHaveLength(0);
+    await expect(canvas.getAllByText(THIRD_PARTY_PICTURE)).toHaveLength(4);
+  },
+};
+
+/**
+ * **A filled file in an app list row of structures keeps its actions**: each
+ * candidate's CV, filled from an example or a past run, shows Replace,
+ * Remove and "Paste a link instead", as the same structure does outside a
+ * list, rather than a bare file line whose only way out was removing the
+ * whole candidate.
+ */
+export const FilledFileInAListRow: Story = {
+  args: {
+    pipeCode: 'candidates',
+    presentation: 'app',
+    initialValues: {
+      candidates: [
+        { full_name: 'Ada Lovelace', cv: { url: 'https://example.org/ada-cv.pdf' } },
+        {
+          full_name: 'Alan Turing',
+          cv: { url: 'pipelex-storage://cv/alan', filename: 'alan.pdf' },
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Two rows per pane.
+    await expect(canvas.getAllByRole('button', { name: 'Replace' })).toHaveLength(4);
+    await expect(canvas.getAllByRole('button', { name: 'Remove' })).toHaveLength(4);
+    await expect(canvas.getAllByRole('button', { name: 'Paste a link instead' })).toHaveLength(4);
+  },
+};
+
+/**
  * **What a slot actually accepts, and what happens when it does not.**
  *
  * The accepted formats are not a wire fact: the descriptor says the kind is

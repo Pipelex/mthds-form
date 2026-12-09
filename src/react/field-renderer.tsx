@@ -23,6 +23,7 @@ import type { LoadBytes, OpenExternal, PdfWorkerConfig } from './result-env';
 import type { RowMove } from './row-moves';
 import { UnknownField } from './unknown-field';
 import { urlAllowedFor, type AllowUrl } from './allow-url';
+import type { PictureOrigins } from './picture-origins';
 
 /**
  * Ambient state that any field in the tree may need, threaded unchanged through
@@ -63,6 +64,21 @@ export interface FieldEnv {
    * renders.
    */
   allowUrl?: AllowUrl;
+  /**
+   * The web origins, beside the page's own, from which a file field paints a
+   * picture straight from its address, in both presentations: a picture
+   * field's preview and its list tile, and a document whose address names a
+   * picture. Absent, every web address is painted. A list, `[]` for the page's
+   * own origin alone, shows a picture at any other origin as a link to open
+   * instead: in a studio the card a PDF the field cannot read gets, in an app
+   * the file's line, named by its address, with an Open button, and a list
+   * tile a link to the address under that name. So a host whose
+   * content policy keeps `img-src` to its own origin never has the field load
+   * a third party's picture. A stored reference is unaffected: the host's
+   * `resolveUrl` answers it with an address the host can load. See
+   * docs/upload-seam.md, "Which addresses a field paints as a picture".
+   */
+  pictureOrigins?: PictureOrigins;
   /**
    * Removes a list's row on the host's side: `listId` is the list's id, the
    * one its rows' ids extend (`cvs` for `cvs.1`), and `index` the row's.
@@ -362,6 +378,7 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
           onDropFile={drop ? (file) => drop(id, file) : undefined}
           onPreparingFile={preparing ? () => preparing(id) : undefined}
           allowUrl={urlAllowedFor(env?.allowUrl, field.kind)}
+          pictureOrigins={env?.pictureOrigins}
           uploading={env?.uploadingIds?.has(id)}
           uploadError={env?.uploadErrors?.get(id)}
           resolveUrl={env?.resolveUrl}

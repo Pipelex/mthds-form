@@ -8,3 +8,10 @@ refines     = "Document"
 [concept.Headshot]
 description = "A portrait photograph"
 refines     = "Image"
+
+[concept.Candidate]
+description = "A candidate and their CV"
+
+[concept.Candidate.structure]
+full_name = { type = "text", description = "The candidate's full name", required = true }
+cv        = { type = "concept", concept_ref = "native.Document", description = "Their CV", required = true }

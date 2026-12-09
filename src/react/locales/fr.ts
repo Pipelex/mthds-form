@@ -108,6 +108,7 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   previewUnavailablePdf: 'Aperçu indisponible - ouvrez le fichier pour le consulter.',
   pdfViewerUnavailable: 'Ce navigateur ne peut pas afficher le PDF ici.',
   openInNewTab: 'Ouvrir dans un nouvel onglet',
+  openLink: 'Ouvrir',
   documentPdfPreparing: 'Préparation de l’aperçu…',
   documentPdfFailed: 'Impossible de préparer un aperçu.',
   documentPdfUnavailable: 'Aucun aperçu pour ce fichier.',
@@ -359,6 +360,9 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   uploadFileInstead: 'Envoyez plutôt un fichier',
   webpageUrlAria: (label) =>
     label ? `Adresse de la page web pour ${label}` : 'Adresse de la page web',
+  listUrlAria: (label) =>
+    label ? `Lien vers un fichier à ajouter à ${label}` : 'Lien vers un fichier à ajouter',
+  addLink: 'Ajouter le lien',
   aggregateSum: 'Total',
   aggregateAverage: 'Moyenne',
   verdictCountsAria: 'Par verdict',

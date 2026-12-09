@@ -33,6 +33,24 @@ export const rowActionClass = cn(
 );
 
 /**
+ * The quiet text action that opens a folded way into a file value: "Paste a
+ * link instead" under a drop zone, "Upload a file instead" under a web page's
+ * link. A studio's is a mono footnote; an app's is a quiet text action in the
+ * page's face, underlined under the pointer. It carries the focus outline's
+ * two-pixel offset, so the caller merges it after the outline,
+ * `cn(focusOutlineClass, quietToggleClass(isApp))`, for the offset to win.
+ */
+export function quietToggleClass(isApp: boolean): string {
+  return cn(
+    'flex w-fit items-center rounded-sm text-muted-foreground transition-colors enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11',
+    isApp
+      ? 'gap-1.5 text-[13px] underline-offset-4 enabled:hover:underline'
+      : 'gap-1 font-mono text-[11px]',
+    'focus-visible:outline-offset-2',
+  );
+}
+
+/**
  * The small print beside and under a field: the optional mark, a list's
  * count, a file field's formats. A studio sets it in mono, as it sets the
  * field's name, because there it is a fact about the method; an app sets it
