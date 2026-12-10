@@ -144,9 +144,13 @@ function fromRjsf(field: RunField, value: unknown): unknown {
     case 'image':
     case 'audio': {
       if (value && typeof value === 'object') {
-        const o = value as { url?: unknown; filename?: unknown };
+        const o = value as { url?: unknown; filename?: unknown; mime_type?: unknown };
         return o.url
-          ? { url: String(o.url), filename: o.filename as string | undefined }
+          ? {
+              url: String(o.url),
+              filename: o.filename as string | undefined,
+              ...(typeof o.mime_type === 'string' && o.mime_type ? { mime_type: o.mime_type } : {}),
+            }
           : undefined;
       }
       return typeof value === 'string' && value ? { url: value } : undefined;
@@ -206,9 +210,17 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
     case 'image':
     case 'audio': {
       const url = value && typeof value === 'object' ? (value as { url?: unknown }).url : value;
-      const filename =
-        value && typeof value === 'object' ? (value as { filename?: unknown }).filename : undefined;
-      return { url: url ? String(url) : '', ...(filename ? { filename } : {}) };
+      const { filename, mime_type: mimeType } =
+        value && typeof value === 'object'
+          ? (value as { filename?: unknown; mime_type?: unknown })
+          : {};
+      // The declared type a chosen file carries (`sourceFileValue`) goes with
+      // the run: the runtime judges the file by it before its stored type.
+      return {
+        url: url ? String(url) : '',
+        ...(filename ? { filename } : {}),
+        ...(typeof mimeType === 'string' && mimeType ? { mime_type: mimeType } : {}),
+      };
     }
     case 'object': {
       const obj = (value && typeof value === 'object' ? value : {}) as Dict;

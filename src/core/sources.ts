@@ -19,6 +19,13 @@
  * a field of these shapes.
  */
 
+import {
+  formatOfFile,
+  GENERIC_MIME_TYPE,
+  normalizeMimeType,
+  type FileFormat,
+} from './file-formats';
+
 /** A file the host already stores, as its picker hands it back to be written into a field. */
 export interface SourceFile {
   /** The file's identity in the host's store. */
@@ -115,9 +122,38 @@ export interface ExampleSource {
   hideWhenEmpty?: boolean;
 }
 
-/** What a chosen file writes into its field: the same `{ url, filename }` an upload writes. */
-export function sourceFileValue(file: SourceFile): { url: string; filename: string } {
-  return { url: file.url, filename: file.name };
+/** What a chosen file writes into its field. */
+export interface SourceFileValue {
+  url: string;
+  filename: string;
+  /** The canonical type of the format the file was taken as, when its store recorded another. */
+  mime_type?: string;
+}
+
+/**
+ * What a chosen file writes into its field: the same `{ url, filename }` an
+ * upload writes, and, given the field's `formats`, the `mime_type` of the
+ * format the file was taken as when its store recorded it under another type
+ * that format answers to.
+ *
+ * `isAcceptedFile` takes a `sales.csv` a store recorded as `text/plain`,
+ * because the CSV format answers to that type. The runtime judges a stored
+ * file by the type its value declares before the type its store recorded, so
+ * the value declares `text/csv`: left undeclared, the runtime would read the
+ * recorded `text/plain` as a `txt` and refuse the run on a site taking `csv`.
+ * A file recorded under its canonical type, under none or under the generic
+ * `application/octet-stream` declares nothing, the runtime reading its type as
+ * the form did.
+ */
+export function sourceFileValue(
+  file: SourceFile,
+  formats?: readonly FileFormat[],
+): SourceFileValue {
+  const value: SourceFileValue = { url: file.url, filename: file.name };
+  const recorded = normalizeMimeType(file.mediaType ?? '');
+  if (!formats || !recorded || recorded === GENERIC_MIME_TYPE) return value;
+  const format = formatOfFile(formats, { name: file.name, type: recorded });
+  return format && format.mimeType !== recorded ? { ...value, mime_type: format.mimeType } : value;
 }
 
 /** The `url` a list item holds, when it is a file value holding one. */
@@ -137,12 +173,14 @@ function heldUrls(items: readonly unknown[]): Set<string> {
  * were chosen: first into the rows that hold no file yet (a row the person
  * added and left empty), then as new rows after the last. A file whose address
  * the list already holds is not written again, and neither is a second choice
- * of one address: two rows of a source may name the same stored file. Returns
- * a new array and leaves `held` as it was.
+ * of one address: two rows of a source may name the same stored file. Each is
+ * written by `sourceFileValue` with the list's item `formats`. Returns a new
+ * array and leaves `held` as it was.
  */
 export function addChosenFiles(
   held: readonly unknown[] | undefined,
   chosen: readonly SourceFile[],
+  formats?: readonly FileFormat[],
 ): unknown[] {
   const items = [...(held ?? [])];
   const urls = heldUrls(items);
@@ -151,8 +189,8 @@ export function addChosenFiles(
     if (urls.has(file.url)) continue;
     urls.add(file.url);
     while (free < items.length && heldUrl(items[free]) !== undefined) free += 1;
-    if (free < items.length) items[free] = sourceFileValue(file);
-    else items.push(sourceFileValue(file));
+    if (free < items.length) items[free] = sourceFileValue(file, formats);
+    else items.push(sourceFileValue(file, formats));
     free += 1;
   }
   return items;

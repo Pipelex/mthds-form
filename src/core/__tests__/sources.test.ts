@@ -10,6 +10,7 @@ import {
   apiInputsFromRunValues,
   buildRunFields,
   chosenFilesAdded,
+  formatsForSite,
   roomForChosenFiles,
   runValuesFromInputs,
   sameRunValues,
@@ -36,6 +37,62 @@ describe('a chosen file', () => {
     expect(
       sourceFileValue(file('a', 'pipelex-storage://org/assets/a.pdf', 'INV-2291.pdf')),
     ).toEqual({ url: 'pipelex-storage://org/assets/a.pdf', filename: 'INV-2291.pdf' });
+  });
+
+  // A store records a CSV as `text/plain` often enough that the format takes
+  // that type beside its own. The runtime judges a stored file by the type the
+  // value declares before the one its store recorded, so the value declares
+  // the CSV's own type: without it the runtime reads `text/plain`, a `txt`,
+  // and refuses the run on a site taking `csv` alone.
+  const CSV_ONLY = formatsForSite('document', ['csv']);
+  const stored = (mediaType: string | undefined): SourceFile => ({
+    id: 's',
+    url: 'pipelex-storage://org/assets/sales.csv',
+    name: 'sales.csv',
+    ...(mediaType === undefined ? {} : { mediaType }),
+  });
+
+  it('declares the canonical type of the format it was taken as, when it was recorded under another', () => {
+    expect(sourceFileValue(stored('text/plain'), CSV_ONLY)).toEqual({
+      url: 'pipelex-storage://org/assets/sales.csv',
+      filename: 'sales.csv',
+      mime_type: 'text/csv',
+    });
+  });
+
+  it.each([
+    ['its canonical type', 'text/csv'],
+    ['no type', undefined],
+    ['the generic type', 'application/octet-stream'],
+  ])('declares nothing when it was recorded under %s', (_, mediaType) => {
+    expect(sourceFileValue(stored(mediaType), CSV_ONLY)).toEqual({
+      url: 'pipelex-storage://org/assets/sales.csv',
+      filename: 'sales.csv',
+    });
+  });
+
+  it('declares the canonical type on each file a list adds', () => {
+    expect(addChosenFiles([], [stored('application/vnd.ms-excel')], CSV_ONLY)).toEqual([
+      {
+        url: 'pipelex-storage://org/assets/sales.csv',
+        filename: 'sales.csv',
+        mime_type: 'text/csv',
+      },
+    ]);
+  });
+
+  it('sends the declared type with the run, and reads it back', () => {
+    const values = { invoice: sourceFileValue(stored('text/plain'), CSV_ONLY) };
+    const inputs = apiInputsFromRunValues(values, FIELDS, CONTRACT);
+    expect(inputs['invoice']).toEqual({
+      concept: 'native.Document',
+      content: {
+        url: 'pipelex-storage://org/assets/sales.csv',
+        filename: 'sales.csv',
+        mime_type: 'text/csv',
+      },
+    });
+    expect(runValuesFromInputs(inputs, FIELDS)['invoice']).toEqual(values.invoice);
   });
 });
 

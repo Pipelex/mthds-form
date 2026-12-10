@@ -187,7 +187,7 @@ export interface EnumRunField extends RunFieldCommon {
  * A slot that takes a file: a `document`, an `image` or an `audio` recording.
  * All three are entered by upload, by URL or from a host's stored files, and
  * carry the formats they accept. What differs is the table those formats come
- * from (`formatsForKind`), the camera, which a `document` and an `image` take
+ * from (`formatsForKind`, kept to a site's stated formats by `formatsForSite`), the camera, which a `document` and an `image` take
  * and an `audio` slot does not (`takesPhotos`), and the preview the control
  * draws of a picture or a PDF, which an `audio` recording never gets.
  */
@@ -199,12 +199,34 @@ export interface FileRunField extends RunFieldCommon {
    * the dropzone, the OS picker's filter and the check a picked or dropped file
    * must pass - so none of them can promise what another refuses.
    *
-   * Not a wire fact: which bytes a runtime can decode is a property of the
-   * runtime, so `buildRunFields` stamps the kind's whole table here
-   * (`formatsForKind`), and a host whose own upload path takes less narrows the
-   * tree with `narrowFileFormats`.
+   * Two facts meet here. Which bytes a runtime can decode is a property of
+   * the runtime, so the list comes from the kind's table (`formatsForKind`);
+   * which formats the method takes is the wire's, the node's `file_formats`
+   * (MTHDS 11.2.0). `buildRunFields` stamps the rows of those tokens
+   * (`formatsForSite`), or the kind's default table when the node states none,
+   * and a host whose own upload path takes less narrows the tree with
+   * `narrowFileFormats`.
+   *
+   * **It may be empty**: a host's narrowing that shares no format with the
+   * method's (a host taking PDF alone, a method taking only `xlsx`) leaves
+   * none. The control then offers no upload, no camera and no stored file,
+   * only a link where the host allows one, and says so.
    */
   formats: readonly FileFormat[];
+  /**
+   * The rows of the formats the method stated for this site (`file_formats`,
+   * MTHDS 11.2.0), in its order, as `buildRunFields` stamped them, and kept
+   * as they are when a host narrows `formats`. Absent when the method stated
+   * none, so `formats` is the kind's default table.
+   *
+   * `narrowFileFormats` reads whether it is present: a host list that empties
+   * a default-table slot is a configuration error, while one that only shares
+   * nothing with a method's stated list is not. The control reads it for the
+   * formats a link must point to when the host's narrowing left no format to
+   * upload, since the runtime judges a fetched file against the method's
+   * list, and the audio hint reads it to name a stated list whole.
+   */
+  statedFormats?: readonly FileFormat[];
 }
 
 export interface ObjectRunField extends RunFieldCommon {

@@ -45,6 +45,7 @@ import { firstFocusable, followingFocusable } from './focus';
 import { ListDropAreaContext, type ListDropArea, type PlacedFile } from './list-drop-area';
 import { ListFileDrop, useListDropReport } from './list-file-drop';
 import { ListLink } from './list-link';
+import { withAcceptedType } from './accepted-file';
 import { destinationOf, movedId, type RowMove } from './row-moves';
 
 interface ListFieldProps {
@@ -293,7 +294,13 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // each nested file field offers its own. It is shut while a row's file is
   // arriving, as the remove buttons are, because the row an upload will write
   // back to is still empty and would otherwise be filled under it.
-  const fileSource = env?.fileSource;
+  //
+  // A list whose item keeps no format (the formats its method states,
+  // `file_formats` in MTHDS 11.2.0, and the host's share none) offers neither the team's
+  // files nor its drop area below: each would only refuse what it offered, and
+  // each row says why, as a single file field does.
+  const itemTakesNoFile = fileItem !== null && fileItem.formats.length === 0;
+  const fileSource = itemTakesNoFile ? undefined : env?.fileSource;
   const room = roomForChosenFiles(items, field.maxItemCount);
 
   // A list of files also takes several files from the person's device at once,
@@ -309,7 +316,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // and the free-row test never targets one in flight. See docs/upload-seam.md,
   // "A list of files takes several files at once".
   const dropFile = rowEnv?.onDropFile;
-  const dropOffered = fileList !== null && dropFile !== undefined;
+  const dropOffered = fileList !== null && dropFile !== undefined && !itemTakesNoFile;
   const isFreeRow = (index: number) => {
     const rowId = `${id}.${index}`;
     return (
@@ -366,8 +373,10 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     // `dropFile` is the rows' own `onDropFile`, so each upload handed over here
     // is recorded as arriving exactly as one dropped on the row is.
     placement.targets.forEach((index, order) => {
-      const file = files[order];
-      if (!file) return;
+      const dropped = files[order];
+      if (!dropped) return;
+      // Under the type the list accepted it as, as a field hands over its own.
+      const file = fileList ? withAcceptedType(fileList.formats, dropped) : dropped;
       const rowId = `${id}.${index}`;
       placed.current.set(rowId, { file, upload: handOver(dropFile, rowId, file) });
     });
@@ -388,6 +397,10 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // placement a dropped file gets. With no upload it is the way in, open from
   // the start. A list of web pages is rows of addresses already.
   const linkOffered = fileList !== null && urlAllowedFor(env?.allowUrl, fileList.kind);
+  // A list whose item keeps no format and whose host offers no link takes
+  // nothing at all: it says so where its rows would start, since a required
+  // list would otherwise shut the run without a word.
+  const takesNothing = itemTakesNoFile && !linkOffered;
   const linkRoom = linkOffered ? roomForDroppedFiles(items, field.maxItemCount, isFreeRow) : 0;
   // The address that fills the list shuts the link input that held focus, so
   // focus lands on the row it went into, as a pick that fills it does.
@@ -458,7 +471,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         target.focus();
       }}
       onUse={(files) => {
-        const next = addChosenFiles(items, files);
+        const next = addChosenFiles(items, files, fileItem?.formats);
         landedRow.current = lastWrittenRow(items, next);
         onChange(next);
       }}
@@ -578,7 +591,9 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             onPick={fileSource && room !== 0 ? () => setPickerOpen(true) : undefined}
           />
         );
-      if (items.length === 0) {
+      if (items.length === 0 && takesNothing) {
+        body = <p className="text-[12px] text-muted-foreground">{s.noAcceptedFormat}</p>;
+      } else if (items.length === 0) {
         body = dropOffered ? (
           <div ref={dropRef} className="flex flex-1 flex-col">
             <ListFileDrop
@@ -847,7 +862,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             how a product page does. */}
         {items.length === 0 && !dropOffered && !isApp && (
           <p className="rounded-md border border-dashed border-border bg-input/50 px-3 py-4 text-center text-[12px] text-muted-foreground">
-            {s.noItemsYet}
+            {takesNothing ? s.noAcceptedFormat : s.noItemsYet}
           </p>
         )}
         <ListDropAreaContext.Provider value={dropArea}>
@@ -921,31 +936,36 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={addItem}
-          disabled={env?.disabled || isFull}
-          className={cn(
-            isApp
-              ? // A secondary action of the same family as the team's files
-                // row under it, and the field above it.
-                rowActionClass
-              : [
-                  'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border text-[13px] text-muted-foreground transition-colors max-sm:h-11',
-                  // The edge under the pointer is the accent's, as a selected
-                  // pill's is; the fill under it stays neutral.
-                  'hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50',
-                  selectedHoverBorderClass,
-                ],
-            focusOutlineClass,
-          )}
-        >
-          <Plus
-            className={cn('h-4 w-4', isApp && 'shrink-0 text-muted-foreground')}
-            aria-hidden="true"
-          />
-          {s.addItem}
-        </button>
+        {/* A row added to a list that takes nothing could never be filled,
+            and a required list would hold the run shut on it. The rows it
+            already holds keep their remove buttons. */}
+        {!takesNothing && (
+          <button
+            type="button"
+            onClick={addItem}
+            disabled={env?.disabled || isFull}
+            className={cn(
+              isApp
+                ? // A secondary action of the same family as the team's files
+                  // row under it, and the field above it.
+                  rowActionClass
+                : [
+                    'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border text-[13px] text-muted-foreground transition-colors max-sm:h-11',
+                    // The edge under the pointer is the accent's, as a selected
+                    // pill's is; the fill under it stays neutral.
+                    'hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50',
+                    selectedHoverBorderClass,
+                  ],
+              focusOutlineClass,
+            )}
+          >
+            <Plus
+              className={cn('h-4 w-4', isApp && 'shrink-0 text-muted-foreground')}
+              aria-hidden="true"
+            />
+            {s.addItem}
+          </button>
+        )}
         {fileSource && fileItem && (
           <>
             <FilePickerEntry
@@ -979,7 +999,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
                 target.focus();
               }}
               onUse={(files) => {
-                const next = addChosenFiles(items, files);
+                const next = addChosenFiles(items, files, fileItem?.formats);
                 landedRow.current = lastWrittenRow(items, next);
                 onChange(next);
               }}

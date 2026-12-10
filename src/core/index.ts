@@ -115,16 +115,21 @@ export { planFileSave, planStuffSave } from './save-plan';
 // table, exported because a host that uploads files needs the same answer the
 // control uses. The helpers take a format LIST (a field's `formats`), and
 // `narrowFileFormats` narrows a whole field tree to the MIME types a host's
-// server takes, so the form and the server hold one list. See ./file-formats
-// and ./narrow-file-formats.
-export type { FileFormat } from './file-formats';
+// server takes, so the form and the server hold one list. `formatsForSite`
+// gives the formats a site's standard tokens name (`file_formats`, MTHDS
+// 11.2.0), looked up among every format a kind can take
+// (`everyFormatForKind`), which is what `buildRunFields` stamps. See
+// ./file-formats and ./narrow-file-formats.
+export type { FileFormat, FileFormatToken } from './file-formats';
 export {
   AUDIO_FORMATS,
   DOCUMENT_FORMATS,
   IMAGE_FORMATS,
   acceptLabel,
   acceptMap,
+  everyFormatForKind,
   formatsForKind,
+  formatsForSite,
   isAcceptedFile,
 } from './file-formats';
 export { narrowFileFormats } from './narrow-file-formats';

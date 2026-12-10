@@ -26,7 +26,7 @@
  */
 
 import type { RunField } from './descriptor';
-import { acceptLabel, normalizeMimeType } from './file-formats';
+import { acceptLabel, everyFormatForKind, normalizeMimeType } from './file-formats';
 
 /**
  * The field tree with every `document`, `image` and `audio` field narrowed to the
@@ -44,9 +44,22 @@ import { acceptLabel, normalizeMimeType } from './file-formats';
  * `isAcceptedFile`, which takes a file reported as one with the format's
  * extension, and reads `application/octet-stream` as no type.
  *
- * **Throws when a slot would be left accepting nothing**, naming the field. A
- * dropzone that refuses every file is a host's configuration error, and a form
- * that renders one has already failed the person holding the file.
+ * **Throws when the list leaves a slot accepting nothing it could ever take**,
+ * naming the field. For a slot whose method stated no formats, that is a list
+ * keeping none of the kind's default table; for one whose method stated them
+ * (`statedFormats`), a list keeping no format the kind can take at all
+ * (`everyFormatForKind`). Either way the fault is the host's list, not a
+ * mismatch with one method, and a form that renders such a slot has already
+ * failed the person holding the file.
+ *
+ * **A slot whose method states its formats may be left with none, and that is
+ * not thrown.** Since MTHDS 11.2.0 a site may state the formats it takes
+ * (`file_formats`), and `buildRunFields` has already kept the slot to those. A
+ * host list and a method's list that share no format (a host that takes PDF
+ * alone, a method that takes only `xlsx`) are each right about themselves, and
+ * no host can know every method it will render; the slot comes back with an
+ * empty list, which the file control renders as an input no file this form can
+ * take fits.
  *
  * The input tree is never mutated: a file slot, a structure or a list comes
  * back as a copy, and every other field as the same object it was.
@@ -64,10 +77,17 @@ export function narrowFileFormats(
       case 'image':
       case 'audio': {
         const formats = field.formats.filter((format) => allowed.has(format.mimeType));
-        if (formats.length === 0) {
+        // A slot whose method stated no formats holds the kind's default table,
+        // and a list that leaves it nothing fills it for no such method. A slot
+        // whose method stated them is judged against every format the kind can
+        // take: a list keeping some of those is right about the host, and only
+        // shares nothing with this one method.
+        const offered = field.statedFormats ? everyFormatForKind(field.kind) : field.formats;
+        if (!offered.some((format) => allowed.has(format.mimeType))) {
+          const takes = field.statedFormats ? 'Its kind takes' : 'It takes';
           throw new Error(
             `narrowFileFormats: the ${field.kind} field "${path}" would accept no format. ` +
-              `It takes ${acceptLabel(field.formats) || 'nothing'}, and the list names ${named}.`,
+              `${takes} ${acceptLabel(offered) || 'nothing'}, and the list names ${named}.`,
           );
         }
         return { ...field, formats };

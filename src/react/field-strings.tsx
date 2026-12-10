@@ -45,6 +45,12 @@ export interface FieldStrings {
    */
   uploadUnavailable: string;
   /**
+   * What a file field says when no file this form can take fits it and no link
+   * may be pasted: the formats its method states (`file_formats`, MTHDS
+   * 11.2.0) and the ones the host takes share none, so the field has no way in.
+   */
+  noAcceptedFormat: string;
+  /**
    * The placeholder in the URL a person may paste instead of uploading. It names
    * the web's own scheme only: a host whose runner also takes its own storage
    * references can say so by overriding it, and no default shows an end user a
