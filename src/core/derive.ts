@@ -246,6 +246,7 @@ function mapNode(
         ...common,
         kind: node.kind,
         formats: formatsForSite(node.kind, node.file_formats),
+        ...(node.file_formats ? { formatsStated: true as const } : {}),
       };
     case 'object': {
       const props = schema?.properties as Record<string, JsonSchema> | undefined;

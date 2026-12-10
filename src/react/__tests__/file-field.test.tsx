@@ -168,8 +168,8 @@ describe('what the chip prints under the file name', () => {
   });
 
   it('names an unlisted media type by the type itself', () => {
-    renderField({ value: { filename: 'notes.txt', url: 'data:text/plain,hello' } });
-    expect(screen.getByText('text/plain · 5 bytes')).toBeInTheDocument();
+    renderField({ value: { filename: 'notes.yaml', url: 'data:application/x-yaml,hello' } });
+    expect(screen.getByText('application/x-yaml · 5 bytes')).toBeInTheDocument();
   });
 
   it('still prints a stored reference in studio, where a builder may need it', () => {

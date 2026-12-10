@@ -213,6 +213,15 @@ export interface FileRunField extends RunFieldCommon {
    * only a link where the host allows one, and says so.
    */
   formats: readonly FileFormat[];
+  /**
+   * Whether the method stated this site's formats (`file_formats`, MTHDS
+   * 11.2.0), so `formats` is the rows of those tokens rather than the kind's
+   * default table. `narrowFileFormats` reads it: a host list that empties a
+   * default-table slot is a configuration error, while one that only shares
+   * nothing with a method's stated list is not. Absent when the method stated
+   * none.
+   */
+  formatsStated?: true;
 }
 
 export interface ObjectRunField extends RunFieldCommon {

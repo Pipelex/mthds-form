@@ -45,6 +45,7 @@ import { firstFocusable, followingFocusable } from './focus';
 import { ListDropAreaContext, type ListDropArea, type PlacedFile } from './list-drop-area';
 import { ListFileDrop, useListDropReport } from './list-file-drop';
 import { ListLink } from './list-link';
+import { withAcceptedType } from './accepted-file';
 import { destinationOf, movedId, type RowMove } from './row-moves';
 
 interface ListFieldProps {
@@ -372,8 +373,10 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     // `dropFile` is the rows' own `onDropFile`, so each upload handed over here
     // is recorded as arriving exactly as one dropped on the row is.
     placement.targets.forEach((index, order) => {
-      const file = files[order];
-      if (!file) return;
+      const dropped = files[order];
+      if (!dropped) return;
+      // Under the type the list accepted it as, as a field hands over its own.
+      const file = fileList ? withAcceptedType(fileList.formats, dropped) : dropped;
       const rowId = `${id}.${index}`;
       placed.current.set(rowId, { file, upload: handOver(dropFile, rowId, file) });
     });
@@ -394,6 +397,10 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // placement a dropped file gets. With no upload it is the way in, open from
   // the start. A list of web pages is rows of addresses already.
   const linkOffered = fileList !== null && urlAllowedFor(env?.allowUrl, fileList.kind);
+  // A list whose item keeps no format and whose host offers no link takes
+  // nothing at all: it says so where its rows would start, since a required
+  // list would otherwise shut the run without a word.
+  const takesNothing = itemTakesNoFile && !linkOffered;
   const linkRoom = linkOffered ? roomForDroppedFiles(items, field.maxItemCount, isFreeRow) : 0;
   // The address that fills the list shuts the link input that held focus, so
   // focus lands on the row it went into, as a pick that fills it does.
@@ -584,7 +591,9 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             onPick={fileSource && room !== 0 ? () => setPickerOpen(true) : undefined}
           />
         );
-      if (items.length === 0) {
+      if (items.length === 0 && takesNothing) {
+        body = <p className="text-[12px] text-muted-foreground">{s.noAcceptedFormat}</p>;
+      } else if (items.length === 0) {
         body = dropOffered ? (
           <div ref={dropRef} className="flex flex-1 flex-col">
             <ListFileDrop
@@ -853,7 +862,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             how a product page does. */}
         {items.length === 0 && !dropOffered && !isApp && (
           <p className="rounded-md border border-dashed border-border bg-input/50 px-3 py-4 text-center text-[12px] text-muted-foreground">
-            {s.noItemsYet}
+            {takesNothing ? s.noAcceptedFormat : s.noItemsYet}
           </p>
         )}
         <ListDropAreaContext.Provider value={dropArea}>

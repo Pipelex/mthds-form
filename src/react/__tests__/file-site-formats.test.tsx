@@ -6,21 +6,23 @@
  * way to hand it a file, and says so rather than throwing.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { FileRunField } from '../../core';
 import { formatsForSite } from '../../core/file-formats';
 import { narrowFileFormats } from '../../core/narrow-file-formats';
-import { DocumentField, ImageField } from '../file-field';
+import { AudioField, DocumentField, ImageField } from '../file-field';
 import { EN_FIELD_STRINGS as S } from '../locales/en';
 
 const EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
+/** A document site whose method stated its formats, as `buildRunFields` stamps it. */
 const workbook = (formats: FileRunField['formats']): FileRunField => ({
   kind: 'document',
   name: 'workbook',
   conceptRef: 'sales.SalesWorkbook',
   required: true,
   formats,
+  formatsStated: true,
 });
 
 const noop = () => {};
@@ -53,14 +55,87 @@ describe('a site stating its formats', () => {
     expect(accept).not.toContain('.xls');
   });
 
-  it('refuses a dropped file in a format the site does not state', () => {
-    const onDropFile = vi.fn();
-    renderIt(onDropFile);
+  const drop = (file: File) => {
     const root = document.querySelector('[role="presentation"]');
     if (!root) throw new Error('no dropzone root');
-    const pdf = new File(['%PDF'], 'q3.pdf', { type: 'application/pdf' });
-    fireEvent.drop(root, { dataTransfer: { files: [pdf], types: ['Files'] } });
+    fireEvent.drop(root, { dataTransfer: { files: [file], types: ['Files'] } });
+  };
+
+  it('refuses a dropped file in a format the site does not state', async () => {
+    const onDropFile = vi.fn();
+    renderIt(onDropFile);
+    drop(new File(['%PDF'], 'q3.pdf', { type: 'application/pdf' }));
+    // react-dropzone reads a drop asynchronously: the refusal on screen is
+    // what says the drop was handled, before the callback is judged unasked.
+    expect(await screen.findByRole('alert')).toHaveTextContent(S.unsupportedFileType('Excel, CSV'));
     expect(onDropFile).not.toHaveBeenCalled();
+  });
+
+  it.each(['application/vnd.ms-excel', 'text/plain'])(
+    'hands the host a .csv reported as %s under the CSV type, as the runtime judges it',
+    async (reported) => {
+      // The runtime decides a text file by its declared type, so a host that
+      // declared the browser's report would have it refused on a csv site.
+      const onDropFile = vi.fn();
+      renderIt(onDropFile);
+      drop(new File(['a,b\n1,2'], 'sales.csv', { type: reported }));
+      await waitFor(() => expect(onDropFile).toHaveBeenCalledTimes(1));
+      const handed = onDropFile.mock.calls[0]?.[0] as File;
+      expect(handed.name).toBe('sales.csv');
+      expect(handed.type).toBe('text/csv');
+      expect(await handed.text()).toBe('a,b\n1,2');
+    },
+  );
+
+  it('hands the host a file reported under its canonical type as it is', async () => {
+    const onDropFile = vi.fn();
+    renderIt(onDropFile);
+    const csv = new File(['a,b'], 'sales.csv', { type: 'text/csv' });
+    drop(csv);
+    await waitFor(() => expect(onDropFile).toHaveBeenCalledTimes(1));
+    expect(onDropFile.mock.calls[0]?.[0]).toBe(csv);
+  });
+});
+
+describe('an audio site stating its formats', () => {
+  it('names its own list in the drop zone, never "other audio files"', () => {
+    render(
+      <AudioField
+        field={{
+          kind: 'audio',
+          name: 'memo',
+          conceptRef: 'native.Audio',
+          required: true,
+          formats: formatsForSite('audio', ['mp3', 'wav', 'm4a', 'ogg']),
+          formatsStated: true,
+        }}
+        value={undefined}
+        onDropFile={noop}
+        onChange={noop}
+        id="memo"
+      />,
+    );
+    expect(screen.getByText('MP3, WAV, M4A, OGG')).toBeInTheDocument();
+    expect(screen.queryByText(S.otherAudioFormats(['MP3', 'M4A', 'WAV']))).toBeNull();
+  });
+
+  it('keeps the short hint on a site stating nothing', () => {
+    render(
+      <AudioField
+        field={{
+          kind: 'audio',
+          name: 'memo',
+          conceptRef: 'native.Audio',
+          required: true,
+          formats: formatsForSite('audio', undefined),
+        }}
+        value={undefined}
+        onDropFile={noop}
+        onChange={noop}
+        id="memo"
+      />,
+    );
+    expect(screen.getByText(S.otherAudioFormats(['MP3', 'M4A', 'WAV']))).toBeInTheDocument();
   });
 });
 
@@ -120,6 +195,7 @@ describe('a site a host narrowing leaves with no format', () => {
                   conceptRef: 'brand.Logo',
                   required: true,
                   formats: formatsForSite('image', ['svg']),
+                  formatsStated: true,
                 },
               ],
               ['image/png'],

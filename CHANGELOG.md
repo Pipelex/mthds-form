@@ -4,15 +4,17 @@
 
 ### Added
 
-- **A file input offers only the formats its method states**: a `document`, `image` or `audio` node carrying `file_formats` (MTHDS `11.2.0`) gets a `formats` list of exactly those formats, in the method's order, so the hint, the file picker's filter and the check name and take only them; a node without `file_formats` keeps the kind's default table. Every format the standard names has a row, and plain text, Markdown and HTML documents, GIF and SVG pictures and WEBP as a document are taken only where a method states them. `formatsForSite`, `everyFormatForKind` and the `FileFormatToken` type are exported from the core, and each `FileFormat` the standard names carries its `token`. A site that a host's narrowing leaves with no format offers no upload, camera or stored file, keeps the link where the host offers one, and otherwise says so with the new string `noAcceptedFormat`, in English and French. See [docs/upload-seam.md](docs/upload-seam.md#what-a-slot-accepts-is-one-list-and-a-host-narrows-it-once).
+- **A file input offers only the formats its method states**: a `document`, `image` or `audio` node carrying `file_formats` (MTHDS `11.2.0`) gets a `formats` list of exactly those formats, in the method's order, so the hint, the file picker's filter and the check name and take only them; a node without `file_formats` keeps the kind's default table. Every format the standard names has a row, and plain text, Markdown and HTML documents, GIF and SVG pictures and WEBP as a document are taken only where a method states them. `formatsForSite`, `everyFormatForKind` and the `FileFormatToken` type are exported from the core, and each `FileFormat` the standard names carries its `token`. A field records that its method stated its formats (`formatsStated`), and an audio site that stated them names its whole list in the drop zone. A site that a host's narrowing leaves with no format offers no upload, camera or stored file, keeps the link where the host offers one, and otherwise says so with the new string `noAcceptedFormat`, in English and French, as an empty list of such files does where its rows would start. See [docs/upload-seam.md](docs/upload-seam.md#what-a-slot-accepts-is-one-list-and-a-host-narrows-it-once).
 
 ### Changed
 
-- **`narrowFileFormats` throws only when a host's list leaves a slot's kind nothing**: a slot whose method's `file_formats` and the host's list share no format comes back with no format, rendered as an input no file fits, rather than throwing; a list that keeps no format the kind can take, stated formats included, still throws, naming them.
+- **`narrowFileFormats` does not throw over a method's stated list**: a slot whose method's `file_formats` and the host's list share no format comes back with no format, rendered as an input no file fits, rather than throwing, unless the list keeps no format the kind can take at all; a slot stating nothing still throws when the list leaves it nothing.
+- **The host is handed a file under the type the form accepted it as**: `onDropFile` receives a file a browser reported under one of its format's other types, such as a `.csv` reported as `application/vnd.ms-excel` or `text/plain`, as a copy carrying the format's canonical type, the one the runtime judges a stated site's formats by.
 - **The standard's `mthds` client is the 11.2.0 one**: the kernel types the descriptor's `file_formats` against it.
 
 ### Fixed
 
+- **An embedded file is named by its format**: the line under a file carried in its own `data:` URL names an audio file, and one a method must state, such as Markdown, by its format (`MP3 · 2 KB`) where it showed the media type.
 - **A JPEG reported as `image/jpg` is accepted**: a `.jpg` or `.jpeg` file whose browser or store reports the type the standard also names JPEG by is taken by document and image inputs.
 
 ## [v0.51.0] - 2026-12-09

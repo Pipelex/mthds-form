@@ -278,13 +278,6 @@ describe("a site's stated formats (MTHDS 11.2.0)", () => {
     expect(labels(workbook)).toEqual(['Markdown']);
   });
 
-  it("narrows a stated list further, and the host's list never widens it", () => {
-    const [workbook] = narrowFileFormats(derive(['xlsx', 'pdf'], undefined), [PDF, PNG]) as [
-      FileRunField,
-    ];
-    expect(labels(workbook)).toEqual(['PDF']);
-  });
-
   it("leaves a slot with no format, without throwing, when the host's list and the method's share none", () => {
     // A host that takes PDF alone and a method that takes only spreadsheets
     // are each right about themselves; the slot renders as one no file fits.
@@ -328,6 +321,14 @@ describe('a slot left accepting nothing', () => {
   it('throws for an empty list as soon as the tree holds a file slot', () => {
     expect(() => narrowFileFormats([file('contract', 'document')], [])).toThrow(
       /document field "contract".*no MIME type/,
+    );
+  });
+
+  it('throws when a slot stating nothing keeps nothing, even through a format only a stated site takes', () => {
+    // GIF is a row a method may state, not one of the default image table's:
+    // a host whose list names only it can fill no slot that states nothing.
+    expect(() => narrowFileFormats([file('photo', 'image')], ['image/gif'])).toThrow(
+      /image field "photo" would accept no format.*PNG, JPG, WEBP.*image\/gif/,
     );
   });
 

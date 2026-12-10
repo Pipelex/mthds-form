@@ -50,6 +50,7 @@ import {
   type FileFormat,
 } from '../core/file-formats';
 import { readDataUrl, stripUrlWhitespace, viewableUrl } from '../core/native-content';
+import { withAcceptedType } from './accepted-file';
 import { takesPhotos } from '../core/photo-file';
 import { sourceFileValue } from '../core/sources';
 import { FieldShell } from './field-shell';
@@ -535,7 +536,9 @@ function FileField({
   // What a drop zone says it takes. An audio input names the formats a person
   // knows first, where its whole list would run to a paragraph; a refusal
   // still names the whole list.
-  const zoneHint = category === 'audio' ? audioZoneHint(formats, s) : hint;
+  // A site whose method stated its formats names them all: they are at most the
+  // standard's four, and "other audio files" would promise any recording.
+  const zoneHint = category === 'audio' && !field.formatsStated ? audioZoneHint(formats, s) : hint;
   const accept = useMemo(() => acceptMap(formats), [formats]);
 
   // The two ways into the value, each offered exactly when the host can honour
@@ -618,8 +621,11 @@ function FileField({
       setTooLarge(null);
       setRejected(null);
       setDismissedUploadError(null);
-      const upload = onDropFile(file);
-      track(file, upload, value?.url);
+      // The host gets the file under the type the form accepted it as, which
+      // is the type the runtime judges it by.
+      const accepted = withAcceptedType(formats, file);
+      const upload = onDropFile(accepted);
+      track(accepted, upload, value?.url);
       return upload;
     },
     [formats, maxFileBytes, onDropFile, track, value?.url],

@@ -44,10 +44,11 @@ import { acceptLabel, everyFormatForKind, normalizeMimeType } from './file-forma
  * `isAcceptedFile`, which takes a file reported as one with the format's
  * extension, and reads `application/octet-stream` as no type.
  *
- * **Throws when the list leaves a slot's kind accepting nothing**, naming the
- * field: a list that keeps no format the kind can take (`everyFormatForKind`,
- * its default table and the formats a method may state) fills that kind for no
- * method, which is a host's configuration error, and
+ * **Throws when the list leaves a slot accepting nothing it could ever take**,
+ * naming the field: for a slot whose method stated no formats, a list that
+ * keeps none of its default table; for one whose method stated them
+ * (`formatsStated`), a list that keeps no format the kind can take at all
+ * (`everyFormatForKind`). Either list fills that slot for no method, which is a host's configuration error, and
  * a form that renders one has already failed the person holding the file.
  *
  * **A slot whose method states its formats may be left with none, and that is
@@ -75,13 +76,17 @@ export function narrowFileFormats(
       case 'image':
       case 'audio': {
         const formats = field.formats.filter((format) => allowed.has(format.mimeType));
-        const kindKept = everyFormatForKind(field.kind).some((format) =>
-          allowed.has(format.mimeType),
-        );
-        if (!kindKept) {
+        // A slot whose method stated no formats holds the kind's default table,
+        // and a list that leaves it nothing fills it for no such method. A slot
+        // whose method stated them is judged against every format the kind can
+        // take: a list keeping some of those is right about the host, and only
+        // shares nothing with this one method.
+        const offered = field.formatsStated ? everyFormatForKind(field.kind) : field.formats;
+        if (!offered.some((format) => allowed.has(format.mimeType))) {
+          const takes = field.formatsStated ? 'Its kind takes' : 'It takes';
           throw new Error(
             `narrowFileFormats: the ${field.kind} field "${path}" would accept no format. ` +
-              `Its kind takes ${acceptLabel(everyFormatForKind(field.kind))}, and the list names ${named}.`,
+              `${takes} ${acceptLabel(offered) || 'nothing'}, and the list names ${named}.`,
           );
         }
         return { ...field, formats };
