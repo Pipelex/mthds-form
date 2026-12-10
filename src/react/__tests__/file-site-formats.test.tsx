@@ -2,13 +2,14 @@
  * The file control over a site whose method states its formats (`file_formats`,
  * MTHDS 11.2.0): the derivation keeps the field's `formats` to them, and the
  * control's three answers - the hint, the OS picker's filter and the check -
- * follow that list. A site left with no format this form can take offers no
+ * follow that list. A site a host's narrowing leaves with no format offers no
  * way to hand it a file, and says so rather than throwing.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { FileRunField } from '../../core';
 import { formatsForSite } from '../../core/file-formats';
+import { narrowFileFormats } from '../../core/narrow-file-formats';
 import { DocumentField, ImageField } from '../file-field';
 import { EN_FIELD_STRINGS as S } from '../locales/en';
 
@@ -63,8 +64,29 @@ describe('a site stating its formats', () => {
   });
 });
 
-describe('a site left with no format this form can take', () => {
-  const field = workbook(formatsForSite('document', ['md']));
+describe('a site that states a format the default table leaves out', () => {
+  it('names it in the hint and offers it to the OS picker', () => {
+    render(
+      <DocumentField
+        field={workbook(formatsForSite('document', ['md', 'txt']))}
+        value={undefined}
+        onDropFile={noop}
+        onChange={noop}
+        id="workbook"
+      />,
+    );
+    expect(screen.getByText('Markdown, TXT')).toBeInTheDocument();
+    const accept = (screen.getByLabelText('workbook') as HTMLInputElement).accept.split(',');
+    expect(accept).toEqual(expect.arrayContaining(['text/markdown', '.md', 'text/plain', '.txt']));
+  });
+});
+
+describe('a site a host narrowing leaves with no format', () => {
+  // The method takes only spreadsheets, and the host's upload path only PDF.
+  const [field] = narrowFileFormats(
+    [workbook(formatsForSite('document', ['xlsx', 'csv']))],
+    ['application/pdf'],
+  ) as [FileRunField];
 
   it('offers no drop zone, and a link where the host allows one', () => {
     render(
@@ -89,7 +111,20 @@ describe('a site left with no format this form can take', () => {
           name: 'logo',
           conceptRef: 'brand.Logo',
           required: true,
-          formats: formatsForSite('image', ['svg']),
+          formats: (
+            narrowFileFormats(
+              [
+                {
+                  kind: 'image',
+                  name: 'logo',
+                  conceptRef: 'brand.Logo',
+                  required: true,
+                  formats: formatsForSite('image', ['svg']),
+                },
+              ],
+              ['image/png'],
+            )[0] as FileRunField
+          ).formats,
         }}
         value={undefined}
         onDropFile={noop}

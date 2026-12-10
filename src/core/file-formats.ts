@@ -79,14 +79,16 @@
  * the descriptor's `document`, `image` and `audio` nodes carry the site's
  * `file_formats`, a list of the standard's format tokens (`pdf`, `xlsx`,
  * `png`, `mp3`). Each row below that is one of the standard's formats carries
- * its token, and `formatsForSite` keeps, of the kind's table, the rows whose
- * token the site lists: the formats the method takes AND this side can take,
- * the intersection the standard asks a renderer to offer. A row with no token
- * (the 97-2003 Office formats, the audio formats beyond the standard's four)
- * is one the standard does not name, so a site that states its formats never
- * takes it. The token is typed by the standard's own vocabulary, so a token
- * the standard does not define does not compile, and a test holds each row's
- * MIME types to the standard's table (`file-formats.test.ts`); the table
+ * its token, and `formatsForSite` keeps the rows whose token the site lists.
+ * Every token the standard lets a site name has a row; those the default
+ * tables leave out (plain text, Markdown and HTML documents, GIF and SVG
+ * pictures, WEBP as a document) are taken only where a method states them. A
+ * row with no token (the 97-2003 Office formats, the audio formats beyond the
+ * standard's four) is one the standard does not name, so a site that states
+ * its formats never takes it. The token is typed by the standard's own
+ * vocabulary, so a token the standard does not define does not compile, and a
+ * test holds each row's MIME types to the standard's table, and every token to
+ * a row (`file-formats-standard.test.ts`); the table
  * itself is not imported, because `mthds` is a types-only dependency here
  * (`docs/dependency-budget.md`).
  *
@@ -144,6 +146,14 @@ const JPEG_FORMAT: FileFormat = {
   label: 'JPG',
   alsoReportedAs: ['image/jpg'],
   token: 'jpeg',
+};
+
+/** WEBP, which an `image` slot takes, and a `document` slot only when its method states it. */
+const WEBP_FORMAT: FileFormat = {
+  mimeType: 'image/webp',
+  extensions: ['.webp'],
+  label: 'WEBP',
+  token: 'webp',
 };
 
 /** PNG, which a `document` slot and an `image` slot both take. */
@@ -204,11 +214,7 @@ export const DOCUMENT_FORMATS: readonly FileFormat[] = [
  * the spelling the runtime uses, but a file named `.jpeg` is the same bytes and
  * must not be refused over its spelling.
  */
-export const IMAGE_FORMATS: readonly FileFormat[] = [
-  PNG_FORMAT,
-  JPEG_FORMAT,
-  { mimeType: 'image/webp', extensions: ['.webp'], label: 'WEBP', token: 'webp' },
-];
+export const IMAGE_FORMATS: readonly FileFormat[] = [PNG_FORMAT, JPEG_FORMAT, WEBP_FORMAT];
 
 /**
  * What an `audio` slot takes: WAV, MP3, M4A, Ogg, FLAC, AAC, AIFF, CAF,
@@ -298,8 +304,8 @@ export const AUDIO_FORMATS: readonly FileFormat[] = [
 ];
 
 /**
- * The source table: every format a slot of this kind can take, before a host
- * narrows it. `buildRunFields` stamps this onto each `document`, `image` and
+ * The default table: every format a slot of this kind takes when its method
+ * states no formats, before a host narrows it. `buildRunFields` stamps this onto each `document`, `image` and
  * `audio` field as its `formats`, and everything downstream reads the field's
  * list rather than coming back here - which is what lets a host narrow one list
  * and have the hint, the picker and the check all follow it.
@@ -315,26 +321,103 @@ export function formatsForKind(kind: 'document' | 'image' | 'audio'): readonly F
   }
 }
 
+/** GIF, which an `image` or a `document` slot takes only when its method states it. */
+const GIF_FORMAT: FileFormat = {
+  mimeType: 'image/gif',
+  extensions: ['.gif'],
+  label: 'GIF',
+  token: 'gif',
+};
+
+/** SVG, which an `image` or a `document` slot takes only when its method states it. */
+const SVG_FORMAT: FileFormat = {
+  mimeType: 'image/svg+xml',
+  extensions: ['.svg'],
+  label: 'SVG',
+  token: 'svg',
+};
+
 /**
- * What a site takes: its kind's table, kept to the formats the site states.
+ * The formats a `document` slot takes only when its method states them
+ * (`file_formats`, MTHDS 11.2.0): plain text, Markdown, HTML, and the image
+ * formats the standard lets a document site name beyond JPEG and PNG.
+ *
+ * **They are not in the default table, and that is deliberate.** A site that
+ * states nothing keeps the measured table above, as it did before the standard
+ * stated formats: WEBP and GIF were measured failing where a document is read
+ * as a picture, and a text file handed to a step that reads a document as pages
+ * is refused by the runtime's consumer check. A method that states one of
+ * these has said its steps read it, and the runtime's input gate takes it: a
+ * text file's bytes identify nothing, so the runtime reads its type from the
+ * declaration and then from its name, and an image is refused only when its
+ * bytes are another kind of file.
+ *
+ * Each carries the standard's media types alone: a `.md` a browser reports as
+ * `text/plain` is plain text to the runtime, which would refuse it on a site
+ * stating `md`, so the form refuses it too rather than take it on its name.
+ */
+const DOCUMENT_FORMATS_WHEN_STATED: readonly FileFormat[] = [
+  { mimeType: 'text/plain', extensions: ['.txt'], label: 'TXT', token: 'txt' },
+  { mimeType: 'text/markdown', extensions: ['.md', '.markdown'], label: 'Markdown', token: 'md' },
+  { mimeType: 'text/html', extensions: ['.html', '.htm'], label: 'HTML', token: 'html' },
+  WEBP_FORMAT,
+  GIF_FORMAT,
+  SVG_FORMAT,
+];
+
+/**
+ * The formats an `image` slot takes only when its method states them: GIF,
+ * which was measured failing on the vision path (see the header), and SVG, a
+ * drawing no vision path was measured on. A method stating them has said its
+ * steps read them.
+ */
+const IMAGE_FORMATS_WHEN_STATED: readonly FileFormat[] = [GIF_FORMAT, SVG_FORMAT];
+
+const EVERY_DOCUMENT_FORMAT: readonly FileFormat[] = [
+  ...DOCUMENT_FORMATS,
+  ...DOCUMENT_FORMATS_WHEN_STATED,
+];
+const EVERY_IMAGE_FORMAT: readonly FileFormat[] = [...IMAGE_FORMATS, ...IMAGE_FORMATS_WHEN_STATED];
+
+/**
+ * Every format a slot of this kind can take: its default table, then the
+ * formats it takes only when its method states them. What `formatsForSite`
+ * looks a stated token up in, and what `narrowFileFormats` judges a host's
+ * list against. Every audio format the standard names is in the default table.
+ */
+export function everyFormatForKind(kind: 'document' | 'image' | 'audio'): readonly FileFormat[] {
+  switch (kind) {
+    case 'image':
+      return EVERY_IMAGE_FORMAT;
+    case 'audio':
+      return AUDIO_FORMATS;
+    case 'document':
+      return EVERY_DOCUMENT_FORMAT;
+  }
+}
+
+/**
+ * What a site takes, from the formats its method states.
  *
  * `fileFormats` is the descriptor node's `file_formats`, the standard's tokens
  * for the formats the method takes at that site. With none, the site takes a
- * file in any format, and the kind's whole table is what this side can take,
- * as before the standard stated formats. With a list, the result is the rows
- * of the kind's table whose token is on it, in the list's order: the formats
- * the method takes that this side can also take. A token this side cannot take
- * (`svg`, `md`) keeps no row, and a list made only of such tokens leaves the
- * site with no format at all - an empty list, which the file control renders
- * as an input no file this form can take fits, never as one that takes
- * anything.
+ * file in any format, and the kind's default table is what this side offers,
+ * as before the standard stated formats. With a list, the result is the row of
+ * each listed token, in the list's order, looked up among every format the
+ * kind can take (`everyFormatForKind`), so a site stating `md` or `svg` takes
+ * it although the default table does not offer it. Every token the standard
+ * lets a site of the kind name has a row. A token the kind's site cannot name
+ * (`pdf` on an image site) keeps none, and a list of only such tokens leaves
+ * the site with no format, as a host's narrowing can (`narrowFileFormats`):
+ * an empty list, which the file control renders as an input no file this form
+ * can take fits, never as one that takes anything.
  */
 export function formatsForSite(
   kind: 'document' | 'image' | 'audio',
   fileFormats: readonly string[] | undefined,
 ): readonly FileFormat[] {
-  const table = formatsForKind(kind);
-  if (fileFormats === undefined) return table;
+  if (fileFormats === undefined) return formatsForKind(kind);
+  const table = everyFormatForKind(kind);
   const kept: FileFormat[] = [];
   for (const token of fileFormats) {
     const format = table.find((row) => row.token === token);

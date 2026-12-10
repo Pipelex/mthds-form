@@ -294,8 +294,8 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // arriving, as the remove buttons are, because the row an upload will write
   // back to is still empty and would otherwise be filled under it.
   //
-  // A list whose item keeps no format (its method states only formats this
-  // form cannot take, `file_formats` in MTHDS 11.2.0) offers neither the team's
+  // A list whose item keeps no format (the formats its method states,
+  // `file_formats` in MTHDS 11.2.0, and the host's share none) offers neither the team's
   // files nor its drop area below: each would only refuse what it offered, and
   // each row says why, as a single file field does.
   const itemTakesNoFile = fileItem !== null && fileItem.formats.length === 0;

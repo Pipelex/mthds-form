@@ -116,8 +116,9 @@ export { planFileSave, planStuffSave } from './save-plan';
 // control uses. The helpers take a format LIST (a field's `formats`), and
 // `narrowFileFormats` narrows a whole field tree to the MIME types a host's
 // server takes, so the form and the server hold one list. `formatsForSite`
-// keeps a kind's table to the standard's format tokens a site states
-// (`file_formats`, MTHDS 11.2.0), which is what `buildRunFields` stamps. See
+// gives the formats a site's standard tokens name (`file_formats`, MTHDS
+// 11.2.0), looked up among every format a kind can take
+// (`everyFormatForKind`), which is what `buildRunFields` stamps. See
 // ./file-formats and ./narrow-file-formats.
 export type { FileFormat, FileFormatToken } from './file-formats';
 export {
@@ -126,6 +127,7 @@ export {
   IMAGE_FORMATS,
   acceptLabel,
   acceptMap,
+  everyFormatForKind,
   formatsForKind,
   formatsForSite,
   isAcceptedFile,

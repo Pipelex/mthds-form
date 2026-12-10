@@ -46,8 +46,8 @@ export interface FieldStrings {
   uploadUnavailable: string;
   /**
    * What a file field says when no file this form can take fits it and no link
-   * may be pasted: its method states only formats the form cannot take
-   * (`file_formats`, MTHDS 11.2.0), so the field has no way in.
+   * may be pasted: the formats its method states (`file_formats`, MTHDS
+   * 11.2.0) and the ones the host takes share none, so the field has no way in.
    */
   noAcceptedFormat: string;
   /**

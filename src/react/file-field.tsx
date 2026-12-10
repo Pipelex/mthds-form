@@ -521,9 +521,10 @@ function FileField({
   // kind's table - so a host that rewrote the label moved the hint alone, and
   // the picker went on offering files its server would refuse.
   const formats = field.formats;
-  // A site whose method states only formats this side cannot take
-  // (`file_formats = ["svg"]`, MTHDS 11.2.0) is left with no format at all.
-  // Nothing this form can take fits it, so no file is taken in: no drop zone,
+  // A site whose formats a host's narrowing shares none of (a host taking PDF
+  // alone, a method stating only `xlsx` in `file_formats`, MTHDS 11.2.0) is
+  // left with no format at all. Nothing this form can take fits it, so no file
+  // is taken in: no drop zone,
   // no picker, no camera and no stored file, each of which would only refuse
   // what it offered. A link stays where the host allows one, since what an
   // address returns is the runtime's to judge.
@@ -1174,8 +1175,9 @@ function FileField({
   // own: a host may offer only the files it already stores.
   const canChoose = fileSource !== undefined;
   // A host that offered a way in that this input's formats closed has made no
-  // error: the line below says no file fits, rather than a throw that would
-  // take the whole form down over one method's input.
+  // error, since no host knows every method it renders: the line below says no
+  // file fits, rather than a throw that would take the whole form down over
+  // one method's input.
   const hostOfferedWayIn = hostDropFile !== undefined || hostFileSource !== undefined;
   if (!canUpload && !allowUrl && !canChoose && !(takesNoFile && hostOfferedWayIn)) {
     throw new Error(

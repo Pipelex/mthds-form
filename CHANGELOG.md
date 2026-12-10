@@ -4,11 +4,11 @@
 
 ### Added
 
-- **A file input offers only the formats its method states**: a `document`, `image` or `audio` node carrying `file_formats` (MTHDS `11.2.0`) gets a `formats` list kept to those formats, in the method's order, so the hint, the file picker's filter and the check name and take only them; a node without `file_formats` keeps the kind's whole table. `formatsForSite` and the `FileFormatToken` type are exported from the core, and each `FileFormat` the standard names carries its `token`. A site whose formats this form cannot take at all (`svg`, `md`) offers no upload, camera or stored file, keeps the link where the host offers one, and otherwise says so with the new string `noAcceptedFormat`, in English and French. See [docs/upload-seam.md](docs/upload-seam.md#what-a-slot-accepts-is-one-list-and-a-host-narrows-it-once).
+- **A file input offers only the formats its method states**: a `document`, `image` or `audio` node carrying `file_formats` (MTHDS `11.2.0`) gets a `formats` list of exactly those formats, in the method's order, so the hint, the file picker's filter and the check name and take only them; a node without `file_formats` keeps the kind's default table. Every format the standard names has a row, and plain text, Markdown and HTML documents, GIF and SVG pictures and WEBP as a document are taken only where a method states them. `formatsForSite`, `everyFormatForKind` and the `FileFormatToken` type are exported from the core, and each `FileFormat` the standard names carries its `token`. A site that a host's narrowing leaves with no format offers no upload, camera or stored file, keeps the link where the host offers one, and otherwise says so with the new string `noAcceptedFormat`, in English and French. See [docs/upload-seam.md](docs/upload-seam.md#what-a-slot-accepts-is-one-list-and-a-host-narrows-it-once).
 
 ### Changed
 
-- **`narrowFileFormats` throws only when a host's list leaves a slot's kind nothing**: a slot whose method's `file_formats` and the host's list share no format comes back with no format, rendered as an input no file fits, rather than throwing; a list that keeps none of the kind's whole table still throws, naming that table.
+- **`narrowFileFormats` throws only when a host's list leaves a slot's kind nothing**: a slot whose method's `file_formats` and the host's list share no format comes back with no format, rendered as an input no file fits, rather than throwing; a list that keeps no format the kind can take, stated formats included, still throws, naming them.
 - **The standard's `mthds` client is the 11.2.0 one**: the kernel types the descriptor's `file_formats` against it.
 
 ### Fixed

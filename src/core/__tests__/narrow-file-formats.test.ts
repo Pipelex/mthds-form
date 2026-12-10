@@ -264,10 +264,18 @@ describe("a site's stated formats (MTHDS 11.2.0)", () => {
     expect(labels(photos.item)).toEqual(['PNG']);
   });
 
-  it('keeps no format where the node states only formats this side cannot take', () => {
+  it('takes a stated format the default table leaves out', () => {
     const [workbook, photos] = derive(['md'], ['svg']);
-    expect(workbook.formats).toEqual([]);
-    expect((photos.item as FileRunField).formats).toEqual([]);
+    expect(labels(workbook)).toEqual(['Markdown']);
+    expect(labels(photos.item)).toEqual(['SVG']);
+  });
+
+  it('lets a host narrow a stated format the default table leaves out', () => {
+    const [workbook] = narrowFileFormats(derive(['md', 'pdf'], undefined), [
+      'text/markdown',
+      PNG,
+    ]) as [FileRunField];
+    expect(labels(workbook)).toEqual(['Markdown']);
   });
 
   it("narrows a stated list further, and the host's list never widens it", () => {

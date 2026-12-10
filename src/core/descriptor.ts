@@ -202,15 +202,15 @@ export interface FileRunField extends RunFieldCommon {
    * Two facts meet here. Which bytes a runtime can decode is a property of
    * the runtime, so the list comes from the kind's table (`formatsForKind`);
    * which formats the method takes is the wire's, the node's `file_formats`
-   * (MTHDS 11.2.0). `buildRunFields` stamps the table kept to those tokens
-   * (`formatsForSite`), or the whole table when the node states none, and a
-   * host whose own upload path takes less narrows the tree with
+   * (MTHDS 11.2.0). `buildRunFields` stamps the rows of those tokens
+   * (`formatsForSite`), or the kind's default table when the node states none,
+   * and a host whose own upload path takes less narrows the tree with
    * `narrowFileFormats`.
    *
-   * **It may be empty**: a site whose every stated format is one this side
-   * cannot take (`file_formats = ["svg"]`) keeps none. The control then offers
-   * no upload, no camera and no stored file, only a link where the host allows
-   * one, and says so.
+   * **It may be empty**: a host's narrowing that shares no format with the
+   * method's (a host taking PDF alone, a method taking only `xlsx`) leaves
+   * none. The control then offers no upload, no camera and no stored file,
+   * only a link where the host allows one, and says so.
    */
   formats: readonly FileFormat[];
 }

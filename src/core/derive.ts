@@ -240,9 +240,8 @@ function mapNode(
       // covered, and later the hint was a label while the filter and the check
       // went back to the kind's table, so rewriting the label moved nothing else.
       // Since MTHDS 11.2.0 the node may state the formats the METHOD takes
-      // (`file_formats`); the list is then that table kept to those tokens, the
-      // intersection of what the method takes and what this side can take, and
-      // a node stating none keeps the whole table.
+      // (`file_formats`); the list is then the rows of those tokens, every one
+      // of which the table has, and a node stating none keeps the default table.
       return {
         ...common,
         kind: node.kind,
