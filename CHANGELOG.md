@@ -11,7 +11,7 @@
 - **`narrowFileFormats` does not throw over a method's stated list**: a slot whose method's `file_formats` and the host's list share no format comes back with no format, rendered as an input no file fits, rather than throwing, unless the list keeps no format the kind can take at all; a slot stating nothing still throws when the list leaves it nothing.
 - **The host is handed a file under the type the form accepted it as**: `onDropFile` receives a file a browser reported under one of its format's other types, such as a `.csv` reported as `application/vnd.ms-excel` or `text/plain`, as a copy carrying the format's canonical type, the one the runtime judges a stated site's formats by. Markdown answers to `text/plain` beside `text/markdown`, as most browsers report a `.md`, so a site stating `md` takes it and hands it over as `text/markdown`.
 - **A file chosen from the host's files declares its format's type when its store recorded another**: `sourceFileValue` and `addChosenFiles` take the field's formats, and a file the field takes under one of its format's other types, such as a `sales.csv` stored as `text/plain`, is written with `mime_type` set to the format's canonical type, which the run sends and the runtime judges the file by before its stored type. `FileValue` gains `mime_type`, kept when a form's values are sent and read back. See [docs/sources.md](docs/sources.md).
-- **The standard's `mthds` client is the 11.2.0 one**: the kernel types the descriptor's `file_formats` against it.
+- **The standard's `mthds` client is `0.42.0`**, the one for MTHDS `11.2.0`: the kernel types the descriptor's `file_formats` against it.
 
 ### Fixed
 
