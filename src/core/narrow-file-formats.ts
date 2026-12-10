@@ -45,11 +45,12 @@ import { acceptLabel, everyFormatForKind, normalizeMimeType } from './file-forma
  * extension, and reads `application/octet-stream` as no type.
  *
  * **Throws when the list leaves a slot accepting nothing it could ever take**,
- * naming the field: for a slot whose method stated no formats, a list that
- * keeps none of its default table; for one whose method stated them
- * (`statedFormats`), a list that keeps no format the kind can take at all
- * (`everyFormatForKind`). Either list fills that slot for no method, which is a host's configuration error, and
- * a form that renders one has already failed the person holding the file.
+ * naming the field. For a slot whose method stated no formats, that is a list
+ * keeping none of the kind's default table; for one whose method stated them
+ * (`statedFormats`), a list keeping no format the kind can take at all
+ * (`everyFormatForKind`). Either way the fault is the host's list, not a
+ * mismatch with one method, and a form that renders such a slot has already
+ * failed the person holding the file.
  *
  * **A slot whose method states its formats may be left with none, and that is
  * not thrown.** Since MTHDS 11.2.0 a site may state the formats it takes

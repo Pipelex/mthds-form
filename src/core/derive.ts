@@ -247,7 +247,7 @@ function mapNode(
         ...common,
         kind: node.kind,
         formats,
-        ...(node.file_formats ? { statedFormats: formats } : {}),
+        ...(node.file_formats !== undefined ? { statedFormats: formats } : {}),
       };
     }
     case 'object': {

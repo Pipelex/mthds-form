@@ -374,12 +374,12 @@ export default tseslint.config(
   {
     /**
      * The core's tests may read the standard's own tables as VALUES, to hold a
-     * mirror here to them (`file-formats.test.ts` holds each format's MIME
-     * types to the standard's token table). A test ships in nothing - `tsup`
-     * builds `src/core/*.ts` and never `__tests__/` - so the budget's reason
-     * for the types-only line does not reach it, and `make assert-bundle`
-     * still fails any built entry that reaches `mthds`. The core's other bans
-     * hold here unchanged.
+     * mirror here to them (`file-formats-standard.test.ts` holds each format's
+     * MIME types to the standard's token table). A test ships in nothing -
+     * `tsup` builds `src/core/*.ts` and never `__tests__/` - so the budget's
+     * reason for the types-only line does not reach it, and
+     * `make assert-bundle` still fails any built entry that reaches `mthds`.
+     * The core's other bans hold here unchanged.
      */
     files: ['src/core/__tests__/**/*.ts'],
     rules: {

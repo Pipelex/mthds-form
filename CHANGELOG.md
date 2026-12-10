@@ -15,7 +15,7 @@
 
 ### Fixed
 
-- **An embedded file is named by its format**: the line under a file carried in its own `data:` URL names an audio file, and one a method must state, such as Markdown, by its format (`MP3 · 2 KB`) where it showed the media type.
+- **An embedded file is named by its format**: the line under a file carried in its own `data:` URL now names its format (`MP3 · 2 KB`) for an audio file and for a format a method must state, such as Markdown, where it used to show the media type (`audio/mpeg · 2 KB`).
 - **A JPEG reported as `image/jpg` is accepted**: a `.jpg` or `.jpeg` file whose browser or store reports the type the standard also names JPEG by is taken by document and image inputs.
 
 ## [v0.51.0] - 2026-12-09
