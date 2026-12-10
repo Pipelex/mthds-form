@@ -212,6 +212,93 @@ describe('the walk reaches every slot', () => {
   });
 });
 
+describe("a site's stated formats (MTHDS 11.2.0)", () => {
+  // The derivation keeps a file slot to the formats its node states, and a
+  // host's narrowing then works on that list.
+  const contractInputs: Record<string, PipeInputContract> = {
+    workbook: { ...PLAIN_SINGLE, concept_ref: 'native.Document', json_schema: { type: 'object' } },
+    photos: {
+      ...PLAIN_VARIABLE,
+      concept_ref: 'native.Image',
+      json_schema: { type: 'array', items: { type: 'object' } },
+    },
+  };
+  const derive = (
+    workbookFormats: ('xlsx' | 'csv' | 'pdf' | 'md')[] | undefined,
+    photoFormats: ('png' | 'svg')[] | undefined,
+  ) =>
+    buildRunFields(
+      descriptorOf(
+        {
+          ...WIRE_PLAIN,
+          kind: 'document',
+          name: 'workbook',
+          concept_ref: 'native.Document',
+          ...(workbookFormats ? { file_formats: workbookFormats as ['xlsx'] } : {}),
+        },
+        {
+          ...WIRE_VARIABLE,
+          kind: 'list',
+          name: 'photos',
+          concept_ref: 'native.Image',
+          item: {
+            kind: 'image',
+            required: true,
+            concept_ref: 'native.Image',
+            ...(photoFormats ? { file_formats: photoFormats as ['png'] } : {}),
+          },
+        },
+      ),
+      contractInputs,
+    ) as [FileRunField, ListRunField];
+
+  it("stamps the kind's whole table on a node that states none", () => {
+    const [workbook, photos] = derive(undefined, undefined);
+    expect(workbook.formats).toBe(formatsForKind('document'));
+    expect((photos.item as FileRunField).formats).toBe(formatsForKind('image'));
+    expect(workbook.statedFormats).toBeUndefined();
+  });
+
+  it('keeps a node to the formats it states, on a list item too', () => {
+    const [workbook, photos] = derive(['xlsx', 'csv'], ['png']);
+    expect(labels(workbook)).toEqual(['Excel', 'CSV']);
+    expect(labels(photos.item)).toEqual(['PNG']);
+  });
+
+  it('takes a stated format the default table leaves out', () => {
+    const [workbook, photos] = derive(['md'], ['svg']);
+    expect(labels(workbook)).toEqual(['Markdown']);
+    expect(labels(photos.item)).toEqual(['SVG']);
+  });
+
+  it('lets a host narrow a stated format the default table leaves out', () => {
+    const [workbook] = narrowFileFormats(derive(['md', 'pdf'], undefined), [
+      'text/markdown',
+      PNG,
+    ]) as [FileRunField];
+    expect(labels(workbook)).toEqual(['Markdown']);
+  });
+
+  it("leaves a slot with no format, without throwing, when the host's list and the method's share none", () => {
+    // A host that takes PDF alone and a method that takes only spreadsheets
+    // are each right about themselves; the slot renders as one no file fits.
+    const [workbook, photos] = narrowFileFormats(derive(['xlsx', 'csv'], undefined), [
+      PDF,
+      PNG,
+    ]) as [FileRunField, ListRunField];
+    expect(workbook.formats).toEqual([]);
+    expect(labels(photos.item)).toEqual(['PNG']);
+    // The method's own rows stay, for the link the slot still takes.
+    expect(workbook.statedFormats?.map((format) => format.label)).toEqual(['Excel', 'CSV']);
+  });
+
+  it("still throws when the host's list leaves the slot's kind nothing, whatever the method states", () => {
+    expect(() => narrowFileFormats(derive(undefined, ['png']), [PDF])).toThrow(
+      /image field "photos\[\]" would accept no format.*PNG, JPG, WEBP/,
+    );
+  });
+});
+
 describe('a slot left accepting nothing', () => {
   it('throws, naming the field and what it would have taken', () => {
     expect(() => narrowFileFormats([file('photo', 'image')], [PDF])).toThrow(
@@ -237,6 +324,14 @@ describe('a slot left accepting nothing', () => {
   it('throws for an empty list as soon as the tree holds a file slot', () => {
     expect(() => narrowFileFormats([file('contract', 'document')], [])).toThrow(
       /document field "contract".*no MIME type/,
+    );
+  });
+
+  it('throws when a slot stating nothing keeps nothing, even through a format only a stated site takes', () => {
+    // GIF is a row a method may state, not one of the default image table's:
+    // a host whose list names only it can fill no slot that states nothing.
+    expect(() => narrowFileFormats([file('photo', 'image')], ['image/gif'])).toThrow(
+      /image field "photo" would accept no format.*PNG, JPG, WEBP.*image\/gif/,
     );
   });
 

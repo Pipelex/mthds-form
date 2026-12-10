@@ -50,6 +50,7 @@ import {
   type FileFormat,
 } from '../core/file-formats';
 import { readDataUrl, stripUrlWhitespace, viewableUrl } from '../core/native-content';
+import { withAcceptedType } from './accepted-file';
 import { takesPhotos } from '../core/photo-file';
 import { sourceFileValue } from '../core/sources';
 import { FieldShell } from './field-shell';
@@ -98,6 +99,12 @@ type Refusal = ({ kind: 'type'; name: string } | { kind: 'batch' }) & {
 export interface FileValue {
   url?: string;
   filename?: string;
+  /**
+   * The type the run declares for the file, sent as its `mime_type`: written
+   * only for a file chosen from the host's files that its store recorded under
+   * another type its format answers to (`sourceFileValue`).
+   */
+  mime_type?: string;
 }
 
 /** What a host's upload resolves to: the stored file's URL, or its URL and name. */
@@ -365,7 +372,7 @@ export function AudioField(props: FileFieldProps) {
 function FileField({
   field,
   value,
-  onDropFile,
+  onDropFile: hostDropFile,
   allowUrl = true,
   pictureOrigins,
   onPreparingFile,
@@ -377,7 +384,7 @@ function FileField({
   loadBytes,
   pdfWorker,
   openExternal,
-  fileSource,
+  fileSource: hostFileSource,
   maxFileBytes,
   upgradeHref,
   error,
@@ -521,11 +528,26 @@ function FileField({
   // kind's table - so a host that rewrote the label moved the hint alone, and
   // the picker went on offering files its server would refuse.
   const formats = field.formats;
-  const hint = acceptLabel(formats);
+  // A site whose formats a host's narrowing shares none of (a host taking PDF
+  // alone, a method stating only `xlsx` in `file_formats`, MTHDS 11.2.0) is
+  // left with no format at all. Nothing this form can take fits it, so no file
+  // is taken in: no drop zone,
+  // no picker, no camera and no stored file, each of which would only refuse
+  // what it offered. A link stays where the host allows one, since what an
+  // address returns is the runtime's to judge.
+  const takesNoFile = formats.length === 0;
+  const onDropFile = takesNoFile ? undefined : hostDropFile;
+  const fileSource = takesNoFile ? undefined : hostFileSource;
+  // A site the host's narrowing left with no format to upload still takes a
+  // link, which the runtime judges against the method's own list: the hint
+  // names that list, what the link must point to.
+  const hint = acceptLabel(takesNoFile && field.statedFormats ? field.statedFormats : formats);
   // What a drop zone says it takes. An audio input names the formats a person
   // knows first, where its whole list would run to a paragraph; a refusal
   // still names the whole list.
-  const zoneHint = category === 'audio' ? audioZoneHint(formats, s) : hint;
+  // A site whose method stated its formats names them all: they are at most the
+  // standard's four, and "other audio files" would promise any recording.
+  const zoneHint = category === 'audio' && !field.statedFormats ? audioZoneHint(formats, s) : hint;
   const accept = useMemo(() => acceptMap(formats), [formats]);
 
   // The two ways into the value, each offered exactly when the host can honour
@@ -608,8 +630,11 @@ function FileField({
       setTooLarge(null);
       setRejected(null);
       setDismissedUploadError(null);
-      const upload = onDropFile(file);
-      track(file, upload, value?.url);
+      // The host gets the file under the type the form accepted it as, which
+      // is the type the runtime judges it by.
+      const accepted = withAcceptedType(formats, file);
+      const upload = onDropFile(accepted);
+      track(accepted, upload, value?.url);
       return upload;
     },
     [formats, maxFileBytes, onDropFile, track, value?.url],
@@ -840,9 +865,9 @@ function FileField({
       setRejected(null);
       setTooLarge(null);
       dismissUploadError();
-      onChange(sourceFileValue(file));
+      onChange(sourceFileValue(file, formats));
     },
-    [forgetPhotoRefusal, setPasteNote, setLocal, onChange, dismissUploadError],
+    [forgetPhotoRefusal, setPasteNote, setLocal, onChange, dismissUploadError, formats],
   );
 
   // Whether the local preview still describes the value on screen. Computed in
@@ -1164,7 +1189,12 @@ function FileField({
   // render every method with no file input. A file source is a way in of its
   // own: a host may offer only the files it already stores.
   const canChoose = fileSource !== undefined;
-  if (!canUpload && !allowUrl && !canChoose) {
+  // A host that offered a way in that this input's formats closed has made no
+  // error, since no host knows every method it renders: the line below says no
+  // file fits, rather than a throw that would take the whole form down over
+  // one method's input.
+  const hostOfferedWayIn = hostDropFile !== undefined || hostFileSource !== undefined;
+  if (!canUpload && !allowUrl && !canChoose && !(takesNoFile && hostOfferedWayIn)) {
     throw new Error(
       `The file field at "${id}" has no way in: the form's environment supplies no onDropFile and no fileSource, and its allowUrl offers no link on its kind, "${category}". Supply onDropFile so the file can be uploaded, let allowUrl offer a link on this kind (leave it unset, or list "${category}") so a link can be pasted, or supply a fileSource so a stored file can be chosen.`,
     );
@@ -1197,6 +1227,9 @@ function FileField({
   // The line that stands where the dropzone would, for as long as it would. It
   // says a link may be pasted instead, so it stands only where one may be.
   const noUploadLineShown = !canUpload && allowUrl && !hasFile && !uploading;
+  // The line that stands there instead when no file this form can take fits
+  // the input and no link may be pasted: the field has no way in, and says why.
+  const noFormatLineShown = takesNoFile && !allowUrl && !hasFile && !uploading;
   // With neither an upload nor a link, the team's files are the only way in,
   // and the field's label names their row.
   const choosingOnly = !canUpload && !allowUrl;
@@ -1727,6 +1760,9 @@ function FileField({
                   {s.uploadUnavailable}
                 </p>
               )}
+              {noFormatLineShown && (
+                <p className="text-[12px] text-muted-foreground">{s.noAcceptedFormat}</p>
+              )}
               {zoneHint && <p className={smallPrintClass(true)}>{zoneHint}</p>}
             </>
           )}
@@ -2049,6 +2085,9 @@ function FileField({
                 <p id={noUploadLineId} className="text-[12px] text-muted-foreground">
                   {s.uploadUnavailable}
                 </p>
+              )}
+              {noFormatLineShown && (
+                <p className="text-[12px] text-muted-foreground">{s.noAcceptedFormat}</p>
               )}
               {zoneHint && <p className={smallPrintClass(isApp)}>{zoneHint}</p>}
             </>

@@ -257,6 +257,20 @@ describe('a batch dropped on a list of files', () => {
   });
 });
 
+describe('a file the drop area hands over', () => {
+  it('goes to the host under the type the list accepted it as', async () => {
+    // A `.csv` that Windows with Excel reports as an Excel file is a CSV to the
+    // list, and the runtime judges a text file by the type it is declared as.
+    const onDropFile = vi.fn();
+    render(<Harness field={listOf(docItem)} env={{ onDropFile }} />);
+    dropOnZone([new File(['a,b'], 'sales.csv', { type: 'application/vnd.ms-excel' })]);
+    await waitFor(() => expect(onDropFile).toHaveBeenCalledTimes(1));
+    const handed = onDropFile.mock.calls[0]?.[1] as File;
+    expect(handed.name).toBe('sales.csv');
+    expect(handed.type).toBe('text/csv');
+  });
+});
+
 describe('where the drop area is offered', () => {
   it('stands in place of the empty list line', () => {
     render(<Harness field={listOf(imageItem)} env={{ onDropFile: vi.fn() }} />);
@@ -294,36 +308,126 @@ describe('where the drop area is offered', () => {
     expect(zone()).toBeNull();
   });
 
+  it("is not offered, nor the team's files, on a list whose item keeps no format", () => {
+    // The method states only formats this form cannot take (`file_formats`,
+    // MTHDS 11.2.0): each would refuse whatever it offered.
+    const fileSource = { renderPicker: () => null };
+    const { rerender } = render(
+      <Harness field={listOf(imageItem)} env={{ onDropFile: vi.fn(), fileSource }} />,
+    );
+    expect(zone()).not.toBeNull();
+    expect(screen.queryAllByText(S.chooseFromSource).length).toBeGreaterThan(0);
+    rerender(
+      <Harness
+        field={listOf({ ...imageItem, formats: [] })}
+        env={{ onDropFile: vi.fn(), fileSource }}
+      />,
+    );
+    expect(zone()).toBeNull();
+    expect(screen.queryByText(S.dropFilesOrBrowse)).toBeNull();
+    expect(screen.queryAllByText(S.chooseFromSource)).toHaveLength(0);
+  });
+
+  it.each(['studio', 'app'] as const)(
+    'says no file fits, in %s, an empty list that takes neither a file nor a link',
+    (presentation) => {
+      // A host's narrowing shared no format with the method's: the drop area
+      // and the team's files are withdrawn, and the host offers no link, so a
+      // required list would otherwise shut the run without a word.
+      render(
+        <FieldPresentationProvider presentation={presentation}>
+          <Harness
+            field={listOf({ ...imageItem, formats: [] })}
+            env={{ onDropFile: vi.fn(), fileSource: { renderPicker: () => null }, allowUrl: false }}
+          />
+        </FieldPresentationProvider>,
+      );
+      expect(screen.getByText(S.noAcceptedFormat)).toBeInTheDocument();
+      expect(screen.queryByText(S.noItemsYet)).toBeNull();
+    },
+  );
+
+  it.each([
+    { presentation: 'studio', held: [] },
+    { presentation: 'studio', held: [{ url: 'https://example.com/a.png' }] },
+    { presentation: 'app', held: [{ url: 'https://example.com/a.png' }] },
+  ] as const)(
+    'offers no "Add item", in $presentation holding $held.length, where a row could take nothing',
+    ({ presentation, held }) => {
+      // A row added there could never be filled, and a required list would
+      // hold the run shut on it. A row it already holds can still be removed.
+      render(
+        <FieldPresentationProvider presentation={presentation}>
+          <Harness
+            field={listOf({ ...imageItem, formats: [] })}
+            initial={[...held]}
+            env={{ onDropFile: vi.fn(), allowUrl: false }}
+          />
+        </FieldPresentationProvider>,
+      );
+      expect(screen.queryByRole('button', { name: S.addItem })).toBeNull();
+      if (held.length > 0) {
+        expect(screen.getByRole('button', { name: S.removeItemAria(1) })).toBeEnabled();
+      }
+    },
+  );
+
+  it('offers "Add item" where a row takes a link', () => {
+    render(
+      <FieldPresentationProvider presentation="studio">
+        <Harness field={listOf({ ...imageItem, formats: [] })} env={{ onDropFile: vi.fn() }} />
+      </FieldPresentationProvider>,
+    );
+    expect(screen.getByRole('button', { name: S.addItem })).toBeInTheDocument();
+  });
+
+  it('keeps the link as the way in, without the line, where the host offers one', () => {
+    render(
+      <FieldPresentationProvider presentation="app">
+        <Harness field={listOf({ ...imageItem, formats: [] })} env={{ onDropFile: vi.fn() }} />
+      </FieldPresentationProvider>,
+    );
+    expect(screen.queryByText(S.noAcceptedFormat)).toBeNull();
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+  });
+
   it('is not offered on a list of lists of files', () => {
     render(<Harness field={listOf(listOf(imageItem))} env={{ onDropFile: vi.fn() }} />);
     expect(zone()).toBeNull();
   });
 
-  it('is shut while the form is disabled', () => {
-    render(<Harness field={listOf(imageItem)} env={{ onDropFile: vi.fn(), disabled: true }} />);
-    expect(zoneInput()).toBeDisabled();
-  });
-
-  it('is shut when a bounded list has no room left', () => {
+  it.each([
+    {
+      when: 'is shut while the form is disabled',
+      bound: undefined,
+      initial: [],
+      disabled: true,
+      shut: true,
+    },
+    {
+      when: 'is shut when a bounded list has no room left',
+      bound: 2,
+      initial: [HELD, HELD],
+      disabled: false,
+      shut: true,
+    },
+    {
+      when: 'stays open on a full bounded list that still has a free row',
+      bound: 2,
+      initial: [HELD, undefined],
+      disabled: false,
+      shut: false,
+    },
+  ])('$when', ({ bound, initial, disabled, shut }) => {
     render(
       <Harness
-        field={listOf(imageItem, { maxItemCount: 2 })}
-        initial={[HELD, HELD]}
-        env={{ onDropFile: vi.fn() }}
+        field={listOf(imageItem, bound === undefined ? {} : { maxItemCount: bound })}
+        initial={initial}
+        env={{ onDropFile: vi.fn(), disabled }}
       />,
     );
-    expect(zoneInput()).toBeDisabled();
-  });
-
-  it('stays open on a full bounded list that still has a free row', () => {
-    render(
-      <Harness
-        field={listOf(imageItem, { maxItemCount: 2 })}
-        initial={[HELD, undefined]}
-        env={{ onDropFile: vi.fn() }}
-      />,
-    );
-    expect(zoneInput()).not.toBeDisabled();
+    if (shut) expect(zoneInput()).toBeDisabled();
+    else expect(zoneInput()).not.toBeDisabled();
   });
 
   it('gives its file input a name of its own, and the input takes the tab stop', () => {
