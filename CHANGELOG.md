@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **A layout's provenance decides whether the prompt hash binds it**: `LayoutProvenance` records whether a stored layout was written by the designer method, under a prompt hash, or by an agent writing the spec itself against a frame's catalog, and `isLayoutCurrent` answers whether it still stands on that score: a designer-method layout while its hash is `PROMPT_HASH`, an agent's always, a producer it does not know never. An agent-written layout is held to `validateAgainstCatalog` and `layoutFits` alone, so a host renders one without inventing a hash for it. Both are exported from `./generative/headless` and `./generative`, with `LAYOUT_PRODUCERS`. See [docs/generative-ui.md](docs/generative-ui.md).
+
 ## [v0.52.0] - 2026-12-10
 
 ### Added

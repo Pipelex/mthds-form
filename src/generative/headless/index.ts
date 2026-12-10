@@ -54,6 +54,10 @@ export {
   type DesignerComponent,
 } from '../designer-catalog';
 export { PROMPT_HASH, promptHashSubject } from '../prompt-hash';
+// Who wrote a stored layout, and whether the prompt hash is a condition on it:
+// the designer method's layout stands while its hash is the pin, an agent's
+// on the two checks alone.
+export { LAYOUT_PRODUCERS, isLayoutCurrent, type LayoutProvenance } from '../provenance';
 // What a producer needs beside them: the seed's line, the checks a produced
 // layout is held to in words, the repair pass's bound, and whether an answer
 // holds the checks' own failure, which no repair pass can fix.
