@@ -82,6 +82,8 @@ Only `onUse` writes. `onClose`, or the field being disabled while the picker is 
 
 A single field is written `{ url, filename }` through its own `onChange`, the value an upload's result writes, and a typed link or the preview of an earlier dropped file is left behind as it would be by an upload. A list takes one row per chosen file through `addChosenFiles`: its empty rows first, in order, then new rows after the last. It never writes an address the list already holds and never writes one address twice. These functions are the kernel's (`sourceFileValue`, `addChosenFiles`, `roomForChosenFiles`, `chosenFilesAdded`), so the rules are tested in node and a host rendering its own control can apply the same ones.
 
+**A file its store recorded under another type of its format declares the format's own.** `isAcceptedFile` takes a `sales.csv` a store recorded as `text/plain`, or a `notes.md` so recorded, because the CSV and Markdown formats answer to that type on their extension ([upload-seam.md](upload-seam.md)). The runtime judges a stored file by the type its value declares before the type its store recorded, and would read `text/plain` as a `txt`, refusing the run on a site stating `csv` or `md`. So `sourceFileValue(file, formats)` and `addChosenFiles(held, chosen, formats)`, given the field's formats as the control set gives them, write `mime_type` with the canonical type of the format the file was taken as (`{ url, filename, mime_type: "text/csv" }`), and the run sends it as the file's declared type. A file recorded under its canonical type, under none or as `application/octet-stream` declares nothing, and neither does a call without `formats`.
+
 ## The example source
 
 ```ts

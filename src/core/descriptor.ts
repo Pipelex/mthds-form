@@ -214,14 +214,19 @@ export interface FileRunField extends RunFieldCommon {
    */
   formats: readonly FileFormat[];
   /**
-   * Whether the method stated this site's formats (`file_formats`, MTHDS
-   * 11.2.0), so `formats` is the rows of those tokens rather than the kind's
-   * default table. `narrowFileFormats` reads it: a host list that empties a
-   * default-table slot is a configuration error, while one that only shares
-   * nothing with a method's stated list is not. Absent when the method stated
-   * none.
+   * The rows of the formats the method stated for this site (`file_formats`,
+   * MTHDS 11.2.0), in its order, as `buildRunFields` stamped them, and kept
+   * as they are when a host narrows `formats`. Absent when the method stated
+   * none, so `formats` is the kind's default table.
+   *
+   * `narrowFileFormats` reads whether it is present: a host list that empties
+   * a default-table slot is a configuration error, while one that only shares
+   * nothing with a method's stated list is not. The control reads it for the
+   * formats a link must point to when the host's narrowing left no format to
+   * upload, since the runtime judges a fetched file against the method's
+   * list, and the audio hint reads it to name a stated list whole.
    */
-  formatsStated?: true;
+  statedFormats?: readonly FileFormat[];
 }
 
 export interface ObjectRunField extends RunFieldCommon {

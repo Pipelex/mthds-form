@@ -22,10 +22,17 @@ const workbook = (formats: FileRunField['formats']): FileRunField => ({
   conceptRef: 'sales.SalesWorkbook',
   required: true,
   formats,
-  formatsStated: true,
+  statedFormats: formats,
 });
 
 const noop = () => {};
+
+/** Drops one file on the control's drop zone. */
+const drop = (file: File) => {
+  const root = document.querySelector('[role="presentation"]');
+  if (!root) throw new Error('no dropzone root');
+  fireEvent.drop(root, { dataTransfer: { files: [file], types: ['Files'] } });
+};
 
 describe('a site stating its formats', () => {
   const field = workbook(formatsForSite('document', ['xlsx', 'csv']));
@@ -54,12 +61,6 @@ describe('a site stating its formats', () => {
     expect(accept).not.toContain('.pdf');
     expect(accept).not.toContain('.xls');
   });
-
-  const drop = (file: File) => {
-    const root = document.querySelector('[role="presentation"]');
-    if (!root) throw new Error('no dropzone root');
-    fireEvent.drop(root, { dataTransfer: { files: [file], types: ['Files'] } });
-  };
 
   it('refuses a dropped file in a format the site does not state', async () => {
     const onDropFile = vi.fn();
@@ -107,7 +108,7 @@ describe('an audio site stating its formats', () => {
           conceptRef: 'native.Audio',
           required: true,
           formats: formatsForSite('audio', ['mp3', 'wav', 'm4a', 'ogg']),
-          formatsStated: true,
+          statedFormats: formatsForSite('audio', ['mp3', 'wav', 'm4a', 'ogg']),
         }}
         value={undefined}
         onDropFile={noop}
@@ -154,6 +155,50 @@ describe('a site that states a format the default table leaves out', () => {
     const accept = (screen.getByLabelText('workbook') as HTMLInputElement).accept.split(',');
     expect(accept).toEqual(expect.arrayContaining(['text/markdown', '.md', 'text/plain', '.txt']));
   });
+
+  // Most browsers report a `.md` as `text/plain`. The form takes it on its
+  // extension and hands it over as Markdown, the type the runtime judges it by:
+  // declared as `text/plain`, it would be a `txt`, refused on a site taking `md`.
+  it.each([
+    ['md', ['md']],
+    ['md and txt', ['md', 'txt']],
+  ])(
+    'hands over a .md reported as plain text as Markdown, on a site stating %s',
+    async (_, tokens) => {
+      const onDropFile = vi.fn();
+      render(
+        <DocumentField
+          field={workbook(formatsForSite('document', tokens))}
+          value={undefined}
+          onDropFile={onDropFile}
+          onChange={noop}
+          id="workbook"
+        />,
+      );
+      drop(new File(['# Notes'], 'notes.md', { type: 'text/plain' }));
+      await waitFor(() => expect(onDropFile).toHaveBeenCalledTimes(1));
+      const handed = onDropFile.mock.calls[0]?.[0] as File;
+      expect(handed.type).toBe('text/markdown');
+      expect(handed.name).toBe('notes.md');
+    },
+  );
+
+  it('hands over a .txt as plain text where the site takes both', async () => {
+    const onDropFile = vi.fn();
+    render(
+      <DocumentField
+        field={workbook(formatsForSite('document', ['md', 'txt']))}
+        value={undefined}
+        onDropFile={onDropFile}
+        onChange={noop}
+        id="workbook"
+      />,
+    );
+    const txt = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    drop(txt);
+    await waitFor(() => expect(onDropFile).toHaveBeenCalledTimes(1));
+    expect(onDropFile.mock.calls[0]?.[0]).toBe(txt);
+  });
 });
 
 describe('a site a host narrowing leaves with no format', () => {
@@ -178,6 +223,22 @@ describe('a site a host narrowing leaves with no format', () => {
     expect(screen.getByRole('textbox', { name: S.fileUrlAria('workbook') })).toBeInTheDocument();
   });
 
+  it("names the method's formats as what the link must point to", () => {
+    // Narrowing kept the method's own rows, which the runtime judges a
+    // fetched file against.
+    expect(field.formats).toEqual([]);
+    render(
+      <DocumentField
+        field={field}
+        value={undefined}
+        onDropFile={noop}
+        onChange={noop}
+        id="workbook"
+      />,
+    );
+    expect(screen.getByText('Excel, CSV')).toBeInTheDocument();
+  });
+
   it('says no file fits, rather than throwing, when no link may be pasted', () => {
     render(
       <ImageField
@@ -195,7 +256,7 @@ describe('a site a host narrowing leaves with no format', () => {
                   conceptRef: 'brand.Logo',
                   required: true,
                   formats: formatsForSite('image', ['svg']),
-                  formatsStated: true,
+                  statedFormats: formatsForSite('image', ['svg']),
                 },
               ],
               ['image/png'],

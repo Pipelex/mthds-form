@@ -11,6 +11,7 @@ import {
   DOCUMENT_FORMATS,
   IMAGE_FORMATS,
   everyFormatForKind,
+  formatOfFile,
   formatLabels,
   formatsForKind,
   formatsForSite,
@@ -136,9 +137,13 @@ describe('formatsForSite', () => {
     expect(isAcceptedFile(notes, { name: 'notes.markdown', type: '' })).toBe(true);
   });
 
-  it('refuses a .md a browser reports as plain text, as the runtime would on an md site', () => {
+  it('takes a .md a browser reports as plain text as Markdown, and no other file so reported', () => {
+    // The form hands it over as `text/markdown` (`withAcceptedType`), the
+    // type the runtime then judges it by.
     const notes = formatsForSite('document', ['md']);
-    expect(isAcceptedFile(notes, { name: 'notes.md', type: 'text/plain' })).toBe(false);
+    expect(formatOfFile(notes, { name: 'notes.md', type: 'text/plain' })?.token).toBe('md');
+    expect(isAcceptedFile(notes, { name: 'notes.txt', type: 'text/plain' })).toBe(false);
+    expect(isAcceptedFile(notes, { name: 'notes.pdf', type: 'text/plain' })).toBe(false);
   });
 
   it('takes the 97-2003 Office formats on no site that states its formats', () => {

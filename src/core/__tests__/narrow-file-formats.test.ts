@@ -256,6 +256,7 @@ describe("a site's stated formats (MTHDS 11.2.0)", () => {
     const [workbook, photos] = derive(undefined, undefined);
     expect(workbook.formats).toBe(formatsForKind('document'));
     expect((photos.item as FileRunField).formats).toBe(formatsForKind('image'));
+    expect(workbook.statedFormats).toBeUndefined();
   });
 
   it('keeps a node to the formats it states, on a list item too', () => {
@@ -287,6 +288,8 @@ describe("a site's stated formats (MTHDS 11.2.0)", () => {
     ]) as [FileRunField, ListRunField];
     expect(workbook.formats).toEqual([]);
     expect(labels(photos.item)).toEqual(['PNG']);
+    // The method's own rows stay, for the link the slot still takes.
+    expect(workbook.statedFormats?.map((format) => format.label)).toEqual(['Excel', 'CSV']);
   });
 
   it("still throws when the host's list leaves the slot's kind nothing, whatever the method states", () => {

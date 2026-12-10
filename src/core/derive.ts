@@ -228,7 +228,7 @@ function mapNode(
       };
     case 'document':
     case 'image':
-    case 'audio':
+    case 'audio': {
       // `formats` is a renderer-side affordance the wire deliberately does not
       // state - which bytes a runtime can decode is a property of the runtime,
       // not of the method. The list is therefore ours, and it is one table
@@ -242,12 +242,14 @@ function mapNode(
       // Since MTHDS 11.2.0 the node may state the formats the METHOD takes
       // (`file_formats`); the list is then the rows of those tokens, every one
       // of which the table has, and a node stating none keeps the default table.
+      const formats = formatsForSite(node.kind, node.file_formats);
       return {
         ...common,
         kind: node.kind,
-        formats: formatsForSite(node.kind, node.file_formats),
-        ...(node.file_formats ? { formatsStated: true as const } : {}),
+        formats,
+        ...(node.file_formats ? { statedFormats: formats } : {}),
       };
+    }
     case 'object': {
       const props = schema?.properties as Record<string, JsonSchema> | undefined;
       return {

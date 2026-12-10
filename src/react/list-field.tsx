@@ -471,7 +471,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         target.focus();
       }}
       onUse={(files) => {
-        const next = addChosenFiles(items, files);
+        const next = addChosenFiles(items, files, fileItem?.formats);
         landedRow.current = lastWrittenRow(items, next);
         onChange(next);
       }}
@@ -936,31 +936,36 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={addItem}
-          disabled={env?.disabled || isFull}
-          className={cn(
-            isApp
-              ? // A secondary action of the same family as the team's files
-                // row under it, and the field above it.
-                rowActionClass
-              : [
-                  'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border text-[13px] text-muted-foreground transition-colors max-sm:h-11',
-                  // The edge under the pointer is the accent's, as a selected
-                  // pill's is; the fill under it stays neutral.
-                  'hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50',
-                  selectedHoverBorderClass,
-                ],
-            focusOutlineClass,
-          )}
-        >
-          <Plus
-            className={cn('h-4 w-4', isApp && 'shrink-0 text-muted-foreground')}
-            aria-hidden="true"
-          />
-          {s.addItem}
-        </button>
+        {/* A row added to a list that takes nothing could never be filled,
+            and a required list would hold the run shut on it. The rows it
+            already holds keep their remove buttons. */}
+        {!takesNothing && (
+          <button
+            type="button"
+            onClick={addItem}
+            disabled={env?.disabled || isFull}
+            className={cn(
+              isApp
+                ? // A secondary action of the same family as the team's files
+                  // row under it, and the field above it.
+                  rowActionClass
+                : [
+                    'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border text-[13px] text-muted-foreground transition-colors max-sm:h-11',
+                    // The edge under the pointer is the accent's, as a selected
+                    // pill's is; the fill under it stays neutral.
+                    'hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50',
+                    selectedHoverBorderClass,
+                  ],
+              focusOutlineClass,
+            )}
+          >
+            <Plus
+              className={cn('h-4 w-4', isApp && 'shrink-0 text-muted-foreground')}
+              aria-hidden="true"
+            />
+            {s.addItem}
+          </button>
+        )}
         {fileSource && fileItem && (
           <>
             <FilePickerEntry
@@ -994,7 +999,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
                 target.focus();
               }}
               onUse={(files) => {
-                const next = addChosenFiles(items, files);
+                const next = addChosenFiles(items, files, fileItem?.formats);
                 landedRow.current = lastWrittenRow(items, next);
                 onChange(next);
               }}

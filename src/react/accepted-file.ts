@@ -1,7 +1,9 @@
-import { formatOfFile, normalizeMimeType, type FileFormat } from '../core/file-formats';
-
-/** The type that says nothing about a file, which the runtime reads as no type. */
-const GENERIC_MIME_TYPE = 'application/octet-stream';
+import {
+  formatOfFile,
+  GENERIC_MIME_TYPE,
+  normalizeMimeType,
+  type FileFormat,
+} from '../core/file-formats';
 
 /**
  * The file a host is handed: the file as picked or dropped, under the type the

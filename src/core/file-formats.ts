@@ -352,13 +352,21 @@ const SVG_FORMAT: FileFormat = {
  * declaration and then from its name, and an image is refused only when its
  * bytes are another kind of file.
  *
- * Each carries the standard's media types alone: a `.md` a browser reports as
- * `text/plain` is plain text to the runtime, which would refuse it on a site
- * stating `md`, so the form refuses it too rather than take it on its name.
+ * Most browsers report a `.md` as `text/plain`, so Markdown answers to that
+ * type beside its own, as CSV does: a file so reported is taken as Markdown on
+ * its extension alone, and the host is handed it as `text/markdown`
+ * (`withAcceptedType` in `./react`), the type the runtime then judges it by. A
+ * `.txt` reported as `text/plain` is plain text, the format whose type it is.
  */
 const DOCUMENT_FORMATS_WHEN_STATED: readonly FileFormat[] = [
   { mimeType: 'text/plain', extensions: ['.txt'], label: 'TXT', token: 'txt' },
-  { mimeType: 'text/markdown', extensions: ['.md', '.markdown'], label: 'Markdown', token: 'md' },
+  {
+    mimeType: 'text/markdown',
+    extensions: ['.md', '.markdown'],
+    label: 'Markdown',
+    alsoReportedAs: ['text/plain'],
+    token: 'md',
+  },
   { mimeType: 'text/html', extensions: ['.html', '.htm'], label: 'HTML', token: 'html' },
   WEBP_FORMAT,
   GIF_FORMAT,
@@ -439,7 +447,7 @@ export function normalizeMimeType(type: string): string {
  * bytes it could not identify, so it is read as no type at all and the
  * extension decides, which is how the runtime reads it too.
  */
-const GENERIC_MIME_TYPE = 'application/octet-stream';
+export const GENERIC_MIME_TYPE = 'application/octet-stream';
 
 /**
  * The formats' names, each once, in the list's order: the current and the

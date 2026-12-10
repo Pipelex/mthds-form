@@ -2,6 +2,13 @@ import { everyFormatForKind } from '../core/file-formats';
 import { readDataUrl } from '../core/native-content';
 import type { FieldStrings } from './field-strings';
 
+/** Every format a slot of any kind can take, looked up by canonical type. */
+const KNOWN_FORMATS = [
+  ...everyFormatForKind('document'),
+  ...everyFormatForKind('image'),
+  ...everyFormatForKind('audio'),
+];
+
 /**
  * The line that names a file carried inside its own `data:` URL — `PDF · 36 KB`
  * — or `undefined` for a URL that only points at a file.
@@ -18,13 +25,6 @@ import type { FieldStrings } from './field-strings';
  * (`file_formats`, MTHDS 11.2.0) and the audio ones included, and by its media
  * type otherwise.
  */
-/** Every format a slot of any kind can take, looked up by canonical type. */
-const KNOWN_FORMATS = [
-  ...everyFormatForKind('document'),
-  ...everyFormatForKind('image'),
-  ...everyFormatForKind('audio'),
-];
-
 export function encodedFileSummary(url: string, strings: FieldStrings): string | undefined {
   const view = readDataUrl(url);
   if (!view) return undefined;

@@ -62,6 +62,13 @@ const OLDER: SourceFile = {
   name: 'INV-2288.pdf',
   mediaType: 'application/pdf',
 };
+// A CSV its store recorded under a type the CSV format also answers to.
+const SALES: SourceFile = {
+  id: 'fl_4',
+  url: 'pipelex-storage://org/assets/4.csv',
+  name: 'sales.csv',
+  mediaType: 'text/plain',
+};
 const DRAFT: SourceFile = {
   id: 'fl_3',
   url: 'pipelex-storage://org/assets/3.pdf',
@@ -183,6 +190,21 @@ describe('the host’s picker over a single file field', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('declares the canonical type of a file its store recorded under another', async () => {
+    // The runtime judges the file by this declaration before the recorded
+    // `text/plain`, which it would read as a `txt`.
+    const user = userEvent.setup();
+    render(<Harness {...ONE_DOCUMENT} fileSource={hostPicker([SALES])} />);
+    await user.click(fieldEntry('Attachment'));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'sales.csv' }));
+    expect(values().attachment).toEqual({
+      url: SALES.url,
+      filename: 'sales.csv',
+      mime_type: 'text/csv',
+    });
+  });
+
   it('leaves the field as it was when closed, and gives focus back to the row', async () => {
     const user = userEvent.setup();
     render(<Harness {...ONE_DOCUMENT} fileSource={hostPicker([INVOICE])} />);
@@ -244,6 +266,18 @@ describe('the host’s picker over a list of files', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add' }));
     expect(values().attachments).toEqual([held, { url: OLDER.url, filename: 'INV-2288.pdf' }]);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('declares the canonical type of each file its store recorded under another', async () => {
+    const user = userEvent.setup();
+    render(<Harness {...MANY_FILES} fileSource={hostPicker([SALES])} />);
+    await user.click(fieldEntry('Attachments'));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'sales.csv' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+    expect(values().attachments).toEqual([
+      { url: SALES.url, filename: 'sales.csv', mime_type: 'text/csv' },
+    ]);
   });
 
   it('closes on nothing: a list keeps what it held, and focus goes back to its row', async () => {

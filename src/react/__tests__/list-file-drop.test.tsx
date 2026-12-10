@@ -347,6 +347,40 @@ describe('where the drop area is offered', () => {
     },
   );
 
+  it.each([
+    { presentation: 'studio', held: [] },
+    { presentation: 'studio', held: [{ url: 'https://example.com/a.png' }] },
+    { presentation: 'app', held: [{ url: 'https://example.com/a.png' }] },
+  ] as const)(
+    'offers no "Add item", in $presentation holding $held.length, where a row could take nothing',
+    ({ presentation, held }) => {
+      // A row added there could never be filled, and a required list would
+      // hold the run shut on it. A row it already holds can still be removed.
+      render(
+        <FieldPresentationProvider presentation={presentation}>
+          <Harness
+            field={listOf({ ...imageItem, formats: [] })}
+            initial={[...held]}
+            env={{ onDropFile: vi.fn(), allowUrl: false }}
+          />
+        </FieldPresentationProvider>,
+      );
+      expect(screen.queryByRole('button', { name: S.addItem })).toBeNull();
+      if (held.length > 0) {
+        expect(screen.getByRole('button', { name: S.removeItemAria(1) })).toBeEnabled();
+      }
+    },
+  );
+
+  it('offers "Add item" where a row takes a link', () => {
+    render(
+      <FieldPresentationProvider presentation="studio">
+        <Harness field={listOf({ ...imageItem, formats: [] })} env={{ onDropFile: vi.fn() }} />
+      </FieldPresentationProvider>,
+    );
+    expect(screen.getByRole('button', { name: S.addItem })).toBeInTheDocument();
+  });
+
   it('keeps the link as the way in, without the line, where the host offers one', () => {
     render(
       <FieldPresentationProvider presentation="app">

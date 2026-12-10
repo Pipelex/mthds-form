@@ -47,7 +47,7 @@ import { acceptLabel, everyFormatForKind, normalizeMimeType } from './file-forma
  * **Throws when the list leaves a slot accepting nothing it could ever take**,
  * naming the field: for a slot whose method stated no formats, a list that
  * keeps none of its default table; for one whose method stated them
- * (`formatsStated`), a list that keeps no format the kind can take at all
+ * (`statedFormats`), a list that keeps no format the kind can take at all
  * (`everyFormatForKind`). Either list fills that slot for no method, which is a host's configuration error, and
  * a form that renders one has already failed the person holding the file.
  *
@@ -81,9 +81,9 @@ export function narrowFileFormats(
         // whose method stated them is judged against every format the kind can
         // take: a list keeping some of those is right about the host, and only
         // shares nothing with this one method.
-        const offered = field.formatsStated ? everyFormatForKind(field.kind) : field.formats;
+        const offered = field.statedFormats ? everyFormatForKind(field.kind) : field.formats;
         if (!offered.some((format) => allowed.has(format.mimeType))) {
-          const takes = field.formatsStated ? 'Its kind takes' : 'It takes';
+          const takes = field.statedFormats ? 'Its kind takes' : 'It takes';
           throw new Error(
             `narrowFileFormats: the ${field.kind} field "${path}" would accept no format. ` +
               `${takes} ${acceptLabel(offered) || 'nothing'}, and the list names ${named}.`,

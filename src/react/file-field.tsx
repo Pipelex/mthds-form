@@ -99,6 +99,12 @@ type Refusal = ({ kind: 'type'; name: string } | { kind: 'batch' }) & {
 export interface FileValue {
   url?: string;
   filename?: string;
+  /**
+   * The type the run declares for the file, sent as its `mime_type`: written
+   * only for a file chosen from the host's files that its store recorded under
+   * another type its format answers to (`sourceFileValue`).
+   */
+  mime_type?: string;
 }
 
 /** What a host's upload resolves to: the stored file's URL, or its URL and name. */
@@ -532,13 +538,16 @@ function FileField({
   const takesNoFile = formats.length === 0;
   const onDropFile = takesNoFile ? undefined : hostDropFile;
   const fileSource = takesNoFile ? undefined : hostFileSource;
-  const hint = acceptLabel(formats);
+  // A site the host's narrowing left with no format to upload still takes a
+  // link, which the runtime judges against the method's own list: the hint
+  // names that list, what the link must point to.
+  const hint = acceptLabel(takesNoFile && field.statedFormats ? field.statedFormats : formats);
   // What a drop zone says it takes. An audio input names the formats a person
   // knows first, where its whole list would run to a paragraph; a refusal
   // still names the whole list.
   // A site whose method stated its formats names them all: they are at most the
   // standard's four, and "other audio files" would promise any recording.
-  const zoneHint = category === 'audio' && !field.formatsStated ? audioZoneHint(formats, s) : hint;
+  const zoneHint = category === 'audio' && !field.statedFormats ? audioZoneHint(formats, s) : hint;
   const accept = useMemo(() => acceptMap(formats), [formats]);
 
   // The two ways into the value, each offered exactly when the host can honour
@@ -856,9 +865,9 @@ function FileField({
       setRejected(null);
       setTooLarge(null);
       dismissUploadError();
-      onChange(sourceFileValue(file));
+      onChange(sourceFileValue(file, formats));
     },
-    [forgetPhotoRefusal, setPasteNote, setLocal, onChange, dismissUploadError],
+    [forgetPhotoRefusal, setPasteNote, setLocal, onChange, dismissUploadError, formats],
   );
 
   // Whether the local preview still describes the value on screen. Computed in
