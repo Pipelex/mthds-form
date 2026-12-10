@@ -16,7 +16,13 @@ import type { Frame } from './frame-definitions';
  * made it.
  */
 
-/** How a spec came to be. */
+/**
+ * How a spec came to be, as the fixture harness ran it. Every producer here
+ * wrote under the designer method's prompt or catalog, so every fixture
+ * carries `promptHash`; what a host stores and checks is a `LayoutProvenance`
+ * (`provenance.ts`), which tells the designer method's layouts from an
+ * agent's and is not this harness record.
+ */
 export type Producer =
   /** The designer method, `methods/layout-design.mthds`, run on the hosted API. */
   | 'pipelex-method'
