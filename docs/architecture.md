@@ -92,7 +92,7 @@ It is a separate entry point rather than part of `./react` because compiling and
 
 **There is no brand entry.** A brand is a host's filling of the theme tokens ([theming.md](theming.md)): producing one, checking it against the tokens, compiling it and deriving colour and style roles from a team's choices are a host's, and the package's `./brand` entry, which did all of that until 0.43.0, is gone. The generative layer keeps none either: the host's shell draws a page's chrome and its brand around the page, and the designer's brief names that shell rather than an app style, so the kernel holds nothing of a brand but the named tokens its controls read.
 
-Before rendering, a host asks three questions and falls back to the kernel's plain form on any no: does the layout's prompt hash match the one this entry ships, does it validate against the catalog, and does it still fit the descriptor — both that every path it mentions still exists and that every required path is offered somewhere. [generative-ui.md](generative-ui.md) is the whole of it.
+Before rendering, a host asks three questions and falls back to the kernel's plain form on any no: for a layout the designer method produced, does its prompt hash match the one this entry ships (`isLayoutCurrent`; a layout an agent wrote straight against the catalog carries none), does it validate against the catalog, and does it still fit the descriptor — both that every path it mentions still exists and that every required path is offered somewhere. [generative-ui.md](generative-ui.md) is the whole of it.
 
 ## The gate
 
