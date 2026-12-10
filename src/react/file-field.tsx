@@ -365,7 +365,7 @@ export function AudioField(props: FileFieldProps) {
 function FileField({
   field,
   value,
-  onDropFile,
+  onDropFile: hostDropFile,
   allowUrl = true,
   pictureOrigins,
   onPreparingFile,
@@ -377,7 +377,7 @@ function FileField({
   loadBytes,
   pdfWorker,
   openExternal,
-  fileSource,
+  fileSource: hostFileSource,
   maxFileBytes,
   upgradeHref,
   error,
@@ -521,6 +521,15 @@ function FileField({
   // kind's table - so a host that rewrote the label moved the hint alone, and
   // the picker went on offering files its server would refuse.
   const formats = field.formats;
+  // A site whose method states only formats this side cannot take
+  // (`file_formats = ["svg"]`, MTHDS 11.2.0) is left with no format at all.
+  // Nothing this form can take fits it, so no file is taken in: no drop zone,
+  // no picker, no camera and no stored file, each of which would only refuse
+  // what it offered. A link stays where the host allows one, since what an
+  // address returns is the runtime's to judge.
+  const takesNoFile = formats.length === 0;
+  const onDropFile = takesNoFile ? undefined : hostDropFile;
+  const fileSource = takesNoFile ? undefined : hostFileSource;
   const hint = acceptLabel(formats);
   // What a drop zone says it takes. An audio input names the formats a person
   // knows first, where its whole list would run to a paragraph; a refusal
@@ -1164,7 +1173,11 @@ function FileField({
   // render every method with no file input. A file source is a way in of its
   // own: a host may offer only the files it already stores.
   const canChoose = fileSource !== undefined;
-  if (!canUpload && !allowUrl && !canChoose) {
+  // A host that offered a way in that this input's formats closed has made no
+  // error: the line below says no file fits, rather than a throw that would
+  // take the whole form down over one method's input.
+  const hostOfferedWayIn = hostDropFile !== undefined || hostFileSource !== undefined;
+  if (!canUpload && !allowUrl && !canChoose && !(takesNoFile && hostOfferedWayIn)) {
     throw new Error(
       `The file field at "${id}" has no way in: the form's environment supplies no onDropFile and no fileSource, and its allowUrl offers no link on its kind, "${category}". Supply onDropFile so the file can be uploaded, let allowUrl offer a link on this kind (leave it unset, or list "${category}") so a link can be pasted, or supply a fileSource so a stored file can be chosen.`,
     );
@@ -1197,6 +1210,9 @@ function FileField({
   // The line that stands where the dropzone would, for as long as it would. It
   // says a link may be pasted instead, so it stands only where one may be.
   const noUploadLineShown = !canUpload && allowUrl && !hasFile && !uploading;
+  // The line that stands there instead when no file this form can take fits
+  // the input and no link may be pasted: the field has no way in, and says why.
+  const noFormatLineShown = takesNoFile && !allowUrl && !hasFile && !uploading;
   // With neither an upload nor a link, the team's files are the only way in,
   // and the field's label names their row.
   const choosingOnly = !canUpload && !allowUrl;
@@ -1727,6 +1743,9 @@ function FileField({
                   {s.uploadUnavailable}
                 </p>
               )}
+              {noFormatLineShown && (
+                <p className="text-[12px] text-muted-foreground">{s.noAcceptedFormat}</p>
+              )}
               {zoneHint && <p className={smallPrintClass(true)}>{zoneHint}</p>}
             </>
           )}
@@ -2049,6 +2068,9 @@ function FileField({
                 <p id={noUploadLineId} className="text-[12px] text-muted-foreground">
                   {s.uploadUnavailable}
                 </p>
+              )}
+              {noFormatLineShown && (
+                <p className="text-[12px] text-muted-foreground">{s.noAcceptedFormat}</p>
               )}
               {zoneHint && <p className={smallPrintClass(isApp)}>{zoneHint}</p>}
             </>

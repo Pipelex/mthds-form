@@ -26,7 +26,7 @@
  */
 
 import type { RunField } from './descriptor';
-import { acceptLabel, normalizeMimeType } from './file-formats';
+import { acceptLabel, formatsForKind, normalizeMimeType } from './file-formats';
 
 /**
  * The field tree with every `document`, `image` and `audio` field narrowed to the
@@ -44,9 +44,19 @@ import { acceptLabel, normalizeMimeType } from './file-formats';
  * `isAcceptedFile`, which takes a file reported as one with the format's
  * extension, and reads `application/octet-stream` as no type.
  *
- * **Throws when a slot would be left accepting nothing**, naming the field. A
- * dropzone that refuses every file is a host's configuration error, and a form
- * that renders one has already failed the person holding the file.
+ * **Throws when the list leaves a slot's kind accepting nothing**, naming the
+ * field: a list that keeps no format of the kind's whole table (`formatsForKind`)
+ * can never be filled by any method, which is a host's configuration error, and
+ * a form that renders one has already failed the person holding the file.
+ *
+ * **A slot whose method states its formats may be left with none, and that is
+ * not thrown.** Since MTHDS 11.2.0 a site may state the formats it takes
+ * (`file_formats`), and `buildRunFields` has already kept the slot to those. A
+ * host list and a method's list that share no format (a host that takes PDF
+ * alone, a method that takes only `xlsx`) are each right about themselves, and
+ * no host can know every method it will render; the slot comes back with an
+ * empty list, which the file control renders as an input no file this form can
+ * take fits, as it does a method's format this side cannot take at all.
  *
  * The input tree is never mutated: a file slot, a structure or a list comes
  * back as a copy, and every other field as the same object it was.
@@ -64,10 +74,11 @@ export function narrowFileFormats(
       case 'image':
       case 'audio': {
         const formats = field.formats.filter((format) => allowed.has(format.mimeType));
-        if (formats.length === 0) {
+        const kindKept = formatsForKind(field.kind).some((format) => allowed.has(format.mimeType));
+        if (!kindKept) {
           throw new Error(
             `narrowFileFormats: the ${field.kind} field "${path}" would accept no format. ` +
-              `It takes ${acceptLabel(field.formats) || 'nothing'}, and the list names ${named}.`,
+              `Its kind takes ${acceptLabel(formatsForKind(field.kind))}, and the list names ${named}.`,
           );
         }
         return { ...field, formats };

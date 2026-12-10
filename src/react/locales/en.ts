@@ -92,6 +92,7 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   dropOrBrowse: 'Choose a file or drop it here',
   pasteUrlInstead: 'Paste a link instead',
   uploadUnavailable: 'Files cannot be uploaded here. Paste a link to the file instead.',
+  noAcceptedFormat: 'This form cannot take a file in the formats this input accepts.',
   urlPlaceholder: 'https://…',
   fileUrlAria: (label) => (label ? `Link to the file for ${label}` : 'Link to the file'),
   uploadedFile: 'Attached file',

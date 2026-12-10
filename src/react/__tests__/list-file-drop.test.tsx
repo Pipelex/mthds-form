@@ -294,6 +294,26 @@ describe('where the drop area is offered', () => {
     expect(zone()).toBeNull();
   });
 
+  it("is not offered, nor the team's files, on a list whose item keeps no format", () => {
+    // The method states only formats this form cannot take (`file_formats`,
+    // MTHDS 11.2.0): each would refuse whatever it offered.
+    const fileSource = { renderPicker: () => null };
+    const { rerender } = render(
+      <Harness field={listOf(imageItem)} env={{ onDropFile: vi.fn(), fileSource }} />,
+    );
+    expect(zone()).not.toBeNull();
+    expect(screen.queryAllByText(S.chooseFromSource).length).toBeGreaterThan(0);
+    rerender(
+      <Harness
+        field={listOf({ ...imageItem, formats: [] })}
+        env={{ onDropFile: vi.fn(), fileSource }}
+      />,
+    );
+    expect(zone()).toBeNull();
+    expect(screen.queryByText(S.dropFilesOrBrowse)).toBeNull();
+    expect(screen.queryAllByText(S.chooseFromSource)).toHaveLength(0);
+  });
+
   it('is not offered on a list of lists of files', () => {
     render(<Harness field={listOf(listOf(imageItem))} env={{ onDropFile: vi.fn() }} />);
     expect(zone()).toBeNull();

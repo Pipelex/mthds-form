@@ -212,6 +212,89 @@ describe('the walk reaches every slot', () => {
   });
 });
 
+describe("a site's stated formats (MTHDS 11.2.0)", () => {
+  // The derivation keeps a file slot to the formats its node states, and a
+  // host's narrowing then works on that list.
+  const contractInputs: Record<string, PipeInputContract> = {
+    workbook: { ...PLAIN_SINGLE, concept_ref: 'native.Document', json_schema: { type: 'object' } },
+    photos: {
+      ...PLAIN_VARIABLE,
+      concept_ref: 'native.Image',
+      json_schema: { type: 'array', items: { type: 'object' } },
+    },
+  };
+  const derive = (
+    workbookFormats: ('xlsx' | 'csv' | 'pdf' | 'md')[] | undefined,
+    photoFormats: ('png' | 'svg')[] | undefined,
+  ) =>
+    buildRunFields(
+      descriptorOf(
+        {
+          ...WIRE_PLAIN,
+          kind: 'document',
+          name: 'workbook',
+          concept_ref: 'native.Document',
+          ...(workbookFormats ? { file_formats: workbookFormats as ['xlsx'] } : {}),
+        },
+        {
+          ...WIRE_VARIABLE,
+          kind: 'list',
+          name: 'photos',
+          concept_ref: 'native.Image',
+          item: {
+            kind: 'image',
+            required: true,
+            concept_ref: 'native.Image',
+            ...(photoFormats ? { file_formats: photoFormats as ['png'] } : {}),
+          },
+        },
+      ),
+      contractInputs,
+    ) as [FileRunField, ListRunField];
+
+  it("stamps the kind's whole table on a node that states none", () => {
+    const [workbook, photos] = derive(undefined, undefined);
+    expect(workbook.formats).toBe(formatsForKind('document'));
+    expect((photos.item as FileRunField).formats).toBe(formatsForKind('image'));
+  });
+
+  it('keeps a node to the formats it states, on a list item too', () => {
+    const [workbook, photos] = derive(['xlsx', 'csv'], ['png']);
+    expect(labels(workbook)).toEqual(['Excel', 'CSV']);
+    expect(labels(photos.item)).toEqual(['PNG']);
+  });
+
+  it('keeps no format where the node states only formats this side cannot take', () => {
+    const [workbook, photos] = derive(['md'], ['svg']);
+    expect(workbook.formats).toEqual([]);
+    expect((photos.item as FileRunField).formats).toEqual([]);
+  });
+
+  it("narrows a stated list further, and the host's list never widens it", () => {
+    const [workbook] = narrowFileFormats(derive(['xlsx', 'pdf'], undefined), [PDF, PNG]) as [
+      FileRunField,
+    ];
+    expect(labels(workbook)).toEqual(['PDF']);
+  });
+
+  it("leaves a slot with no format, without throwing, when the host's list and the method's share none", () => {
+    // A host that takes PDF alone and a method that takes only spreadsheets
+    // are each right about themselves; the slot renders as one no file fits.
+    const [workbook, photos] = narrowFileFormats(derive(['xlsx', 'csv'], undefined), [
+      PDF,
+      PNG,
+    ]) as [FileRunField, ListRunField];
+    expect(workbook.formats).toEqual([]);
+    expect(labels(photos.item)).toEqual(['PNG']);
+  });
+
+  it("still throws when the host's list leaves the slot's kind nothing, whatever the method states", () => {
+    expect(() => narrowFileFormats(derive(undefined, ['png']), [PDF])).toThrow(
+      /image field "photos\[\]" would accept no format.*PNG, JPG, WEBP/,
+    );
+  });
+});
+
 describe('a slot left accepting nothing', () => {
   it('throws, naming the field and what it would have taken', () => {
     expect(() => narrowFileFormats([file('photo', 'image')], [PDF])).toThrow(

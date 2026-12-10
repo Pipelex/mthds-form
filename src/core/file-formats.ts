@@ -75,8 +75,29 @@
  * the dropzone's hint, its picker filter and its check all read the narrowed
  * list, so the three cannot disagree with each other or with that server.
  *
- * Pure data and pure functions over it. No React, no ajv, nothing imported.
+ * **A method may state the formats a site takes** (MTHDS standard `11.2.0`):
+ * the descriptor's `document`, `image` and `audio` nodes carry the site's
+ * `file_formats`, a list of the standard's format tokens (`pdf`, `xlsx`,
+ * `png`, `mp3`). Each row below that is one of the standard's formats carries
+ * its token, and `formatsForSite` keeps, of the kind's table, the rows whose
+ * token the site lists: the formats the method takes AND this side can take,
+ * the intersection the standard asks a renderer to offer. A row with no token
+ * (the 97-2003 Office formats, the audio formats beyond the standard's four)
+ * is one the standard does not name, so a site that states its formats never
+ * takes it. The token is typed by the standard's own vocabulary, so a token
+ * the standard does not define does not compile, and a test holds each row's
+ * MIME types to the standard's table (`file-formats.test.ts`); the table
+ * itself is not imported, because `mthds` is a types-only dependency here
+ * (`docs/dependency-budget.md`).
+ *
+ * Pure data and pure functions over it. No React, no ajv, and nothing imported
+ * but the standard's types.
  */
+
+import type { FileFormat as FileFormatToken } from 'mthds/protocol';
+
+/** One of the standard's format tokens (`pdf`, `xlsx`, `png`, `mp3`), MTHDS `11.2.0`. */
+export type { FileFormatToken };
 
 /** One accepted format: its MIME type and the extensions that carry it. */
 export interface FileFormat {
@@ -99,10 +120,39 @@ export interface FileFormat {
    * document. `narrowFileFormats` and `acceptMap` read `mimeType` alone.
    */
   alsoReportedAs?: readonly string[];
+  /**
+   * The standard's token for this format, when the standard names it: what a
+   * site's `file_formats` lists. `mimeType` is the first media type the
+   * standard gives the token, and `alsoReportedAs` holds its others. Absent on
+   * a format the standard does not name, which a site stating its formats
+   * therefore never takes.
+   */
+  token?: FileFormatToken;
 }
 
 /** What a browser may report for a zip-based Office file on a machine with no Office. */
 const ZIP_TYPES = ['application/zip', 'application/x-zip-compressed'] as const;
+
+/**
+ * JPEG, which a `document` slot and an `image` slot both take. `image/jpg` is
+ * the other name the standard gives the format; no current browser reports
+ * it, but a store or an older system may.
+ */
+const JPEG_FORMAT: FileFormat = {
+  mimeType: 'image/jpeg',
+  extensions: ['.jpg', '.jpeg'],
+  label: 'JPG',
+  alsoReportedAs: ['image/jpg'],
+  token: 'jpeg',
+};
+
+/** PNG, which a `document` slot and an `image` slot both take. */
+const PNG_FORMAT: FileFormat = {
+  mimeType: 'image/png',
+  extensions: ['.png'],
+  label: 'PNG',
+  token: 'png',
+};
 
 /**
  * What a `document` slot takes: PDF, the Office formats in their current and
@@ -110,12 +160,13 @@ const ZIP_TYPES = ['application/zip', 'application/x-zip-compressed'] as const;
  * single-page document.
  */
 export const DOCUMENT_FORMATS: readonly FileFormat[] = [
-  { mimeType: 'application/pdf', extensions: ['.pdf'], label: 'PDF' },
+  { mimeType: 'application/pdf', extensions: ['.pdf'], label: 'PDF', token: 'pdf' },
   {
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     extensions: ['.docx'],
     label: 'Word',
     alsoReportedAs: ZIP_TYPES,
+    token: 'docx',
   },
   { mimeType: 'application/msword', extensions: ['.doc'], label: 'Word' },
   {
@@ -123,6 +174,7 @@ export const DOCUMENT_FORMATS: readonly FileFormat[] = [
     extensions: ['.xlsx'],
     label: 'Excel',
     alsoReportedAs: ZIP_TYPES,
+    token: 'xlsx',
   },
   { mimeType: 'application/vnd.ms-excel', extensions: ['.xls'], label: 'Excel' },
   {
@@ -130,6 +182,7 @@ export const DOCUMENT_FORMATS: readonly FileFormat[] = [
     extensions: ['.pptx'],
     label: 'PowerPoint',
     alsoReportedAs: ZIP_TYPES,
+    token: 'pptx',
   },
   { mimeType: 'application/vnd.ms-powerpoint', extensions: ['.ppt'], label: 'PowerPoint' },
   {
@@ -137,9 +190,10 @@ export const DOCUMENT_FORMATS: readonly FileFormat[] = [
     extensions: ['.csv'],
     label: 'CSV',
     alsoReportedAs: ['application/vnd.ms-excel', 'text/plain', 'application/csv', 'text/x-csv'],
+    token: 'csv',
   },
-  { mimeType: 'image/jpeg', extensions: ['.jpg', '.jpeg'], label: 'JPG' },
-  { mimeType: 'image/png', extensions: ['.png'], label: 'PNG' },
+  JPEG_FORMAT,
+  PNG_FORMAT,
 ];
 
 /**
@@ -151,9 +205,9 @@ export const DOCUMENT_FORMATS: readonly FileFormat[] = [
  * must not be refused over its spelling.
  */
 export const IMAGE_FORMATS: readonly FileFormat[] = [
-  { mimeType: 'image/png', extensions: ['.png'], label: 'PNG' },
-  { mimeType: 'image/jpeg', extensions: ['.jpg', '.jpeg'], label: 'JPG' },
-  { mimeType: 'image/webp', extensions: ['.webp'], label: 'WEBP' },
+  PNG_FORMAT,
+  JPEG_FORMAT,
+  { mimeType: 'image/webp', extensions: ['.webp'], label: 'WEBP', token: 'webp' },
 ];
 
 /**
@@ -174,19 +228,28 @@ export const AUDIO_FORMATS: readonly FileFormat[] = [
     extensions: ['.wav'],
     label: 'WAV',
     alsoReportedAs: ['audio/x-wav', 'audio/wave', 'audio/vnd.wave'],
+    token: 'wav',
   },
-  { mimeType: 'audio/mpeg', extensions: ['.mp3'], label: 'MP3', alsoReportedAs: ['audio/mp3'] },
+  {
+    mimeType: 'audio/mpeg',
+    extensions: ['.mp3'],
+    label: 'MP3',
+    alsoReportedAs: ['audio/mp3'],
+    token: 'mp3',
+  },
   {
     mimeType: 'audio/mp4',
     extensions: ['.m4a'],
     label: 'M4A',
     alsoReportedAs: ['audio/x-m4a', 'audio/m4a', 'video/mp4'],
+    token: 'm4a',
   },
   {
     mimeType: 'audio/ogg',
     extensions: ['.ogg', '.oga', '.opus'],
     label: 'OGG',
     alsoReportedAs: ['audio/opus', 'application/ogg', 'video/ogg'],
+    token: 'ogg',
   },
   {
     mimeType: 'audio/flac',
@@ -250,6 +313,34 @@ export function formatsForKind(kind: 'document' | 'image' | 'audio'): readonly F
     case 'document':
       return DOCUMENT_FORMATS;
   }
+}
+
+/**
+ * What a site takes: its kind's table, kept to the formats the site states.
+ *
+ * `fileFormats` is the descriptor node's `file_formats`, the standard's tokens
+ * for the formats the method takes at that site. With none, the site takes a
+ * file in any format, and the kind's whole table is what this side can take,
+ * as before the standard stated formats. With a list, the result is the rows
+ * of the kind's table whose token is on it, in the list's order: the formats
+ * the method takes that this side can also take. A token this side cannot take
+ * (`svg`, `md`) keeps no row, and a list made only of such tokens leaves the
+ * site with no format at all - an empty list, which the file control renders
+ * as an input no file this form can take fits, never as one that takes
+ * anything.
+ */
+export function formatsForSite(
+  kind: 'document' | 'image' | 'audio',
+  fileFormats: readonly string[] | undefined,
+): readonly FileFormat[] {
+  const table = formatsForKind(kind);
+  if (fileFormats === undefined) return table;
+  const kept: FileFormat[] = [];
+  for (const token of fileFormats) {
+    const format = table.find((row) => row.token === token);
+    if (format && !kept.includes(format)) kept.push(format);
+  }
+  return kept;
 }
 
 /**

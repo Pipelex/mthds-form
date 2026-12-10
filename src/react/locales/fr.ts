@@ -99,6 +99,8 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   dropOrBrowse: 'Choisissez un fichier ou déposez-le ici',
   pasteUrlInstead: 'Collez plutôt un lien',
   uploadUnavailable: 'Impossible d’envoyer un fichier ici. Collez plutôt un lien vers le fichier.',
+  noAcceptedFormat:
+    'Ce formulaire ne peut pas prendre de fichier dans les formats que ce champ accepte.',
   urlPlaceholder: 'https://…',
   fileUrlAria: (label) => (label ? `Lien vers le fichier pour ${label}` : 'Lien vers le fichier'),
   uploadedFile: 'Fichier joint',

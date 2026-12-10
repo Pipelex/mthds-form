@@ -37,7 +37,7 @@ import type { PipeInputFormDescriptor } from 'mthds/protocol';
 import type { InputForm, InputFormField, InputFormItem } from 'mthds/protocol';
 
 import { buildPipeRef, type PipeInputContract } from './contracts';
-import { formatsForKind } from './file-formats';
+import { formatsForSite } from './file-formats';
 import type { RunField, RunFieldCommon } from './descriptor';
 import { hasOwnProp, ownProp } from './own-property';
 import { storedValueKeyOf } from './stored-value';
@@ -239,7 +239,15 @@ function mapNode(
       // They used to disagree: this line advertised `TXT`, which no format
       // covered, and later the hint was a label while the filter and the check
       // went back to the kind's table, so rewriting the label moved nothing else.
-      return { ...common, kind: node.kind, formats: formatsForKind(node.kind) };
+      // Since MTHDS 11.2.0 the node may state the formats the METHOD takes
+      // (`file_formats`); the list is then that table kept to those tokens, the
+      // intersection of what the method takes and what this side can take, and
+      // a node stating none keeps the whole table.
+      return {
+        ...common,
+        kind: node.kind,
+        formats: formatsForSite(node.kind, node.file_formats),
+      };
     case 'object': {
       const props = schema?.properties as Record<string, JsonSchema> | undefined;
       return {

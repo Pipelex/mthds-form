@@ -293,7 +293,13 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // each nested file field offers its own. It is shut while a row's file is
   // arriving, as the remove buttons are, because the row an upload will write
   // back to is still empty and would otherwise be filled under it.
-  const fileSource = env?.fileSource;
+  //
+  // A list whose item keeps no format (its method states only formats this
+  // form cannot take, `file_formats` in MTHDS 11.2.0) offers neither the team's
+  // files nor its drop area below: each would only refuse what it offered, and
+  // each row says why, as a single file field does.
+  const itemTakesNoFile = fileItem !== null && fileItem.formats.length === 0;
+  const fileSource = itemTakesNoFile ? undefined : env?.fileSource;
   const room = roomForChosenFiles(items, field.maxItemCount);
 
   // A list of files also takes several files from the person's device at once,
@@ -309,7 +315,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // and the free-row test never targets one in flight. See docs/upload-seam.md,
   // "A list of files takes several files at once".
   const dropFile = rowEnv?.onDropFile;
-  const dropOffered = fileList !== null && dropFile !== undefined;
+  const dropOffered = fileList !== null && dropFile !== undefined && !itemTakesNoFile;
   const isFreeRow = (index: number) => {
     const rowId = `${id}.${index}`;
     return (
