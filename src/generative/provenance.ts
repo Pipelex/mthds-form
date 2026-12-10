@@ -34,14 +34,16 @@ export const LAYOUT_PRODUCERS = [
 /**
  * Whether a stored layout's provenance still stands: a designer-method layout
  * whose prompt hash is the installed pin, or a layout an agent wrote, which no
- * prompt hash stales. Anything else is stale, a producer this entry does not
- * know included, since a host reads the record back from storage and a record
- * it cannot place is not one to render.
+ * prompt hash stales. Anything else is stale and never a throw - no record at
+ * all, a record that is not a structure, and a producer this entry does not
+ * know - since a host reads the record back from storage and a record it
+ * cannot place is not one to render.
  *
  * It is the prompt-hash condition alone. A layout it calls current is still
  * held to `layoutCheckProblems` before it renders.
  */
-export function isLayoutCurrent(provenance: LayoutProvenance): boolean {
+export function isLayoutCurrent(provenance: LayoutProvenance | null | undefined): boolean {
+  if (typeof provenance !== 'object' || provenance === null) return false;
   switch (provenance.producer) {
     case 'designer-method':
       return provenance.promptHash === PROMPT_HASH;

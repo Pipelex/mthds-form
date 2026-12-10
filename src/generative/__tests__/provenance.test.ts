@@ -48,6 +48,12 @@ describe('a layout provenance', () => {
     expect(isLayoutCurrent({ producer: 'agent', agent: 'a build assistant' })).toBe(true);
   });
 
+  it('stales a missing or malformed record rather than throwing', () => {
+    expect(isLayoutCurrent(null)).toBe(false);
+    expect(isLayoutCurrent(undefined)).toBe(false);
+    expect(isLayoutCurrent('designer-method' as unknown as LayoutProvenance)).toBe(false);
+  });
+
   it('stales a record naming a producer it does not know', () => {
     const unknown = {
       producer: 'someone-else',
@@ -67,7 +73,7 @@ describe('a layout provenance', () => {
 });
 
 describe('an agent-written layout under the checks', () => {
-  it('passes the checks with no prompt hash anywhere', () => {
+  it('passes the checks as an agent writes it: one press bound to run, optional props left out', () => {
     expect(layoutCheckProblems(agentSpec, { frame: 'composer', descriptor })).toEqual([]);
   });
 

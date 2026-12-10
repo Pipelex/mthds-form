@@ -60,7 +60,7 @@ It also reads the `on` field, which says as much about a page as its props do. E
 
 Like the validator, it answers with problems and never throws, whatever shape the layout arrived in: a malformed spec, or a descriptor whose `inputs` is not a list of fields or whose `result` is not a field, is one line saying what it lacks, and a field is held to the shape the walks read at every depth: its `kind` and its `name` texts, a structure's members a list of fields, a list's item a field, no field inside itself and none nested more than 64 fields deep, while a field two members share is read at each place; a descriptor whose own reading throws is one that cannot be read, never the checks failing, and a throw in the walk on a layout of the right shape is the checks' own failure, in a line saying so, which `layoutCheck` flags. A half of the descriptor written as `null`, which is how JSON carries a missing one, is that half absent, and a `result` that is a list or names no `kind` is refused as no field rather than read as one. The two are exported separately and a host may run them in either order, so neither assumes the other refused the shape first. `layoutCheckProblems`, which runs both for a frame, keeps the same promise over its other arguments, because a host calls it on a layout and a frame it stored and read back: a frame this package does not draw is one line rather than a check against no vocabulary at all, which used to exclude nothing, a missing descriptor is one line, and anything that is not a spec, `null` included, is one line rather than an exception.
 
-The **prompt hash** is the third condition and the cheapest. `PROMPT_HASH` is the first twelve hex digits of the SHA-256 of `promptHashSubject(method)`: the designer method's text, a newline, then the JSON of every frame's catalog data in `FRAMES` order (`page`, `composer`, `result`) — what a run is actually given, so a reworded rule and a renamed prop each move it, whichever frame the prop belongs to; every stored layout records the hash it was produced against. The recipe is exported so a host that stamps the layouts it stores computes the same twelve digits from the method file it sent, and `src/generative/__tests__/prompt.test.ts` holds the pin to it. A layout whose hash is not this one is not rendered, because the vocabulary it was written in is no longer the vocabulary this entry renders. It is a pinned constant rather than a computation, so the entry stays importable from a browser and a host can compare it synchronously.
+The **prompt hash** is the third condition and the cheapest. `PROMPT_HASH` is the first twelve hex digits of the SHA-256 of `promptHashSubject(method)`: the designer method's text, a newline, then the JSON of every frame's catalog data in `FRAMES` order (`page`, `composer`, `result`) — what a run is actually given, so a reworded rule and a renamed prop each move it, whichever frame the prop belongs to; every layout the designer method produced records the hash it was produced against. The recipe is exported so a host that stamps the layouts it stores computes the same twelve digits from the method file it sent, and `src/generative/__tests__/prompt.test.ts` holds the pin to it. A designer-method layout whose hash is not this one is not rendered, because the vocabulary it was written in is no longer the vocabulary this entry renders. It is a pinned constant rather than a computation, so the entry stays importable from a browser and a host can compare it synchronously.
 
 **The prompt hash binds only the designer method's layouts.** A layout records who wrote it as a `LayoutProvenance`, and the hash is a condition on one producer and not the other:
 
@@ -186,15 +186,15 @@ So a host rendering a stored layout for a moment, with the plain form as its fal
 import {
   FrameHostProvider,
   GenerativePage,
-  PROMPT_HASH,
   createStateStore,
+  isLayoutCurrent,
   layoutCheckProblems,
   payloadToState,
 } from '@pipelex/mthds-form/generative';
 
 const usable =
   stored &&
-  stored.promptHash === PROMPT_HASH &&
+  isLayoutCurrent(stored.provenance) &&
   layoutCheckProblems(stored.spec, { frame: 'result', descriptor: { result: field } }).length === 0;
 
 usable ? (
@@ -272,7 +272,14 @@ const problems = layoutCheckProblems(specFromJsonl(jsonl), {
   frame: 'composer',
   descriptor: { inputs: fields },
 });
-if (problems.length === 0) store({ jsonl, frame: 'composer', promptHash: PROMPT_HASH, seed });
+if (problems.length === 0) {
+  store({
+    jsonl,
+    frame: 'composer',
+    provenance: { producer: 'designer-method', promptHash: PROMPT_HASH },
+    seed,
+  });
+}
 // otherwise repair, at most REPAIR_ATTEMPTS times, as below
 ```
 
@@ -284,7 +291,7 @@ It first invents one plausible state of `/result` from the brief's paths and des
 
 A producer checks the sample with `writtenSampleOf(field, text)`, exported from `./generative/headless`: it answers `{ state, problems }`, reading a code fence around the text as nothing, and listing every path of the sample that holds a member the method does not return, a value of the wrong kind or outside a limit the method states (a number's range, a text's length, a list's count, a day the calendar has), or something it should have left out, a `null` counting as absent. It reads what is left out by the result frame's rule, whichever frame the brief named, since a page with no run to read is a result page. A sample that has problems never blocks a layout, which the two checks judge on its own terms; it only says the sample itself is not good enough to keep. A host stores a written sample beside a layout, where a real run's output may never go, because a layout's readers include other people, and only a sample with no problems. On a page designed this way the producer's repair loop reads the sample back into the brief it sends `repair_layout`, as `sample_state`, because that entry reads it from there.
 
-A produced layout is stored with its provenance: who produced it, on which model, with which seed, for which frame and shell, after how many repair passes, against which prompt hash, from which brief. `SpecFixture` is that record's shape, and `fixtureLabel` renders it — deliberately by **what made the page**, never by a role like "authored" or "generated". A layout the designer method produced also carries the planner's `PagePlan` as `plan`, read from the run's working memory: the intermediate the builder was handed, which is where a page got its shape and the one stage at which two runs of one brief can be compared in words rather than in elements.
+A produced layout is stored with its provenance: who produced it, on which model, with which seed, for which frame and shell, after how many repair passes, against which prompt hash, from which brief. In this repository `SpecFixture` is that record's shape, the record a captured fixture is committed with, and `fixtureLabel` renders it — deliberately by **what made the page**, never by a role like "authored" or "generated". A layout the designer method produced also carries the planner's `PagePlan` as `plan`, read from the run's working memory: the intermediate the builder was handed, which is where a page got its shape and the one stage at which two runs of one brief can be compared in words rather than in elements. Every fixture here was written by the designer method or under its prompt and catalog, so every one carries a hash, and its `producer` names the harness that ran it rather than the two provenances a host tells apart: what a host stores and hands `isLayoutCurrent` is a `LayoutProvenance`, and a host that keeps a richer record, as this repository does, derives one from it.
 
 ### The typed contract
 
