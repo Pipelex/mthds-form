@@ -652,6 +652,32 @@ describe('the size of a recording the field did not take itself', () => {
     },
   );
 
+  it('is still known once its folded group has been hidden and shown again', async () => {
+    const user = userEvent.setup();
+    const source = pickerOf([{ id: 'fl_1', url: MINUTES, name: 'minutes.m4a', size: 8_123_456 }]);
+    const { container } = render(
+      <Harness
+        presentation="app"
+        fileSource={source}
+        prepareFields={(fields) =>
+          fields.map((field) =>
+            field.name === 'recording'
+              ? { ...field, required: false, gating: false, hints: { role: 'reference' } }
+              : field,
+          )
+        }
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: S.foldedGroupShow(1) }));
+    await user.click(screen.getByRole('button', { name: S.chooseFromSourceAria('Recording') }));
+    await user.click(screen.getByRole('button', { name: 'Use them' }));
+    expect(metas(container)).toEqual([S.fileSize(8_123_456)]);
+    await user.click(screen.getByRole('button', { name: S.foldedGroupHide }));
+    expect(metas(container)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: S.foldedGroupShow(1) }));
+    expect(metas(container)).toEqual([S.fileSize(8_123_456)]);
+  });
+
   const audio: RunField = {
     kind: 'audio',
     name: 'recording',
