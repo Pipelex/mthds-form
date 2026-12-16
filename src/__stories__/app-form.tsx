@@ -1,7 +1,13 @@
 import * as React from 'react';
 import type { InputForm, PipeIOContracts, RunField } from '../core';
 import { getPipeInputForm, getPipeIOContract } from '../core';
-import { MethodForm, useMethodForm, type AllowUrl, type FilePickerSource } from '../react';
+import {
+  MethodForm,
+  useMethodForm,
+  type AllowUrl,
+  type FilePickerSource,
+  type MethodFormProps,
+} from '../react';
 import { CONTRACTS, INPUT_FORM } from './_generated/inputs';
 
 /**
@@ -38,6 +44,10 @@ export interface AppFormProps {
   upgradeHref?: string;
   /** The team's files, for "Pick from your team's files". */
   fileSource?: FilePickerSource;
+  /** Turns a file the host stores into an address the browser loads. */
+  resolveUrl?: MethodFormProps['resolveUrl'];
+  /** The size of a file the host stores, for a recording the form did not take itself. */
+  loadFileSize?: MethodFormProps['loadFileSize'];
   /** Whether the harness uploads (`true` by default). */
   upload?: boolean;
   /** The ids whose upload never finishes, to show an input mid-upload. */
@@ -66,6 +76,8 @@ export function AppForm({
   maxFileBytes,
   upgradeHref,
   fileSource,
+  resolveUrl,
+  loadFileSize,
   upload = true,
   holdUploads,
   layout = 'grid',
@@ -123,6 +135,8 @@ export function AppForm({
       maxFileBytes={maxFileBytes}
       upgradeHref={upgradeHref}
       allowUrl={allowUrl}
+      resolveUrl={resolveUrl}
+      loadFileSize={loadFileSize}
     />
   );
 }

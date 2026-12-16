@@ -29,7 +29,7 @@ export function StoryFilePicker({
   const offered = files.filter((file) =>
     isAcceptedFile(request.formats, { name: file.name, type: file.mediaType ?? '' }),
   );
-  const what = request.images ? 'images' : 'files';
+  const what = request.recordings ? 'recordings' : request.images ? 'images' : 'files';
   return (
     <section
       data-story-file-picker
@@ -39,7 +39,7 @@ export function StoryFilePicker({
     >
       <h2 className="text-[15px] font-semibold">Pick from your team’s files</h2>
       <p className="text-[13px] text-muted-foreground">
-        {request.images ? 'Images' : 'Files'} your team has added, for “{request.label}”.
+        {what.charAt(0).toUpperCase() + what.slice(1)} your team has added, for “{request.label}”.
       </p>
       {offered.length === 0 ? (
         <p className="text-[13px]">Your team has no {what} yet</p>

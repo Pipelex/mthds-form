@@ -23,7 +23,12 @@ import { FieldDescription } from './field-shell';
 import { useFieldStrings } from './field-strings';
 import { OptionalToggle } from './optional-toggle';
 import { headingFaceClass } from './style-tokens';
-import { ListRowContext, StructureDepthContext } from './field-context';
+import {
+  ChosenFileSizesContext,
+  ListRowContext,
+  StructureDepthContext,
+  useChosenFileSizes,
+} from './field-context';
 import { FieldHeader, OptionalPill } from './field-shell';
 import { PasteJsonEditor, PasteJsonSwitch } from './paste-json';
 
@@ -275,6 +280,7 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
 
   const inCard = use(InputCardContext);
   const [json, setJson] = useState(false);
+  const chosenSizes = useChosenFileSizes();
   // A file arriving anywhere inside this structure: its upload writes back into
   // the value, so the pasted JSON must wait for it, as every other door does.
   const uploadingInside = [...(env?.uploadingIds ?? [])].some((uploading) =>
@@ -289,24 +295,26 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
     // whole row. So the row's mark stops here.
     const fields = (
       <ListRowContext value={false}>
-        <StructureDepthContext value={depth + 1}>
-          {visible.map((child) => {
-            const childId = `${id}.${child.name}`;
-            const mark = markOf(child);
-            return (
-              <RefusedStructureContext key={child.name} value={mark.refused ? childId : null}>
-                <FieldRenderer
-                  field={child}
-                  value={ownProp(data, child.name)}
-                  onChange={(v) => setChild(child.name, v)}
-                  id={childId}
-                  error={mark.message}
-                  env={env}
-                />
-              </RefusedStructureContext>
-            );
-          })}
-        </StructureDepthContext>
+        <ChosenFileSizesContext value={chosenSizes}>
+          <StructureDepthContext value={depth + 1}>
+            {visible.map((child) => {
+              const childId = `${id}.${child.name}`;
+              const mark = markOf(child);
+              return (
+                <RefusedStructureContext key={child.name} value={mark.refused ? childId : null}>
+                  <FieldRenderer
+                    field={child}
+                    value={ownProp(data, child.name)}
+                    onChange={(v) => setChild(child.name, v)}
+                    id={childId}
+                    error={mark.message}
+                    env={env}
+                  />
+                </RefusedStructureContext>
+              );
+            })}
+          </StructureDepthContext>
+        </ChosenFileSizesContext>
       </ListRowContext>
     );
     const optionalToggle = (folded.length > 0 || structureOpen) && (
@@ -473,24 +481,26 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
             (error ? 'border-destructive' : 'border-border'),
         )}
       >
-        <StructureDepthContext value={depth + 1}>
-          {visible.map((child) => {
-            const childId = `${id}.${child.name}`;
-            const mark = markOf(child);
-            return (
-              <RefusedStructureContext key={child.name} value={mark.refused ? childId : null}>
-                <FieldRenderer
-                  field={child}
-                  value={ownProp(data, child.name)}
-                  onChange={(v) => setChild(child.name, v)}
-                  id={childId}
-                  error={mark.message}
-                  env={env}
-                />
-              </RefusedStructureContext>
-            );
-          })}
-        </StructureDepthContext>
+        <ChosenFileSizesContext value={chosenSizes}>
+          <StructureDepthContext value={depth + 1}>
+            {visible.map((child) => {
+              const childId = `${id}.${child.name}`;
+              const mark = markOf(child);
+              return (
+                <RefusedStructureContext key={child.name} value={mark.refused ? childId : null}>
+                  <FieldRenderer
+                    field={child}
+                    value={ownProp(data, child.name)}
+                    onChange={(v) => setChild(child.name, v)}
+                    id={childId}
+                    error={mark.message}
+                    env={env}
+                  />
+                </RefusedStructureContext>
+              );
+            })}
+          </StructureDepthContext>
+        </ChosenFileSizesContext>
 
         {(folded.length > 0 || structureOpen) && (
           <OptionalToggle

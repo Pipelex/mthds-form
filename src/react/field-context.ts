@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, use } from 'react';
+import { createContext, use, useMemo, useState } from 'react';
+import type { SourceFile } from '../core';
 
 /**
  * How many structures a field sits inside: 0 for a form's own field, one more
@@ -50,3 +51,45 @@ export const GeneratedInputContext = createContext(false);
  * at least 136 pixels tall rather than the 200 it is alone.
  */
 export const InputFillContext = createContext(false);
+
+/**
+ * The sizes the host's picker stated for the files it chose, in bytes, by the
+ * stored file's address, and how a control adds the sizes of a new choice.
+ */
+export interface ChosenFileSizes {
+  sizeOf: (url: string) => number | undefined;
+  keep: (files: readonly SourceFile[]) => void;
+}
+
+/**
+ * The form's one record of the sizes its pickers stated. `MethodForm`
+ * provides it, and so does a list or a structure rendered without one, so a
+ * size outlives the control that learned it: the fields of a list or a
+ * structure unmount while its value is shown as JSON.
+ */
+export const ChosenFileSizesContext = createContext<ChosenFileSizes | null>(null);
+
+/** The record of the form around this control, or one of its own where there is none. */
+export function useChosenFileSizes(): ChosenFileSizes {
+  const outer = use(ChosenFileSizesContext);
+  const [sizes, setSizes] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const own = useMemo<ChosenFileSizes>(
+    () => ({
+      sizeOf: (url) => sizes.get(url),
+      keep: (files) => {
+        const stated = files.flatMap((file) => {
+          const size = fileSizeOf(file.size);
+          return size === undefined ? [] : [[file.url, size] as const];
+        });
+        if (stated.length > 0) setSizes((known) => new Map([...known, ...stated]));
+      },
+    }),
+    [sizes],
+  );
+  return outer ?? own;
+}
+
+/** A size a host states, when it is one: a finite number of bytes, never negative. */
+export function fileSizeOf(size: number | null | undefined): number | undefined {
+  return typeof size === 'number' && Number.isFinite(size) && size >= 0 ? size : undefined;
+}

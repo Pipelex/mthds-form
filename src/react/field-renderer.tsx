@@ -11,6 +11,7 @@ import {
   ImageField,
   type FileValue,
   type FormResolveUrl,
+  type LoadFileSize,
   type UploadedFile,
 } from './file-field';
 import type { FilePickerSource } from './file-picker';
@@ -189,6 +190,14 @@ export interface FieldEnv {
    * needs none. See docs/upload-seam.md, "What a file's preview paints from".
    */
   loadBytes?: LoadBytes;
+  /**
+   * The size in bytes of a file the host stores, asked with its reference for
+   * a recording the form holds without knowing its size: one brought back from
+   * an earlier run or an example, or chosen from the host's files with no
+   * `size` on its `SourceFile`. Without it, such a recording's card shows its
+   * length alone. See docs/upload-seam.md, "An audio input".
+   */
+  loadFileSize?: LoadFileSize;
   /**
    * pdf.js's worker, as the result view takes it. Given, a PDF a file field
    * holds is drawn page by page onto canvases: a dropped one from its own
@@ -383,6 +392,7 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
           uploadError={env?.uploadErrors?.get(id)}
           resolveUrl={env?.resolveUrl}
           loadBytes={env?.loadBytes}
+          loadFileSize={env?.loadFileSize}
           pdfWorker={env?.pdfWorker}
           openExternal={env?.openExternal}
           fileSource={env?.fileSource}

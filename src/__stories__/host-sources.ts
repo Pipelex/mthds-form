@@ -32,6 +32,22 @@ export type TeamFile = SourceFile & { size: number; origin: string };
 /** A team's files, newest first, as a host keeps them. */
 export const TEAM_FILES: readonly TeamFile[] = [
   {
+    id: 'fl_9',
+    url: 'pipelex-storage://team/assets/voice-note-delmar.wav',
+    name: 'voice-note-delmar.wav',
+    mediaType: 'audio/wav',
+    size: 752_044,
+    origin: 'Uploaded by Ana',
+  },
+  {
+    id: 'fl_8',
+    url: 'pipelex-storage://team/assets/site-visit-castel.wav',
+    name: 'site-visit-castel.wav',
+    mediaType: 'audio/wav',
+    size: 336_044,
+    origin: 'Uploaded by you',
+  },
+  {
     id: 'fl_7',
     url: 'pipelex-storage://team/assets/inv-2291.pdf',
     name: 'INV-2291.pdf',
@@ -138,7 +154,9 @@ const EARLIER_EXAMPLE: FormExample = (() => {
   const contract = getPipeIOContract(FILES_CONTRACTS, 'files', 'one_document');
   const descriptor = getPipeInputForm(FILES_INPUT_FORM, 'files', 'one_document');
   if (!contract || !descriptor) throw new Error('No fixture entry for files.one_document.');
-  const attachment = { url: TEAM_FILES[0]?.url ?? '', filename: TEAM_FILES[0]?.name ?? '' };
+  const invoice = TEAM_FILES.find((file) => file.id === 'fl_7');
+  if (!invoice) throw new Error('No team file fl_7, the invoice.');
+  const attachment = { url: invoice.url, filename: invoice.name };
   return {
     id: 'ex_4',
     name: 'Scanned invoice',
