@@ -750,6 +750,8 @@ describe('the size of a recording the field did not take itself', () => {
         loadFileSize={() => 8_123_456}
       />,
     );
+    // The reading starts once the address has settled, then ends.
+    await waitFor(() => expect(container.querySelector('[data-recording-reading]')).not.toBeNull());
     await waitFor(() => expect(container.querySelector('[data-recording-reading]')).toBeNull());
     expect(metas(container)).toEqual([S.fileSize(8_123_456)]);
     expect(container.querySelector('[data-audio-player]')).toBeNull();
