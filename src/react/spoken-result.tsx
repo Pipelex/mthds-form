@@ -82,7 +82,7 @@ export function AudioResult({
   const [source, setSource] = useState<
     { src: string; state: AudioCopyAnswer['state'] } | undefined
   >(undefined);
-  const sourceState = source && source.src === src ? source.state : 'ready';
+  const sourceState = askCopy && source && source.src === src ? source.state : 'ready';
   const ended = sourceState === 'failed' || sourceState === 'unavailable';
   // The length the player read, for a spoken result's line when the payload
   // states none. Kept per address, as the player's own reading is.

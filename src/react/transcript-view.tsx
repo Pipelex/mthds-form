@@ -172,7 +172,8 @@ export function TranscriptView({
     src !== undefined &&
     (askCopy !== undefined || unplayable !== src) &&
     viewableUrl(src) !== undefined;
-  const playable = hasPlayer && (source?.src !== src || source.state === 'ready');
+  const playable =
+    hasPlayer && (askCopy === undefined || source?.src !== src || source.state === 'ready');
   const seekable = shape.times && playable;
   const current = seekable && at !== undefined ? transcriptLineAt(transcript, at) : -1;
 
@@ -181,8 +182,24 @@ export function TranscriptView({
     player.current?.seek(seconds, { play: true });
   }, []);
 
-  // The player's height, kept on the root for the lines' scroll margin.
   const root = useRef<HTMLDivElement>(null);
+  const takeSourceState = (state: AudioCopyAnswer['state']) => {
+    // With no source the lines are text, not buttons, so focus on one goes to
+    // the player, which says why, rather than to the page's body.
+    const focused = document.activeElement;
+    if (
+      state !== 'ready' &&
+      focused?.matches('button[data-segment]') &&
+      root.current?.contains(focused)
+    ) {
+      root.current
+        .querySelector<HTMLElement>('[data-audio-player]')
+        ?.focus({ preventScroll: true });
+    }
+    setSource(src === undefined ? undefined : { src, state });
+  };
+
+  // The player's height, kept on the root for the lines' scroll margin.
   useEffect(() => {
     const element = root.current;
     const bar = hasPlayer ? element?.querySelector<HTMLElement>('[data-audio-player]') : null;
@@ -264,7 +281,7 @@ export function TranscriptView({
           onTimeUpdate={setAt}
           onReady={setReadLength}
           {...(askCopy
-            ? { askCopy, onSourceState: (state) => setSource({ src, state }) }
+            ? { askCopy, onSourceState: takeSourceState }
             : { onUnplayable: () => setUnplayable(src) })}
           // The sheet behind it, so the lines scrolling under it do not show
           // through, and a rule under it where the text starts. It reaches

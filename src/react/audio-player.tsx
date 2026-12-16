@@ -132,7 +132,8 @@ export interface AudioPlayerProps {
    * Called with whether the player has a source to play, for a view whose
    * controls need one, as a transcript's lines do: `ready` as it mounts, and
    * again once another source plays, and `preparing`, `failed` or
-   * `unavailable` as the host's answer stands in between.
+   * `unavailable` as the host's answer stands in between. An address the URL
+   * gate refuses is `unavailable` from the start.
    */
   onSourceState?: (state: AudioCopyAnswer['state']) => void;
   /** The player's handle: seek, current time, play and pause. */
@@ -235,32 +236,32 @@ export function AudioPlayer({
     setArrived(false);
   }
 
-  // An address the gate refuses plays nothing, which is said once.
-  useEffect(() => {
-    if (url === undefined) callbacks.current.onUnplayable?.();
-  }, [url]);
-
   const asking =
     askCopy !== undefined && refused !== undefined && refused.length < AUDIO_COPY_LIMIT && !dropped;
   const { answer, restart } = useHostAnswer(asking ? () => askCopy({ refused }) : undefined);
   let source: AudioCopyAnswer;
-  if (!askCopy || (refused === undefined && !dropped)) source = { state: 'ready', url: url ?? '' };
+  // An address the gate refuses plays nothing, and there is nothing to ask about.
+  if (url === undefined) source = { state: 'unavailable' };
+  else if (!askCopy || (refused === undefined && !dropped)) source = { state: 'ready', url };
   else if (dropped) source = { state: 'failed' };
   else source = copySource(answer, refused ?? []);
 
+  // Both are said again for each new recording, whatever the last one came to.
   useEffect(() => {
     callbacks.current.onSourceState?.(source.state);
-  }, [source.state]);
+  }, [source.state, url]);
   const ended =
     source.state === 'unavailable' || (source.state === 'failed' && source.final === true);
   useEffect(() => {
     if (ended) callbacks.current.onUnplayable?.();
-  }, [ended]);
+  }, [ended, url]);
 
   // The control a reader was on goes with the player it belongs to, so focus
   // stays on the group, which is there throughout, rather than on the page's body.
+  // The page does not scroll back to it: a reader may have gone on down the page.
   const keepFocus = () => {
-    if (groupRef.current?.contains(document.activeElement)) groupRef.current.focus();
+    if (groupRef.current?.contains(document.activeElement))
+      groupRef.current.focus({ preventScroll: true });
   };
   const sourceFailed = (error: MediaError | null) => {
     setPlaying(false);

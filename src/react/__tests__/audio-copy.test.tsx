@@ -152,7 +152,10 @@ describe('a player whose host may hold another source', () => {
     expect(group).not.toHaveClass('sticky');
     const again = screen.getByRole('button', { name: S.tryAgain });
     again.focus();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     fireEvent.click(again);
+    // Wherever the reader has scrolled to, the page stays there.
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
     expect(screen.getByRole('status')).toHaveTextContent(S.audioCopyPreparing);
     await elapse();
     expect(playing(container)).toBe(MP3);
@@ -280,6 +283,23 @@ describe('a player whose host may hold another source', () => {
     expect(ref.current!.currentTime()).toBe(0);
   });
 
+  it('reports no source, and says so once, for an address the gate refuses', () => {
+    const onSourceState = vi.fn();
+    const onUnplayable = vi.fn();
+    const askCopy = twoFormats();
+    render(
+      <AudioPlayer
+        src="pipelex-storage://run/memo.amr"
+        askCopy={askCopy}
+        onSourceState={onSourceState}
+        onUnplayable={onUnplayable}
+      />,
+    );
+    expect(onSourceState.mock.calls).toEqual([['unavailable']]);
+    expect(onUnplayable).toHaveBeenCalledTimes(1);
+    expect(askCopy).not.toHaveBeenCalled();
+  });
+
   it('is what it was without the seam: no state of its own, and no new attribute', () => {
     const { container } = render(<AudioPlayer src={AMR} />);
     const group = container.querySelector('[data-audio-player]')!;
@@ -379,10 +399,12 @@ describe('the host reached through the result environment', () => {
     );
     const line = () => screen.queryByRole('button', { name: /^Three is fine with me/ });
     expect(resolveAudioCopy).toHaveBeenCalledWith(STORED, { filename: 'memo.amr' });
-    expect(line()).not.toBeNull();
+    // The line a reader was on is no longer a control, so focus goes to the player.
+    line()!.focus();
     await refuse(container);
     expect(screen.getByText(S.audioCopyPreparing)).toBeInTheDocument();
     expect(line()).toBeNull();
+    expect(container.querySelector('[data-audio-player]')).toHaveFocus();
     await elapse(1_500);
     expect(playing(container)).toBe(MP3);
     fireEvent.click(line()!);
@@ -415,6 +437,38 @@ describe('the host reached through the result environment', () => {
     rerender(tree(false));
     rerender(tree(true));
     expect(playing(container)).toBe(AMR);
+    expect(line()).not.toBeNull();
+  });
+
+  it('follows the recording again when its host stops offering a copy', async () => {
+    const transcript = resultFieldFor(
+      TRANSCRIPT_CONTRACTS,
+      TRANSCRIPT_OUTPUT_FORM,
+      'transcripts',
+      'transcript',
+    );
+    const askCopy = answering({ state: 'failed' });
+    const tree = (offered: boolean) => (
+      <ResultEnvProvider
+        resolveUrl={served}
+        transcriptRecording={() => ({ src: STORED })}
+        resolveAudioCopy={() => (offered ? askCopy : undefined)}
+      >
+        <ResultField field={field} value={speech} />
+        <ResultRoot baseName="minutes" path={[transcript.name]}>
+          <ResultField field={transcript} value={SPEAKERS_AND_TIMES} />
+        </ResultRoot>
+      </ResultEnvProvider>
+    );
+    const line = () => screen.queryByRole('button', { name: /^Three is fine with me/ });
+    const { container, rerender } = render(tree(true));
+    for (const audio of container.querySelectorAll('audio')) fireEvent.error(audio);
+    await elapse();
+    expect(fileLink(container)).not.toBeNull();
+    expect(line()).toBeNull();
+    rerender(tree(false));
+    expect(container.querySelectorAll('audio')).toHaveLength(2);
+    expect(fileLink(container)).toBeNull();
     expect(line()).not.toBeNull();
   });
 });
