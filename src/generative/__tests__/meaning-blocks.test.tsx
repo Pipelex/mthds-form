@@ -250,6 +250,56 @@ describe('the result blocks', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent('po_number, Text');
   });
 
+  it('writes a choice with no tones as a neutral badge, and an empty one as a dash', () => {
+    const bills: RunField = {
+      kind: 'list',
+      name: 'bills',
+      required: true,
+      item: {
+        kind: 'object',
+        name: 'bill',
+        required: true,
+        fields: [
+          { kind: 'enum', name: 'stage', required: false, options: ['rejected', 'paid_late'] },
+          { kind: 'number', integer: false, name: 'due', required: true, unit: 'EUR' },
+        ],
+      },
+    };
+    const rows = [
+      { stage: 'paid_late', due: -971.05 },
+      { stage: '', due: 12.5 },
+    ];
+    const { container } = render(
+      <GenerativePage
+        spec={page(
+          {
+            t: {
+              type: 'DataTable',
+              props: {
+                path: '/result/bills',
+                columns: [
+                  { path: 'stage', label: 'Stage' },
+                  { path: 'due', label: 'Due' },
+                ],
+                caption: null,
+              },
+              children: [],
+            },
+          },
+          ['t'],
+        )}
+        store={createStateStore({ result: { bills: rows } })}
+        scope={{
+          result: { kind: 'object', name: 'result', required: true, fields: [bills] },
+        }}
+      />,
+    );
+    const cells = [...container.querySelectorAll('tbody td')].map((td) => td.textContent);
+    expect(cells).toEqual(['Paid late', '\u2212€971.05', '—', '€12.50']);
+    const tones = [...container.querySelectorAll('tbody [data-tone]')];
+    expect(tones.map((badge) => badge.getAttribute('data-tone'))).toEqual(['neutral']);
+  });
+
   it('writes the total of a column named with a leading slash', () => {
     const { container } = resultPage(
       page(

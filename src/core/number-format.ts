@@ -92,6 +92,21 @@ function formatter(locale: string, options: Intl.NumberFormatOptions): Intl.Numb
 }
 
 /**
+ * `value` written by `format`, with the true minus sign (`−`, U+2212) where
+ * the locale writes a hyphen: `−€971.05`, `−971,05 €`. A hyphen is shorter than
+ * the digits beside it, and a line may break after one. Every number this
+ * package shows goes through here. The sign alone is replaced, so whatever a
+ * locale sets around it (Arabic's direction mark) stays.
+ */
+export function writeNumber(format: Intl.NumberFormat, value: number): string {
+  if (value > 0) return format.format(value);
+  return format
+    .formatToParts(value)
+    .map((part) => (part.type === 'minusSign' ? part.value.replace('-', '\u2212') : part.value))
+    .join('');
+}
+
+/**
  * The currency codes `Intl` lists, where it can list them. A well-formed code
  * it does not know (`KWH`) makes no formatter throw, it is written as a symbol,
  * so a unit in capitals would read as money; the list is what says it is none.
@@ -229,22 +244,29 @@ export function formatFieldNumber(
   const lang = canonicalNumberLocale(locale);
   const unit = field.unit;
   if (isCurrencyUnit(unit)) {
-    return formatter(lang, {
+    const money = formatter(lang, {
       style: 'currency',
       currency: unit,
       currencyDisplay: 'narrowSymbol',
       ...(cents || hasCents(unit, value)
         ? {}
         : { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
-    }).format(value);
+    });
+    return writeNumber(money, value);
   }
   if (unit === 'percent') {
     // The rounding applies to the percentage as written, so a small share
     // keeps its digits (`0.004%`) rather than rounding to `0%`.
-    return formatter(lang, { style: 'percent', ...boundedRounding(value) }).format(value / 100);
+    return writeNumber(
+      formatter(lang, { style: 'percent', ...boundedRounding(value) }),
+      value / 100,
+    );
   }
   const grouped = readsAsAmount(field) || !Number.isInteger(value);
-  const number = formatter(lang, { ...boundedRounding(value), useGrouping: grouped }).format(value);
+  const number = writeNumber(
+    formatter(lang, { ...boundedRounding(value), useGrouping: grouped }),
+    value,
+  );
   return unit === undefined ? number : `${number}\u00a0${unitSymbol(unit)}`;
 }
 
@@ -291,22 +313,27 @@ export function formatFieldLimit(
   const digits = Math.min(20, decimalsOf(value));
   const unit = field.unit;
   if (isCurrencyUnit(unit)) {
-    return formatter(lang, {
+    const money = formatter(lang, {
       style: 'currency',
       currency: unit,
       currencyDisplay: 'narrowSymbol',
       ...(digits === 0
         ? { minimumFractionDigits: 0, maximumFractionDigits: 0 }
         : { maximumFractionDigits: Math.max(digits, currencyFractionDigits(unit)) }),
-    }).format(value);
+    });
+    return writeNumber(money, value);
   }
   if (unit === 'percent') {
     // The percentage's own decimals, which also round away the noise of the
     // division (`0.07 / 100` is `0.0007000000000000001`).
-    return formatter(lang, { style: 'percent', maximumFractionDigits: digits }).format(value / 100);
+    return writeNumber(
+      formatter(lang, { style: 'percent', maximumFractionDigits: digits }),
+      value / 100,
+    );
   }
   const grouped = readsAsAmount(field) || !Number.isInteger(value);
-  const number = formatter(lang, { maximumFractionDigits: digits, useGrouping: grouped }).format(
+  const number = writeNumber(
+    formatter(lang, { maximumFractionDigits: digits, useGrouping: grouped }),
     value,
   );
   return unit === undefined ? number : `${number}\u00a0${unitSymbol(unit)}`;

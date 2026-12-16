@@ -7,6 +7,12 @@ import { formatAmount, formatDay, formatNumber } from '../format';
  * `ProportionBar` on one page share one locale.
  */
 describe('the layout formatter', () => {
+  it('writes a negative number with the true minus sign', () => {
+    expect(formatAmount(-971.05, 'EUR')).toBe('\u2212€971.05');
+    expect(formatAmount(-12.5, 'km')).toBe('\u221212.5 km');
+    expect(formatNumber(-3, 'plain')).toBe('\u22123');
+  });
+
   it('keeps a currency’s own cents, so the parts of a share add up on screen', () => {
     expect(formatAmount(3.99, 'EUR')).toBe('€3.99');
     expect(formatAmount(1.49, 'EUR')).toBe('€1.49');

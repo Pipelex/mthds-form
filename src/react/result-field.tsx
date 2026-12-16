@@ -246,7 +246,7 @@ export function Absent() {
   return (
     <span className="text-[13px] text-muted-foreground">
       {/* The glyph is hidden from assistive tech and the sentence is hidden from
-          the page: a column of hyphens read aloud is noise, and a column of
+          the page: a column of dashes read aloud is noise, and a column of
           "not provided" read on the page is louder than the data beside it. */}
       <span aria-hidden>{s.resultAbsent}</span>
       <span className="sr-only">{s.resultAbsentDescription}</span>
@@ -358,18 +358,21 @@ function EnumValue({
   field,
   value,
   compact,
+  chip,
 }: {
   field: EnumRunField;
   value: unknown;
   compact: boolean;
+  chip: boolean;
 }) {
   const presentation = useFieldPresentation();
-  // A choice whose options carry tones reads as a badge in its value's tone
-  // (MTHDS 9.2.0); one without reads as words, never as colours guessed from
-  // them.
-  if (typeof value === 'string' && hasTones(field))
-    return <ToneValue field={field} value={value} />;
   const shown = typeof value === 'string' ? optionLabeler(field, presentation)(value) : value;
+  // A badge in its option's tone (MTHDS 9.2.0), neutral where the method gives
+  // none, never a colour guessed from the words. An entry of a list whose
+  // options carry no tone stays words: its chip is already a neutral badge, and
+  // a second one inside it would say nothing.
+  if (typeof value === 'string' && shown !== '' && !(chip && !hasTones(field)))
+    return <ToneValue field={field} value={value} />;
   return <Scalar value={shown} compact={compact} />;
 }
 
@@ -1843,12 +1846,15 @@ function LeafValue({
   field,
   value: raw,
   compact = false,
+  chip = false,
   cents,
 }: {
   field: RunField;
   value: unknown;
   /** Rendering into a table cell: one line, no preserved newlines. */
   compact?: boolean;
+  /** Rendering an entry of a list into its own chip, which draws the border. */
+  chip?: boolean;
   /** Whether a cell's amount is written with its cents, as its column is (`columnHasCents`). */
   cents?: boolean;
 }) {
@@ -1899,7 +1905,7 @@ function LeafValue({
       // non-compact arm is only the payload-disagrees floor every kind has.
       return compact ? <RecordSummary field={field} value={value} /> : <Scalar value={value} />;
     case 'enum':
-      return <EnumValue field={field} value={value} compact={compact} />;
+      return <EnumValue field={field} value={value} compact={compact} chip={chip} />;
     case 'number':
       // A number reads in the unit its method states, grouped and rounded
       // otherwise (`formatFieldNumber`), and against its bounds as a meter
@@ -2145,7 +2151,7 @@ function ScalarChips({ field, items }: { field: RunField; items: readonly unknow
         >
           {/* Compact: a chip is one short line, so a bounded number in it is
               its text, never a meter. */}
-          <LeafValue field={field} value={item} compact />
+          <LeafValue field={field} value={item} compact chip />
         </span>
       ))}
     </div>

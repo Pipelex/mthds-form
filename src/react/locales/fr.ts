@@ -134,7 +134,7 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   pdfPagesContinue: (shown, total) =>
     `Le document continue au-delà de ces ${shown} premières pages sur ${total}.`,
   // U+002D HYPHEN-MINUS, as in the English defaults.
-  resultAbsent: '-',
+  resultAbsent: '—',
   resultAbsentDescription: 'Non renseigné',
   resultUndescribed: 'Aucun descripteur de sortie pour ce pipe — affichage de la valeur brute.',
   toggleRowDetails: (index) => `Afficher ou masquer le détail de la ligne ${index}`,

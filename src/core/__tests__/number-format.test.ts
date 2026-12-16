@@ -39,6 +39,19 @@ describe('formatFieldNumber', () => {
     expect(formatFieldNumber(field({ unit: 'JPY' }), 1200, 'en-GB')).toBe('¥1,200');
   });
 
+  it('writes a negative number with the true minus sign, in every locale', () => {
+    const euros = field({ unit: 'EUR' });
+    expect(formatFieldNumber(euros, -971.05, 'en-GB')).toBe('\u2212€971.05');
+    expect(formatFieldNumber(euros, -4120, 'en-GB')).toBe('\u2212€4,120');
+    expect(formatFieldNumber(euros, -971.05, 'fr-FR')).toBe('\u2212971,05\u00a0€');
+    expect(formatFieldNumber(field({ unit: 'percent' }), -7, 'en-GB')).toBe('\u22127%');
+    expect(formatFieldNumber(field({ unit: 'kg' }), -2.5, 'en-GB')).toBe('\u22122.5\u00a0kg');
+    expect(formatFieldNumber(field({ integer: true }), -3, 'en-GB')).toBe('\u22123');
+    expect(formatFieldLimit(euros, -50, 'en-GB')).toBe('\u2212€50');
+    expect(formatFieldLimit(field({ unit: 'percent' }), -7.125, 'en-GB')).toBe('\u22127.125%');
+    expect(formatFieldLimit(field(), -0.5, 'en-GB')).toBe('\u22120.5');
+  });
+
   it('writes a percentage with 100 as the whole', () => {
     expect(formatFieldNumber(field({ unit: 'percent' }), 12.5, 'en-GB')).toBe('12.5%');
   });

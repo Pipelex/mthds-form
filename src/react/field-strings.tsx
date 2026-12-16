@@ -116,7 +116,7 @@ export interface FieldStrings {
    * What that dash SAYS, to a screen reader.
    *
    * The two are separate because a glyph and a sentence are answers to different
-   * questions. A table column of hyphens read aloud is "hyphen, hyphen, hyphen",
+   * questions. A table column of dashes read aloud is "dash, dash, dash",
    * which is noise rather than information — so the dash is `aria-hidden` and
    * this rides beside it, visually hidden.
    */

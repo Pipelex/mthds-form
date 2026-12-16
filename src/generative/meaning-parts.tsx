@@ -263,7 +263,7 @@ function columnField(item: ObjectRunField | undefined, path: string): RunField |
   return at;
 }
 
-/** One cell as the method says it reads: a number in its unit, a toned choice in its tone, the rest as the column's format says. */
+/** One cell as the method says it reads: a number in its unit, a choice as a badge in its tone, the rest as the column's format says. */
 function Cell({
   field,
   raw,
@@ -295,7 +295,7 @@ function Cell({
   if (
     field?.kind === 'enum' &&
     typeof value === 'string' &&
-    field.optionDetails?.some((d) => d.tone || d.label)
+    (value !== '' || field.optionDetails?.some((d) => d.value === '' && d.label))
   ) {
     return <ToneValue field={field} value={value} />;
   }
