@@ -292,6 +292,8 @@ MTHDS `9.2.0` added facts to the descriptor (a number's `unit` and `aggregate`, 
 
 The output carriers (`links_checked`, `sentiment`, `invoice`, `itinerary`) carry `run` blocks, and their payloads are what `make fixtures-runs ONLY=meaning`, which is billed, brought back from running them: `_generated/meaning.payloads.ts`, which the `Outputs/Designed Results` stories read. The itinerary carrier states its own `prompt`, with `@request` alone on its last line as the reference rules want: given only the reference block, a model answered the trip request with an itinerary whose `days` and `costs` were empty lists, which the contract accepts and which draw neither the day cards nor the summed costs the story is about.
 
+`Outputs/Column Details` is hand-written, as `Outputs/Ledger` is, and its file says why: none of these carriers returns a list drawn as a table in `app` that holds an identifier, a title and two sums together. Its members are scalars, which the wire carries bare, so there is no envelope to get wrong.
+
 ### The guard
 
 `src/__stories__/__tests__/corpus.test.ts` (the `corpus` vitest project, node) asserts the corpus and the generated tree describe the same set. It cannot assert the _content_ is current — only a regeneration can — but a case added, renamed or removed without regenerating is the shape this actually fails as, and nothing else would notice.

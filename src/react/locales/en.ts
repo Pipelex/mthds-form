@@ -3,6 +3,7 @@
  * locale falls back to (see `fieldStringsFor` in `./index.ts`).
  */
 import type { FieldStrings } from '../field-strings';
+import type { FieldTypeWord } from '../field-type';
 
 /** `512 bytes`, `36 KB`, `1.4 MB` — binary multiples, as a file manager counts them. */
 function formatBytes(bytes: number): string {
@@ -71,6 +72,21 @@ const FORMAT_PLACEHOLDERS: Readonly<Record<string, string>> = {
   hostname: 'example.com',
   ipv4: '192.0.2.1',
   ipv6: '2001:db8::1',
+};
+
+/** A value's type, as a table's header names it to a person who has not seen the method. */
+const TYPE_NAMES: Readonly<Record<FieldTypeWord, string>> = {
+  text: 'Text',
+  number: 'Number',
+  integer: 'Integer',
+  boolean: 'Yes or no',
+  date: 'Date',
+  enum: 'Choice',
+  document: 'Document',
+  image: 'Image',
+  audio: 'Audio',
+  object: 'Record',
+  unknown: 'Data',
 };
 
 export const EN_FIELD_STRINGS: FieldStrings = {
@@ -337,6 +353,8 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   addLink: 'Add link',
   aggregateSum: 'Total',
   aggregateAverage: 'Average',
+  typeName: (type) => TYPE_NAMES[type],
+  typeList: (item) => `List · ${item}`,
   verdictCountsAria: 'By verdict',
   recordDetails: 'Details',
   meterValueText: (value, min, max) => `${value}, between ${min} and ${max}`,

@@ -201,8 +201,14 @@ describe('a list of records', () => {
   it('shows the average its field declares, in its unit', () => {
     const { container } = renderIn('studio', <ResultField field={listOf(element)} value={LINKS} />);
     const average = container.querySelector('[data-aggregate="average"]')!;
-    expect(average.textContent).toContain('Average');
+    expect(average.closest('tr')!.querySelector('th')?.textContent).toBe('Average');
     expect(average.textContent).toContain('1,200 ms');
+  });
+
+  it('names the average in a strip where the list is drawn as cards', () => {
+    const { container } = renderIn('app', <ResultField field={listOf(element)} value={LINKS} />);
+    const strip = container.querySelector('[data-aggregates]')!;
+    expect(strip.textContent).toBe('Average · Response ms1,200\u00a0ms');
   });
 
   it('shows no total for a field that declares none', () => {

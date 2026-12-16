@@ -184,6 +184,8 @@ export { OptionalToggle } from './optional-toggle';
 export { fieldControlClass } from './field-styles';
 
 export type { FieldStrings } from './field-strings';
+// What `FieldStrings.typeName` words, for a host translating it.
+export type { FieldTypeWord } from './field-type';
 export { DEFAULT_FIELD_STRINGS, FieldStringsProvider, useFieldStrings } from './field-strings';
 // A complete French `FieldStrings`, for a host with no catalogue of its own.
 export { EN_FIELD_STRINGS } from './locales/en';

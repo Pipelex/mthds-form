@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **A result table's header says what its column is**: the tooltip on each header, on hover and on keyboard focus, gives the column's name in the method and its type beside its description, and is there when the method gives no description. Every header is therefore a tab stop. A produced layout's `DataTable` has it too.
+- **A table sets a title in bold and a reference in mono**: a column whose `part` is `title`, and one whose `intent` is `identifier`, in the result view and in a `DataTable`.
+- **`amountsHaveCents`**, and a `cents` option on `formatFieldNumber`, write a column of money as the result view does, for a host that draws its own table.
+
+### Changed
+
+- **A table's totals are its last row**: "Total", or "Average", in bold, each figure under its own column, where they were a strip under the table. Only a list drawn as cards, and a column the table's budget hides, keep the strip. `data-aggregates` is now on the table's `tfoot`, and `data-aggregate` on each figure's cell.
+- **A whole amount of money has no decimals (Breaking)**: `formatFieldNumber` writes `€4,120` where it wrote `€4,120.00`, in a result, an input's examples and its limits alike. In a table, a column where one amount has cents writes them on every amount.
+- **`FieldStrings` has two new keys (Breaking)**: `typeName(type)` and `typeList(item)` word a column's type, in English and French. A host that builds a whole `FieldStrings` without spreading one of the package's packs must add them.
+
 ## [v0.54.0] - 2026-12-16
 
 ### Added

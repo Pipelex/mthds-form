@@ -68,6 +68,7 @@ export type { LocatedProblem, ValueCheckOptions, ValueProblem } from './value-ch
 export { codePointLength, firstValueProblem, valueProblem } from './value-checks';
 export {
   FALLBACK_NUMBER_LOCALE,
+  amountsHaveCents,
   canonicalNumberLocale,
   currencyAffix,
   formatFieldNumber,

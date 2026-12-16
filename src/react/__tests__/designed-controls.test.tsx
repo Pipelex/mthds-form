@@ -122,7 +122,7 @@ describe('the number control', () => {
 
   it('fills the value from an example chip, written in its unit', async () => {
     render(<Controlled field={number({ unit: 'EUR', examples: [1200] })} />);
-    await userEvent.click(screen.getByRole('button', { name: /€1,200\.00/ }));
+    await userEvent.click(screen.getByRole('button', { name: /€1,200$/ }));
     expect(valueOf()).toBe(1200);
   });
 });

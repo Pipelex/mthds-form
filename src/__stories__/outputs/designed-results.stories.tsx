@@ -39,7 +39,12 @@ const BOTH_THEMES = 2;
 
 /** An amount as the English locale writes euros, so an assertion follows the payload a run returned. */
 const euros = (amount: number): string =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' }).format(amount);
+  new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'EUR',
+    // A whole amount is written without cents.
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+  }).format(amount);
 
 interface Link {
   status: string;
@@ -47,7 +52,10 @@ interface Link {
 }
 const links = PAYLOADS['meaning.links_checked'] as Link[];
 const itinerary = PAYLOADS['meaning.itinerary'] as { estimated_total: number };
-const invoice = PAYLOADS['meaning.invoice'] as { total: number };
+const invoice = PAYLOADS['meaning.invoice'] as {
+  total: number;
+  lines: { quantity: number; unit_price: number }[];
+};
 
 /**
  * A list of link checks, as cards: each its url as a title and its status as
@@ -69,7 +77,11 @@ export const CountedCardsWithAverage: Story = {
   },
 };
 
-/** The same list in `studio`: a table, its status column as badges, the response times right-aligned in their unit. */
+/**
+ * The same list in `studio`: a table, its addresses in bold, its status column
+ * as badges, the response times right-aligned in their unit, and their average
+ * the table's last row.
+ */
 export const TableInStudio: Story = {
   args: { presentation: 'studio' },
   play: async ({ canvasElement }) => {
@@ -77,6 +89,11 @@ export const TableInStudio: Story = {
     await expect(
       canvasElement.querySelectorAll('td [data-tone="negative"]').length,
     ).toBeGreaterThan(0);
+    await expect(canvasElement.querySelectorAll('tfoot [data-aggregate="average"]')).toHaveLength(
+      BOTH_THEMES,
+    );
+    const address = canvasElement.querySelector<HTMLElement>('tbody td > div > span')!;
+    await expect(getComputedStyle(address).fontWeight).toBe('600');
   },
 };
 
@@ -128,7 +145,11 @@ export const VerdictAndMeter: Story = {
   },
 };
 
-/** An invoice in euros: its total as a tile, its lines' prices in euros and their quantities summed. */
+/**
+ * An invoice in euros: its total as a tile, its lines' prices in euros, all
+ * with cents because one has some, and their quantities summed under their own
+ * column, where the prices, which the method sums nowhere, have nothing.
+ */
 export const MoneyAndTotals: Story = {
   args: {
     pipeCode: 'invoice',
@@ -139,9 +160,17 @@ export const MoneyAndTotals: Story = {
     await expect(canvas.getAllByText(euros(invoice.total)).length).toBeGreaterThanOrEqual(
       BOTH_THEMES,
     );
-    await expect(canvasElement.querySelectorAll('[data-aggregate="sum"]')).toHaveLength(
-      BOTH_THEMES,
-    );
+    const feet = [...canvasElement.querySelectorAll('tfoot tr')];
+    await expect(feet).toHaveLength(BOTH_THEMES);
+    const quantity = invoice.lines.reduce((total, line) => total + line.quantity, 0);
+    for (const foot of feet) {
+      await expect([...foot.children].map((cell) => cell.textContent)).toEqual([
+        'Total',
+        String(quantity),
+        '',
+      ]);
+    }
+    await expect(canvas.getAllByText('€1,200.00')).toHaveLength(BOTH_THEMES);
   },
 };
 

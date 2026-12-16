@@ -15,6 +15,7 @@
  * fails the build here until it is translated.
  */
 import type { FieldStrings } from '../field-strings';
+import type { FieldTypeWord } from '../field-type';
 // A recording's length is written with the same units in French: "47 min", "1 h 05", "34 s".
 import { languageName, recordingLength } from './en';
 
@@ -78,6 +79,21 @@ const FORMAT_PLACEHOLDERS: Readonly<Record<string, string>> = {
   hostname: 'exemple.fr',
   ipv4: '192.0.2.1',
   ipv6: '2001:db8::1',
+};
+
+/** A value's type, as a table's header names it. */
+const TYPE_NAMES: Readonly<Record<FieldTypeWord, string>> = {
+  text: 'Texte',
+  number: 'Nombre',
+  integer: 'Nombre entier',
+  boolean: 'Oui ou non',
+  date: 'Date',
+  enum: 'Choix',
+  document: 'Document',
+  image: 'Image',
+  audio: 'Audio',
+  object: 'Fiche',
+  unknown: 'Données',
 };
 
 export const FR_FIELD_STRINGS: FieldStrings = {
@@ -367,6 +383,8 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   addLink: 'Ajouter le lien',
   aggregateSum: 'Total',
   aggregateAverage: 'Moyenne',
+  typeName: (type) => TYPE_NAMES[type],
+  typeList: (item) => `Liste · ${item}`,
   verdictCountsAria: 'Par verdict',
   recordDetails: 'Détails',
   meterValueText: (value, min, max) => `${value}, entre ${min} et ${max}`,
