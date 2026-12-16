@@ -27,7 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { AudioPlayer } from './audio-player';
-import { InputFillContext, ListRowContext } from './field-context';
+import { fileSizeOf, InputFillContext, ListRowContext, useChosenFileSizes } from './field-context';
 import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large';
 import {
   borderStrongClass,
@@ -122,6 +122,16 @@ export type UploadedFile = string | { url: string; filename?: string };
  */
 export type FormResolveUrl = ResolveUrl | ((uri: string) => PromiseLike<string | null | undefined>);
 
+/**
+ * The size in bytes of a file the host stores, by its reference, at once or
+ * later. `null`, `undefined` or a rejection is a size the host cannot tell,
+ * and the file is then shown without one. See docs/upload-seam.md, "An audio
+ * input".
+ */
+export type LoadFileSize = (
+  uri: string,
+) => number | null | undefined | PromiseLike<number | null | undefined>;
+
 interface FileFieldProps {
   field: FileRunField;
   value: FileValue | undefined;
@@ -187,6 +197,12 @@ interface FileFieldProps {
    * file's preview paints from".
    */
   loadBytes?: LoadBytes;
+  /**
+   * A stored file's size, which a recording's card shows when the field did
+   * not take the file itself: one brought back from an earlier run or an
+   * example, or chosen from the host's files without a `size`.
+   */
+  loadFileSize?: LoadFileSize;
   /**
    * pdf.js's worker, which turns the page renderer on: a PDF the field holds,
    * dropped or stored, is then drawn page by page onto canvases. Without it a
@@ -382,6 +398,7 @@ function FileField({
   uploadError,
   resolveUrl,
   loadBytes,
+  loadFileSize,
   pdfWorker,
   openExternal,
   fileSource: hostFileSource,
@@ -465,6 +482,8 @@ function FileField({
   // preview is opened again, which tries again.
   const [pagesFailedFor, setPagesFailedFor] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const chosenSizes = useChosenFileSizes();
+  const keepSizes = chosenSizes.keep;
   // The attached file's card, where focus goes after a file is chosen, and the
   // row that opened the sheet, where it goes back otherwise.
   const cardRef = useRef<HTMLDivElement>(null);
@@ -865,9 +884,10 @@ function FileField({
       setRejected(null);
       setTooLarge(null);
       dismissUploadError();
+      keepSizes([file]);
       onChange(sourceFileValue(file, formats));
     },
-    [forgetPhotoRefusal, setPasteNote, setLocal, onChange, dismissUploadError, formats],
+    [forgetPhotoRefusal, setPasteNote, setLocal, onChange, dismissUploadError, formats, keepSizes],
   );
 
   // Whether the local preview still describes the value on screen. Computed in
@@ -1117,6 +1137,19 @@ function FileField({
     isAudio ? value?.url : undefined,
     refreshAddress,
   );
+
+  // Its size: the dropped file's, what the picker said of the file it chose, or
+  // the host's answer for a file it stores.
+  const statedSize = !isAudio ? undefined : (recordingFile?.size ?? chosenSizes.sizeOf(urlValue));
+  // Asked only once no dropped file is left to describe the value: between an
+  // upload's write and its answer, the field still holds the file itself.
+  const sizeAsked =
+    isAudio && statedSize === undefined && localPreview === null && !uploading ? storageUri : null;
+  const storedSize = useStoredFileSize(
+    useSettled(sizeAsked, typedHere, TYPED_PREVIEW_PAUSE_MS) ?? null,
+    loadFileSize,
+  );
+  const recordingBytes = statedSize ?? storedSize;
 
   // Where a reader may open the file outside the form: a web link or the
   // resolver's answer, never a `data:` URL, which a browser refuses to open
@@ -1435,7 +1468,7 @@ function FileField({
   const recordingCard = (actions?: ReactNode) => (
     <RecordingCard
       name={value?.filename ?? s.uploadedFile}
-      {...(recordingFile ? { bytes: recordingFile.size } : {})}
+      {...(recordingBytes !== undefined ? { bytes: recordingBytes } : {})}
       fallbackMeta={fileChipSubtitle(value?.url, value?.filename, formats, presentation, s)}
       facts={recording.facts}
       onPlayerReady={recording.playerReady}
@@ -2616,6 +2649,41 @@ function useSettled<T>(value: T, settling: boolean, delayMs: number): T | undefi
 }
 
 /**
+ * The size the host's `loadFileSize` answers for the stored file at `uri`,
+ * asked once per reference, or `undefined` while it is asked, when it cannot
+ * tell, and for no reference. The answer is kept with the reference it is
+ * for, so a file that replaced another never shows the other's size.
+ */
+function useStoredFileSize(
+  uri: string | null,
+  loadFileSize: LoadFileSize | undefined,
+): number | undefined {
+  const [answer, setAnswer] = useState<{ uri: string; size: number | undefined } | null>(null);
+  // Read without being one of the effect's keys: a loader a host writes inline
+  // has a new identity on every render, which must not ask again.
+  const load = useRef(loadFileSize);
+  useEffect(() => {
+    load.current = loadFileSize;
+  }, [loadFileSize]);
+  const offered = loadFileSize !== undefined;
+  useEffect(() => {
+    if (uri === null || !offered) return;
+    let cancelled = false;
+    // A throw and a rejection alike are a size the host cannot tell.
+    void Promise.resolve()
+      .then(() => load.current?.(uri))
+      .catch(() => undefined)
+      .then((size) => {
+        if (!cancelled) setAnswer({ uri, size: fileSizeOf(size) });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [uri, offered]);
+  return answer !== null && answer.uri === uri ? answer.size : undefined;
+}
+
+/**
  * Reads a held recording's length and whether its address plays, again for
  * each new file or address, then keeps what the mounted player learns of that
  * address: its length, when the probe gave up waiting, and a failure, which
@@ -2785,7 +2853,7 @@ function RecordingCard({
   cardRef,
 }: {
   name: string;
-  /** The dropped file's size, while the field holds it. */
+  /** The recording's size, when the field or its host knows it. */
   bytes?: number;
   /** What the line says when it knows neither the length nor the size. */
   fallbackMeta?: string;
