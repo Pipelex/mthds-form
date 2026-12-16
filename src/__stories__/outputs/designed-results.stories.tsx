@@ -217,6 +217,11 @@ const costsFoot: Story['play'] = async ({ canvasElement }) => {
     const box = figure.closest('[data-table-box]')!;
     await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
   }
+  // The costs' category is a choice its method gives no tones: every one is a
+  // badge, and every badge is neutral.
+  const badges = [...canvasElement.querySelectorAll('tbody [data-tone]')];
+  await expect(badges).toHaveLength(itinerary.costs.length * BOTH_THEMES);
+  for (const badge of badges) await expect(badge).toHaveAttribute('data-tone', 'neutral');
 };
 
 /**

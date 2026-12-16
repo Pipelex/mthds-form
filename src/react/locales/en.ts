@@ -125,8 +125,7 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   pdfPageNotDrawn: 'This page could not be drawn',
   pdfPagesContinue: (shown, total) =>
     `The document continues past these first ${shown} of its ${total} pages.`,
-  // U+002D HYPHEN-MINUS, deliberately: not an en dash, not an em dash.
-  resultAbsent: '-',
+  resultAbsent: '—',
   resultAbsentDescription: 'Not provided',
   resultUndescribed: 'No output descriptor for this pipe — showing the raw value.',
   toggleRowDetails: (index) => `Show or hide the details of row ${index}`,

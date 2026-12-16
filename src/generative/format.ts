@@ -1,4 +1,5 @@
 import { readDateContent } from '../core/native-content';
+import { writeNumber } from '../core/number-format';
 
 /**
  * How the generative layer writes a number, an amount and a day: one locale,
@@ -38,7 +39,7 @@ export function formatNumber(value: number, style: NumberStyle = 'grouped'): str
     format = new Intl.NumberFormat(LAYOUT_LOCALE, NUMBER_OPTIONS[style]);
     numbers.set(style, format);
   }
-  return format.format(value);
+  return writeNumber(format, value);
 }
 
 /** A currency's two formatters: one for a whole amount, one with its own fraction digits. */
@@ -114,7 +115,7 @@ export function formatAmount(value: number, unit?: string | null): string {
       // round it the other way and call it whole.
       const fraction = money.fractional.formatToParts(value).find((p) => p.type === 'fraction');
       const whole = fraction === undefined || /^0+$/.test(fraction.value);
-      return (whole ? money.whole : money.fractional).format(value);
+      return writeNumber(whole ? money.whole : money.fractional, value);
     }
   }
   const written = formatNumber(value);

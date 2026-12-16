@@ -13,6 +13,7 @@ import type {
   ListRunField,
   NumberRunField,
   ObjectRunField,
+  RunField,
   TextRunField,
 } from '../../core/descriptor';
 import { FieldPresentationProvider, type FieldPresentation } from '../field-presentation';
@@ -138,14 +139,36 @@ describe('a choice in its tone', () => {
     expect(container.querySelector('[data-tone="caution"]')?.getAttribute('title')).toBe(long);
   });
 
-  it('draws a choice with no tones as words, never as a colour', () => {
+  it('draws a choice with no tones as a neutral badge, never a colour from its words', () => {
     const plain: EnumRunField = { ...status, hints: undefined, optionDetails: undefined };
     const { container } = renderIn(
       'app',
       <ResultField field={record([plain])} value={{ status: 'down' }} />,
     );
-    expect(container.querySelector('[data-tone]')).toBeNull();
+    expect(container.querySelector('[data-tone]')?.getAttribute('data-tone')).toBe('neutral');
     expect(screen.getByText('Down')).toBeTruthy();
+  });
+
+  it('keeps the words of a choice with no tones in the chip a list gives each entry', () => {
+    const plain: EnumRunField = { ...status, hints: undefined, optionDetails: undefined };
+    const seen: RunField = { kind: 'list', name: 'seen', required: true, item: plain };
+    const { container } = renderIn(
+      'app',
+      <ResultField field={record([seen])} value={{ seen: ['up', 'down'] }} />,
+    );
+    expect(container.querySelector('[data-chips]')?.textContent).toBe('UpDown');
+    expect(container.querySelector('[data-tone]')).toBeNull();
+  });
+
+  it('shows an empty choice as an absence, not as an empty badge', () => {
+    const plain: EnumRunField = { ...status, hints: undefined, optionDetails: undefined };
+    const { container } = renderIn(
+      'app',
+      <ResultField field={record([plain])} value={{ status: '' }} />,
+    );
+    expect(container.querySelector('[data-tone]')).toBeNull();
+    expect(screen.getByText('—')).toBeTruthy();
+    expect(screen.getByText('Not provided')).toBeTruthy();
   });
 });
 

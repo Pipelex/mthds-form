@@ -101,9 +101,9 @@ export function Meter({
 }
 
 /**
- * A choice whose options carry tones, as a badge in its option's tone and
- * words (`optionLabeler`); an option the method gave no tone reads neutral,
- * as the standard rules. A value that is not one of the options is shown as
+ * A choice as a badge in its option's tone and words (`optionLabeler`); an
+ * option the method gave no tone, or any option of a choice with none, reads
+ * neutral, as the standard rules. A value that is not one of the options is shown as
  * written, neutral.
  *
  * Under `tableLayout="stack"` the badge may sit in a cell of a table that fits

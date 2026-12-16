@@ -335,7 +335,10 @@ describe('a status column', () => {
         { invoice: 'INV-2', status: 'no_order' },
       ],
     );
-    expect(container.querySelector('[data-tone]:not([data-tone="neutral"])')).toBeNull();
+    const tones = [...container.querySelectorAll('tbody [data-tone]')].map((badge) =>
+      badge.getAttribute('data-tone'),
+    );
+    expect(tones).toEqual(['neutral', 'neutral']);
     expect(screen.getByText('No order')).toBeTruthy();
   });
 });
