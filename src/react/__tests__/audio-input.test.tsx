@@ -37,6 +37,7 @@ import {
 import { FieldPresentationProvider } from '../field-presentation';
 import { FieldRenderer } from '../field-renderer';
 import { EN_FIELD_STRINGS as S } from '../locales/en';
+import { ResultEnvProvider, type ResolveAudioCopy } from '../result-env';
 import { ResultField } from '../result-field';
 import type { LoadFileSize } from '../file-field';
 import type { FilePickerRequest, FilePickerSource } from '../file-picker';
@@ -305,6 +306,27 @@ describe('the audio input once a recording is given', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: S.playerFor('voice-note.amr') })).toBeNull();
     expect(screen.getByText('voice-note.amr')).toBeInTheDocument();
+  });
+
+  it('asks no host for another source of one the browser cannot play: no player before the run', async () => {
+    const user = userEvent.setup();
+    const memo = amrMemo('voice-note.amr', 94);
+    browserAnswers({});
+    const resolveAudioCopy = vi.fn<ResolveAudioCopy>(() => async () => ({
+      state: 'ready',
+      url: '/copies/voice-note.mp3',
+    }));
+    const { container } = render(
+      <ResultEnvProvider resolveAudioCopy={resolveAudioCopy}>
+        <Harness uploadFile={async (file) => stored(file)} />
+      </ResultEnvProvider>,
+    );
+    await user.upload(recordingInput(container), memo);
+    expect(
+      await screen.findByText(`${S.recordingLength(94)} · ${S.fileSize(memo.size)}`),
+    ).toBeInTheDocument();
+    expect(container.querySelector('[data-audio-player]')).toBeNull();
+    expect(resolveAudioCopy).not.toHaveBeenCalled();
   });
 
   it('plays a stored recording at the address the host resolves, its length alone known', async () => {

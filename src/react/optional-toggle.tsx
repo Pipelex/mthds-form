@@ -13,6 +13,12 @@ interface OptionalToggleProps {
   onToggle: () => void;
   /** "field" inside a concept, "input" at the top level. */
   noun?: 'field' | 'input';
+  /**
+   * The toggle writes a value while the form is read-only: opening an optional
+   * structure seeds it and closing it clears it. One over plain entries alone
+   * only shows and hides them, and stays open to the person.
+   */
+  disabled?: boolean;
 }
 
 /**
@@ -23,7 +29,13 @@ interface OptionalToggleProps {
  * structure folds behind it too, and opens and closes with it: see
  * `openOptionalStructures` / `closeOptionalStructures` in the core.
  */
-export function OptionalToggle({ count, expanded, onToggle, noun = 'field' }: OptionalToggleProps) {
+export function OptionalToggle({
+  count,
+  expanded,
+  onToggle,
+  noun = 'field',
+  disabled,
+}: OptionalToggleProps) {
   const s = useFieldStrings();
   const isApp = useFieldPresentation() === 'app';
   const text = expanded
@@ -39,9 +51,10 @@ export function OptionalToggle({ count, expanded, onToggle, noun = 'field' }: Op
       <button
         type="button"
         onClick={onToggle}
+        disabled={disabled}
         aria-expanded={expanded}
         className={cn(
-          'mt-1 inline-flex h-7 w-fit items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium leading-4 text-muted-foreground transition-colors hover:bg-input hover:text-foreground max-md:min-h-11',
+          'mt-1 inline-flex h-7 w-fit items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium leading-4 text-muted-foreground transition-colors hover:bg-input hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-muted-foreground max-md:min-h-11',
           focusOutlineClass,
         )}
       >
@@ -57,9 +70,10 @@ export function OptionalToggle({ count, expanded, onToggle, noun = 'field' }: Op
     <button
       type="button"
       onClick={onToggle}
+      disabled={disabled}
       aria-expanded={expanded}
       className={cn(
-        'flex w-fit items-center gap-1.5 rounded-sm text-[11px] text-muted-foreground transition-colors hover:text-foreground max-sm:min-h-11',
+        'flex w-fit items-center gap-1.5 rounded-sm text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-muted-foreground max-sm:min-h-11',
         focusOutlineClass,
         'focus-visible:outline-offset-2',
       )}

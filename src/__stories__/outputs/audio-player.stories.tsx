@@ -1,8 +1,14 @@
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { AudioPlayer, DEFAULT_FIELD_STRINGS as S, type AudioPlayerHandle } from '../../react';
-import { wavRecording } from '../recording-samples';
+import {
+  AudioPlayer,
+  DEFAULT_FIELD_STRINGS as S,
+  type AskAudioCopy,
+  type AudioCopyAnswer,
+  type AudioPlayerHandle,
+} from '../../react';
+import { amrRecording, unreadableRecording, wavRecording } from '../recording-samples';
 
 /**
  * The one player for a recording, shared by the audio input and the result
@@ -13,29 +19,67 @@ import { wavRecording } from '../recording-samples';
  * whose subject is the recording keeps it in view (`sticky`).
  *
  * The recording is a WAV made in the browser (`recording-samples.ts`), played
- * from a `blob:` address.
+ * from a `blob:` address, and the one a browser refuses an AMR voice memo made the
+ * same way, whose host answers where another source stands (`askCopy`).
  */
+type CopyHost = 'second-format' | 'failed' | 'explained' | 'none';
+
+const always = (answer: AudioCopyAnswer) => (): AskAudioCopy => () => Promise.resolve(answer);
+
+/** What each host answers about the memo, as a new player asks it. */
+const COPY_HOSTS: Record<CopyHost, () => AskAudioCopy> = {
+  // Prepares its first copy for a moment; the browser refuses that one, so it gives a second.
+  'second-format': () => {
+    let asked = 0;
+    return async ({ refused }) => {
+      asked += 1;
+      if (asked === 1) return { state: 'preparing' };
+      const copy = refused.length
+        ? wavRecording('voice-note-delmar.wav', 94)
+        : unreadableRecording('voice-note-delmar.mp3', 40);
+      return { state: 'ready', url: URL.createObjectURL(copy) };
+    };
+  },
+  failed: always({ state: 'failed' }),
+  explained: always({
+    state: 'failed',
+    message: 'This recording is damaged, so no copy of it can be made.',
+    final: true,
+  }),
+  none: always({ state: 'unavailable' }),
+};
+
 function Player({
   width,
   sticky,
   withSeek,
+  host,
 }: {
   width?: number;
   sticky?: boolean;
   withSeek?: boolean;
+  /** The recording is an `.amr` voice memo, which the browser refuses, and this its host. */
+  host?: CopyHost;
 }) {
   const src = React.useMemo(
-    () => URL.createObjectURL(wavRecording('voice-note-delmar.wav', 94)),
-    [],
+    () =>
+      URL.createObjectURL(
+        host
+          ? amrRecording('voice-note-delmar.amr', 94)
+          : wavRecording('voice-note-delmar.wav', 94),
+      ),
+    [host],
   );
   React.useEffect(() => () => URL.revokeObjectURL(src), [src]);
+  const askCopy = React.useMemo(() => host && COPY_HOSTS[host](), [host]);
   const player = React.useRef<AudioPlayerHandle>(null);
   const [at, setAt] = React.useState(0);
   const element = (
     <AudioPlayer
       ref={player}
       src={src}
-      name="voice-note-delmar.wav"
+      name={host ? 'voice-note-delmar.amr' : 'voice-note-delmar.wav'}
+      {...(askCopy ? { askCopy } : {})}
       sticky={sticky}
       onTimeUpdate={setAt}
     />
@@ -139,5 +183,64 @@ export const StaysInView: Story = {
     await waitFor(() =>
       expect(player.getBoundingClientRect().top).toBe(scroller!.getBoundingClientRect().top),
     );
+  },
+};
+
+/**
+ * An `.amr` voice memo the browser refuses. The player says its host is
+ * preparing a copy, the browser refuses that copy too, and the second one plays,
+ * under the memo's own name.
+ */
+export const AskedForACopy: Story = {
+  name: 'Refused by the browser → preparing, then the copy',
+  args: { host: 'second-format' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByText(S.audioCopyPreparing)).toHaveLength(2));
+    await waitFor(
+      () => {
+        const bars = canvas.getAllByRole('slider', { name: S.playerPosition });
+        expect(bars).toHaveLength(2);
+        for (const bar of bars)
+          expect(bar).toHaveAttribute('aria-valuetext', S.playerPositionText('0:00', '1:34'));
+      },
+      { timeout: 8_000 },
+    );
+    await expect(
+      canvas.getAllByRole('group', { name: S.playerFor('voice-note-delmar.amr') }),
+    ).toHaveLength(2);
+  },
+};
+
+/** No copy came: the player says so and offers to try again. */
+export const CopyFailed: Story = {
+  name: 'Refused, and no copy came → Try again',
+  args: { host: 'failed' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByText(S.audioCopyFailed)).toHaveLength(2));
+    await expect(canvas.getAllByRole('button', { name: S.tryAgain })).toHaveLength(2);
+  },
+};
+
+/** The same on a phone's width, with the host's own sentence and no second try. */
+export const CopyFailedForGood: Story = {
+  name: 'Refused, and the host says why → its sentence alone',
+  args: { host: 'explained', width: 320 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByText(/^This recording is damaged/)).toHaveLength(2));
+    await expect(canvas.queryByRole('button', { name: S.tryAgain })).toBeNull();
+  },
+};
+
+/** The host has no other source. */
+export const NoCopy: Story = {
+  name: 'Refused, with no copy to be had → says so',
+  args: { host: 'none' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getAllByText(S.audioCopyUnavailable)).toHaveLength(2));
+    await expect(canvasElement.querySelector('audio')).toBeNull();
   },
 };

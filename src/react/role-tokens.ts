@@ -144,6 +144,17 @@ export const successFillClass = 'bg-[color:var(--success,var(--foreground,hsl(24
 export const linkTintFillClass =
   'bg-[color:color-mix(in_oklab,var(--link,var(--primary,hsl(240_5.9%_10%)))_12%,transparent)]';
 
+/**
+ * The sheen over an input being filled (`./inputs-filling`), drawn on the
+ * box's `::after`: a slanted band of `--link` at 22% around a white glint,
+ * repeated every 2.5 widths of the box, so one band follows another as the
+ * first leaves. Under reduced
+ * motion the band would stand still halfway across, so the box takes a flat
+ * tint of the same colour instead.
+ */
+export const linkSheenClass =
+  'after:bg-[linear-gradient(100deg,transparent_20%,color-mix(in_oklab,var(--link,var(--primary,hsl(240_5.9%_10%)))_22%,transparent)_45%,color-mix(in_oklab,white_30%,transparent)_50%,color-mix(in_oklab,var(--link,var(--primary,hsl(240_5.9%_10%)))_22%,transparent)_55%,transparent_80%)] after:bg-size-[250%_100%] motion-reduce:after:bg-none motion-reduce:after:bg-[color:color-mix(in_oklab,var(--link,var(--primary,hsl(240_5.9%_10%)))_8%,transparent)]';
+
 /** The accent's edge, whole: a drop zone under the pointer or a file dragged over it. */
 export const linkBorderClass = 'border-[color:var(--link,var(--primary,hsl(240_5.9%_10%)))]';
 
