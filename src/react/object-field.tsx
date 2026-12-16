@@ -318,7 +318,13 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
       </ListRowContext>
     );
     const optionalToggle = (folded.length > 0 || structureOpen) && (
-      <OptionalToggle count={folded.length} expanded={expanded} onToggle={toggle} noun="field" />
+      <OptionalToggle
+        count={folded.length}
+        expanded={expanded}
+        onToggle={toggle}
+        noun="field"
+        disabled={hasStructure && env?.disabled}
+      />
     );
     const appCaption = error && (
       <p className="text-[11px] text-destructive" role="alert">
@@ -508,6 +514,7 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
             expanded={expanded}
             onToggle={toggle}
             noun="field"
+            disabled={hasStructure && env?.disabled}
           />
         )}
       </div>

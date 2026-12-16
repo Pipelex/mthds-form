@@ -38,6 +38,8 @@ export interface AppFormProps {
   errors?: Readonly<Record<string, string>>;
   /** The inputs a host's synthetic inputs filled. */
   generated?: readonly string[];
+  /** A host's synthetic inputs are being made: the cards shimmer until they land. */
+  filling?: boolean;
   /** The upload limit in bytes. */
   maxFileBytes?: number;
   /** Where Upgrade plan goes. */
@@ -73,6 +75,7 @@ export function AppForm({
   attempted,
   errors,
   generated,
+  filling,
   maxFileBytes,
   upgradeHref,
   fileSource,
@@ -132,6 +135,7 @@ export function AppForm({
       disabled={disabled}
       errors={errors}
       generated={generatedSet}
+      filling={filling}
       maxFileBytes={maxFileBytes}
       upgradeHref={upgradeHref}
       allowUrl={allowUrl}
