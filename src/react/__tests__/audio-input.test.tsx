@@ -35,6 +35,9 @@ import {
 } from '../method-form';
 import { EN_FIELD_STRINGS as S } from '../locales/en';
 import { ResultField } from '../result-field';
+import type { LoadFileSize } from '../file-field';
+import type { FilePickerRequest, FilePickerSource } from '../file-picker';
+import type { SourceFile } from '../../core/sources';
 
 const AUDIO_SCHEMA = {
   title: 'AudioContent',
@@ -77,6 +80,7 @@ function Harness({
   maxFileBytes,
   upgradeHref,
   resolveUrl,
+  loadFileSize,
   presentation,
   ...options
 }: Partial<UseMethodFormOptions> & {
@@ -84,6 +88,7 @@ function Harness({
   maxFileBytes?: number;
   upgradeHref?: string;
   resolveUrl?: (uri: string) => string | undefined;
+  loadFileSize?: LoadFileSize;
 }) {
   const form = useMethodForm({ descriptor, contract, ...options });
   return (
@@ -93,6 +98,7 @@ function Harness({
         maxFileBytes={maxFileBytes}
         upgradeHref={upgradeHref}
         resolveUrl={resolveUrl}
+        loadFileSize={loadFileSize}
         presentation={presentation}
       />
       <output data-testid="state">
@@ -566,6 +572,186 @@ describe('the audio input once a recording is given', () => {
 
     await user.click(screen.getByRole('button', { name: S.dismiss }));
     expect(screen.queryByText(S.recordingTooLarge(S.uploadLimit(limit)))).toBeNull();
+  });
+});
+
+const MINUTES = 'pipelex-storage://team/minutes.m4a';
+const VISIT = 'pipelex-storage://team/visit.m4a';
+const signed = (uri: string) => uri.replace('pipelex-storage://team', 'https://signed.example.com');
+
+/** The line under a recording's name, one per recording held. */
+const metas = (container: HTMLElement) =>
+  [...container.querySelectorAll('[data-recording-meta]')].map((meta) => meta.textContent);
+
+/** A host's picker that hands back `files` whole as soon as it is pressed. */
+function pickerOf(files: SourceFile[]): FilePickerSource & { requests: FilePickerRequest[] } {
+  const requests: FilePickerRequest[] = [];
+  return {
+    requests,
+    renderPicker(request) {
+      requests.push(request);
+      return (
+        <button type="button" onClick={() => request.onUse(files)}>
+          Use them
+        </button>
+      );
+    },
+  };
+}
+
+describe('the size of a recording the field did not take itself', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('is what the picker said of the file it chose, and stays out of the value', async () => {
+    const user = userEvent.setup();
+    browserAnswers({ [signed(MINUTES)]: 2832 });
+    const loadFileSize = vi.fn(() => 1);
+    const source = pickerOf([{ id: 'fl_1', url: MINUTES, name: 'minutes.m4a', size: 8_123_456 }]);
+    const { container } = render(
+      <Harness
+        presentation="app"
+        uploadFile={async () => 'stored://x'}
+        fileSource={source}
+        resolveUrl={signed}
+        loadFileSize={loadFileSize}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: S.chooseFromSourceAria('Recording') }));
+    expect(source.requests.at(-1)).toMatchObject({ recordings: true, images: false });
+    await user.click(screen.getByRole('button', { name: 'Use them' }));
+    await waitFor(() =>
+      expect(metas(container)).toEqual([`${S.recordingLength(2832)} · ${S.fileSize(8_123_456)}`]),
+    );
+    expect(state().values.recording).toEqual({ url: MINUTES, filename: 'minutes.m4a' });
+    expect(loadFileSize).not.toHaveBeenCalled();
+  });
+
+  it.each(['app', 'studio'] as const)(
+    'is what the picker said of each file it added to a list, in %s',
+    async (presentation) => {
+      const user = userEvent.setup();
+      browserAnswers({ [signed(MINUTES)]: 2832, [signed(VISIT)]: 94 });
+      const source = pickerOf([
+        { id: 'fl_1', url: MINUTES, name: 'minutes.m4a', size: 8_123_456 },
+        { id: 'fl_2', url: VISIT, name: 'visit.m4a', size: 734_000 },
+      ]);
+      const { container } = render(
+        <Harness presentation={presentation} fileSource={source} resolveUrl={signed} />,
+      );
+      await user.click(screen.getByRole('button', { name: /team's files.*takes/i }));
+      await user.click(screen.getByRole('button', { name: 'Use them' }));
+      await waitFor(() =>
+        expect(metas(container)).toEqual([
+          `${S.recordingLength(2832)} · ${S.fileSize(8_123_456)}`,
+          `${S.recordingLength(94)} · ${S.fileSize(734_000)}`,
+        ]),
+      );
+    },
+  );
+
+  it('is asked of the host once for a recording that comes back from an earlier run', async () => {
+    browserAnswers({ [signed(MINUTES)]: 2832 });
+    const asked: string[] = [];
+    const initialValues = (seed: Record<string, unknown>) => ({
+      ...seed,
+      recording: { url: MINUTES, filename: 'minutes.m4a' },
+    });
+    // The loader is inline, as a host writes it: a new function on every render.
+    const form = () => (
+      <Harness
+        initialValues={initialValues}
+        resolveUrl={signed}
+        loadFileSize={async (uri) => {
+          asked.push(uri);
+          return 8_123_456;
+        }}
+      />
+    );
+    const { container, rerender } = render(form());
+    await waitFor(() =>
+      expect(metas(container)).toEqual([`${S.recordingLength(2832)} · ${S.fileSize(8_123_456)}`]),
+    );
+    rerender(form());
+    await act(async () => undefined);
+    expect(asked).toEqual([MINUTES]);
+  });
+
+  it('stands alone, with no player, when the length cannot be worked out', async () => {
+    browserAnswers({ [signed(MINUTES)]: Number.POSITIVE_INFINITY });
+    const { container } = render(
+      <Harness
+        initialValues={(seed) => ({ ...seed, recording: { url: MINUTES } })}
+        resolveUrl={signed}
+        loadFileSize={() => 8_123_456}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('[data-recording-reading]')).toBeNull());
+    expect(metas(container)).toEqual([S.fileSize(8_123_456)]);
+    expect(container.querySelector('[data-audio-player]')).toBeNull();
+  });
+
+  const NO_SIZE: [string, LoadFileSize][] = [
+    ['rejects', () => Promise.reject(new Error('gone'))],
+    [
+      'throws',
+      () => {
+        throw new Error('gone');
+      },
+    ],
+    ['cannot tell', () => null],
+    ['answers no size', () => Number.NaN],
+  ];
+  it.each(NO_SIZE)('is left out when the host %s', async (_, loadFileSize) => {
+    browserAnswers({ [signed(MINUTES)]: 2832 });
+    const { container } = render(
+      <Harness
+        initialValues={(seed) => ({ ...seed, recording: { url: MINUTES } })}
+        resolveUrl={signed}
+        loadFileSize={loadFileSize}
+      />,
+    );
+    await waitFor(() => expect(metas(container)).toEqual([S.recordingLength(2832)]));
+  });
+
+  it('is never one file’s under another’s name', async () => {
+    browserAnswers({ [signed(MINUTES)]: 2832, [signed(VISIT)]: 94 });
+    let hold: (url: string) => void = () => undefined;
+    function Swapping() {
+      const form = useMethodForm({
+        descriptor,
+        contract,
+        initialValues: (seed) => ({ ...seed, recording: { url: MINUTES } }),
+      });
+      hold = (url) => form.setValues((current) => ({ ...current, recording: { url } }));
+      return (
+        <MethodForm
+          form={form}
+          resolveUrl={signed}
+          loadFileSize={(uri) => (uri === MINUTES ? 8_123_456 : new Promise(() => undefined))}
+        />
+      );
+    }
+    const { container } = render(<Swapping />);
+    await waitFor(() =>
+      expect(metas(container)).toEqual([`${S.recordingLength(2832)} · ${S.fileSize(8_123_456)}`]),
+    );
+    act(() => hold(VISIT));
+    await waitFor(() => expect(metas(container)).toEqual([S.recordingLength(94)]));
+  });
+
+  it('is the dropped file’s own, and the host is not asked', async () => {
+    const user = userEvent.setup();
+    const memo = m4a('memo.m4a');
+    browserAnswers({ [signed(MINUTES)]: 94 });
+    const loadFileSize = vi.fn(() => 1);
+    const { container } = render(
+      <Harness uploadFile={async () => MINUTES} resolveUrl={signed} loadFileSize={loadFileSize} />,
+    );
+    await user.upload(recordingInput(container), memo);
+    await waitFor(() =>
+      expect(metas(container)).toEqual([`${S.recordingLength(94)} · ${S.fileSize(memo.size)}`]),
+    );
+    expect(loadFileSize).not.toHaveBeenCalled();
   });
 });
 

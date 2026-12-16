@@ -39,6 +39,12 @@ export interface SourceFile {
   name: string;
   /** The file's MIME type, when the host knows it. */
   mediaType?: string;
+  /**
+   * The file's size in bytes, when the host knows it: what a chosen
+   * recording's card shows beside its length. It is never written into the
+   * field, whose value carries no size.
+   */
+  size?: number;
 }
 
 /** One example of a method: a name and the inputs a run of it sends. */

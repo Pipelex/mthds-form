@@ -168,6 +168,7 @@ describe('the host’s picker over a single file field', () => {
     expect(request?.formats.map((format) => format.mimeType)).toEqual(['application/pdf']);
     expect(request?.multiple).toBe(false);
     expect(request?.images).toBe(false);
+    expect(request?.recordings).toBe(false);
     expect(request?.fits([INVOICE, OLDER])).toBe(true);
   });
 
@@ -177,7 +178,7 @@ describe('the host’s picker over a single file field', () => {
     render(<Harness {...ONE_IMAGE} fileSource={source} />);
     await user.click(screen.getByRole('button', { name: /team's files/ }));
     await screen.findByRole('dialog');
-    expect(source.requests.at(-1)?.images).toBe(true);
+    expect(source.requests.at(-1)).toMatchObject({ images: true, recordings: false });
   });
 
   it('writes the chosen file as {url, filename}, exactly as an upload writes it, and closes', async () => {

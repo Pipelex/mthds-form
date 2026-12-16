@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { focusOutlineClass, selectedHoverBorderClass } from './role-tokens';
 import { cn, isThenable } from './utils';
-import type { ListRunField, RunField } from '../core';
+import type { ListRunField, RunField, SourceFile } from '../core';
 import { conceptCategory, isFileField } from '../core/descriptor';
 import { intentOf } from '../core/hints';
 import { urlAllowedFor } from './allow-url';
@@ -30,7 +30,14 @@ import {
   OptionalMark,
   OptionalPill,
 } from './field-shell';
-import { ListRowContext, InputFillContext, useStructureDepth } from './field-context';
+import {
+  ChosenFileSizesContext,
+  InputFillContext,
+  ListRowContext,
+  NO_SIZES,
+  useStructureDepth,
+  withChosenSizes,
+} from './field-context';
 import { appIconButtonClass } from './field-styles';
 import { PasteJsonEditor, PasteJsonSwitch } from './paste-json';
 import { FileTooLarge, type OversizedFile } from './file-too-large';
@@ -96,6 +103,8 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   const items = Array.isArray(value) ? value : [];
   const [rowKeys, setRowKeys] = useRowKeys(items.length, id, env?.rowMoves);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // The sizes of the files the list's picker chose, which its rows read.
+  const [chosenSizes, setChosenSizes] = useState(NO_SIZES);
   // Paste JSON, in an app: the list's value as JSON in place of its rows.
   const [json, setJson] = useState(false);
   // An app's list of files shows its first few and "+N more", which opens the rest.
@@ -444,6 +453,13 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     presentation,
   );
 
+  const takeChosen = (files: readonly SourceFile[]) => {
+    const next = addChosenFiles(items, files, fileItem?.formats);
+    landedRow.current = lastWrittenRow(items, next);
+    setChosenSizes((known) => withChosenSizes(known, files));
+    onChange(next);
+  };
+
   const pickerSheet = fileSource && fileList && (
     <FilePicker
       source={fileSource}
@@ -470,11 +486,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         event.preventDefault();
         target.focus();
       }}
-      onUse={(files) => {
-        const next = addChosenFiles(items, files, fileItem?.formats);
-        landedRow.current = lastWrittenRow(items, next);
-        onChange(next);
-      }}
+      onUse={takeChosen}
     />
   );
 
@@ -487,17 +499,19 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         : undefined;
     const top = depth === 0 && label.trim() !== '';
     const row = (item: unknown, index: number) => (
-      <ListRowContext value>
-        <FieldRenderer
-          // `required: true`: a row is in the array because the person added
-          // it, so it is never optional.
-          field={{ ...field.item, title: '', name: `${field.name}[${index}]`, required: true }}
-          value={item}
-          onChange={(v) => setItem(index, v)}
-          id={`${id}.${index}`}
-          env={rowEnv}
-        />
-      </ListRowContext>
+      <ChosenFileSizesContext value={chosenSizes}>
+        <ListRowContext value>
+          <FieldRenderer
+            // `required: true`: a row is in the array because the person added
+            // it, so it is never optional.
+            field={{ ...field.item, title: '', name: `${field.name}[${index}]`, required: true }}
+            value={item}
+            onChange={(v) => setItem(index, v)}
+            id={`${id}.${index}`}
+            env={rowEnv}
+          />
+        </ListRowContext>
+      </ChosenFileSizesContext>
     );
     const remove = (index: number, name: string, className?: string) => (
       <button
@@ -891,21 +905,23 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
                 {index + 1}
               </span>
               <div className={structuredRows ? 'col-span-3 row-start-2 min-w-0' : 'min-w-0 flex-1'}>
-                <FieldRenderer
-                  // `required: true`: a row is in the array because the person
-                  // added it, so it is never optional - an object row is never an
-                  // optional structure that folds or closes.
-                  field={{
-                    ...field.item,
-                    title: '',
-                    name: `${field.name}[${index}]`,
-                    required: true,
-                  }}
-                  value={item}
-                  onChange={(v) => setItem(index, v)}
-                  id={`${id}.${index}`}
-                  env={rowEnv}
-                />
+                <ChosenFileSizesContext value={chosenSizes}>
+                  <FieldRenderer
+                    // `required: true`: a row is in the array because the person
+                    // added it, so it is never optional - an object row is never an
+                    // optional structure that folds or closes.
+                    field={{
+                      ...field.item,
+                      title: '',
+                      name: `${field.name}[${index}]`,
+                      required: true,
+                    }}
+                    value={item}
+                    onChange={(v) => setItem(index, v)}
+                    id={`${id}.${index}`}
+                    env={rowEnv}
+                  />
+                </ChosenFileSizesContext>
               </div>
               <button
                 type="button"
@@ -998,11 +1014,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
                 event.preventDefault();
                 target.focus();
               }}
-              onUse={(files) => {
-                const next = addChosenFiles(items, files, fileItem?.formats);
-                landedRow.current = lastWrittenRow(items, next);
-                onChange(next);
-              }}
+              onUse={takeChosen}
             />
           </>
         )}

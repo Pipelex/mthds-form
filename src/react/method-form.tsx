@@ -30,7 +30,7 @@ import { apiInputsFromRunValues, sameRunValues, setValueAtPath } from '../core/v
 import type { LoadText } from '../core/stored-value';
 import { FillWithExample, type ExamplePickerSource } from './example-fill';
 import { FieldRenderer, type FieldEnv } from './field-renderer';
-import type { FormResolveUrl, UploadedFile } from './file-field';
+import type { FormResolveUrl, LoadFileSize, UploadedFile } from './file-field';
 import {
   FramedFormContext,
   InputCardContext,
@@ -914,6 +914,8 @@ export interface MethodFormProps {
   resolveUrl?: FormResolveUrl;
   /** `FieldEnv.loadBytes`: a stored file's bytes, from which a stored PDF's pages are drawn. */
   loadBytes?: LoadBytes;
+  /** `FieldEnv.loadFileSize`: a stored file's size, which a recording's card shows. */
+  loadFileSize?: LoadFileSize;
   /** `FieldEnv.pdfWorker`: pdf.js's worker, which draws a PDF's pages in its field. */
   pdfWorker?: PdfWorkerConfig;
   /** `FieldEnv.openExternal`: how the host opens a link to another page. */
@@ -1033,6 +1035,7 @@ function MethodFormFields({
   pictureOrigins: pictureOriginsGiven,
   resolveUrl,
   loadBytes,
+  loadFileSize,
   pdfWorker,
   openExternal,
   loadText,
@@ -1102,6 +1105,7 @@ function MethodFormFields({
       pictureOrigins,
       resolveUrl,
       loadBytes,
+      loadFileSize,
       pdfWorker,
       openExternal,
       loadText,
@@ -1124,6 +1128,7 @@ function MethodFormFields({
       pictureOrigins,
       resolveUrl,
       loadBytes,
+      loadFileSize,
       pdfWorker,
       openExternal,
       loadText,

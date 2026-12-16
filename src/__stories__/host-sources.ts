@@ -32,6 +32,22 @@ export type TeamFile = SourceFile & { size: number; origin: string };
 /** A team's files, newest first, as a host keeps them. */
 export const TEAM_FILES: readonly TeamFile[] = [
   {
+    id: 'fl_9',
+    url: 'pipelex-storage://team/assets/voice-note-delmar.wav',
+    name: 'voice-note-delmar.wav',
+    mediaType: 'audio/wav',
+    size: 752_044,
+    origin: 'Uploaded by Ana',
+  },
+  {
+    id: 'fl_8',
+    url: 'pipelex-storage://team/assets/site-visit-castel.wav',
+    name: 'site-visit-castel.wav',
+    mediaType: 'audio/wav',
+    size: 336_044,
+    origin: 'Uploaded by you',
+  },
+  {
     id: 'fl_7',
     url: 'pipelex-storage://team/assets/inv-2291.pdf',
     name: 'INV-2291.pdf',

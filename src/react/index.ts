@@ -16,7 +16,7 @@ export { EnumField } from './enum-field';
 // A file field takes the result view's file settings (`loadBytes`, `pdfWorker`,
 // `openExternal`, typed below with the result view's seam) and a resolver of
 // either shape (`FormResolveUrl`). See docs/upload-seam.md.
-export type { FileValue, FormResolveUrl, UploadedFile } from './file-field';
+export type { FileValue, FormResolveUrl, LoadFileSize, UploadedFile } from './file-field';
 export { AudioField, DocumentField, ImageField } from './file-field';
 // The one player for a recording, shared by the audio input and the result
 // view: play, a progress bar, the clock and the speed, with a handle to seek

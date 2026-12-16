@@ -51,6 +51,8 @@ export interface FilePickerRequest {
   mediaTypes: readonly string[];
   /** Whether every format the field takes is a picture, so a picker may say "images". */
   images: boolean;
+  /** Whether every format the field takes is a recording's, so a picker may say "recordings". */
+  recordings: boolean;
   /** A list field's picker: several files may be chosen and added at once. One otherwise. */
   multiple: boolean;
   /**
@@ -259,6 +261,8 @@ export function FilePicker({
     [formats],
   );
   if (!shown) return null;
+  const allOf = (family: string) =>
+    formats.length > 0 && formats.every((format) => format.mimeType.startsWith(family));
   const fits = (files: readonly SourceFile[]) =>
     maxChoices === undefined || chosenFilesAdded(held, files) <= maxChoices;
   const fitting = (files: readonly SourceFile[]): SourceFile[] => {
@@ -270,7 +274,8 @@ export function FilePicker({
     label,
     formats,
     mediaTypes,
-    images: formats.length > 0 && formats.every((format) => format.mimeType.startsWith('image/')),
+    images: allOf('image/'),
+    recordings: allOf('audio/'),
     multiple,
     fits,
     onUse: (files) => {

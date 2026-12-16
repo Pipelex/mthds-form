@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DEFAULT_FIELD_STRINGS as S } from '../../../react';
 import { AppForm, FIFTY_MB, fileOfSize, pickFiles } from '../../app-form';
 import { amrRecording, unreadableRecording, wavRecording } from '../../recording-samples';
+import { fileSourceOf } from '../../story-file-picker';
 import { atWidth, expectTouchTarget, pinnedTo } from '../../touch-target';
 
 /**
@@ -45,6 +46,11 @@ async function giveEach(canvasElement: HTMLElement, make: () => File): Promise<v
 
 const voiceNote = () => wavRecording('voice-note-delmar.wav', 94);
 const memo = () => amrRecording('site-visit-castel.amr', 94);
+/** Where the host stores the voice note. */
+const VOICE_NOTE_URI = 'pipelex-storage://team/assets/voice-note-delmar.wav';
+/** The host's resolver: the voice note, made in the browser, and nothing else. */
+const resolveStored = (uri: string) =>
+  uri === VOICE_NOTE_URI ? URL.createObjectURL(voiceNote()) : undefined;
 const unreadable = () => unreadableRecording('weekly-sales-meeting.mp3', 640);
 
 async function emptyZone(canvasElement: HTMLElement) {
@@ -120,6 +126,84 @@ export const OneEmpty: Story = { play: async ({ canvasElement }) => emptyZone(ca
 /** A recording given: its name, "1 min 34 s · 734 KB", Replace and Remove, and the player. */
 export const OneGiven: Story = {
   play: async ({ canvasElement }) => givenWithPlayer(canvasElement),
+};
+
+/** The line and the player of the voice note the host stores, in each theme's pane. */
+async function storedWithPlayer(canvasElement: HTMLElement, panes: number) {
+  await waitFor(
+    () => {
+      const metas = [...canvasElement.querySelectorAll('[data-recording-meta]')];
+      expect(metas.map((meta) => meta.textContent)).toEqual(
+        Array.from(
+          { length: panes },
+          () => `${S.recordingLength(94)} · ${S.fileSize(voiceNote().size)}`,
+        ),
+      );
+      expect(canvasElement.querySelectorAll('[data-audio-player]')).toHaveLength(panes);
+    },
+    { timeout: 5000 },
+  );
+}
+
+/**
+ * The host's picker over an audio input: it is told the input takes recordings
+ * (`FilePickerRequest.recordings`), so it words its list as recordings. Left
+ * open so the accessibility check reads it.
+ */
+export const PickerOpen: Story = {
+  name: 'The host’s picker, open',
+  args: { fileSource: fileSourceOf('team') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getAllByText(S.chooseFromSource)[0]!);
+    const dialog = within(await canvas.findByRole('dialog'));
+    await expect(dialog.getByText(/^Recordings your team has added, for/)).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /site-visit-castel\.wav/ })).toBeVisible();
+    await expect(dialog.queryByText('INV-2291.pdf')).toBeNull();
+  },
+};
+
+/** A team with no recording, as the host's picker says it. */
+export const PickerWithNone: Story = {
+  name: 'The host’s picker, no recording',
+  args: { fileSource: fileSourceOf('none') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getAllByText(S.chooseFromSource)[0]!);
+    const dialog = within(await canvas.findByRole('dialog'));
+    await expect(dialog.getByText('Your team has no recordings yet')).toBeVisible();
+  },
+};
+
+/**
+ * A recording chosen from the team's files shows its size as a dropped one
+ * does: the picker hands it back with the file (`SourceFile.size`).
+ */
+export const FromTheTeamsFiles: Story = {
+  name: 'Given, from the team’s files',
+  args: { fileSource: fileSourceOf('team'), resolveUrl: resolveStored },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getAllByText(S.chooseFromSource)[0]!);
+    const dialog = within(await canvas.findByRole('dialog'));
+    await userEvent.click(dialog.getByRole('button', { name: /voice-note-delmar\.wav/ }));
+    await storedWithPlayer(canvasElement, 1);
+  },
+};
+
+/**
+ * A recording the form gets back from an earlier run shows its size too: the
+ * value holds its address alone, and the host answers its size
+ * (`loadFileSize`).
+ */
+export const FromAnEarlierRun: Story = {
+  name: 'Given, from an earlier run',
+  args: {
+    initialValues: { recording: { url: VOICE_NOTE_URI, filename: 'voice-note-delmar.wav' } },
+    resolveUrl: resolveStored,
+    loadFileSize: async () => voiceNote().size,
+  },
+  play: async ({ canvasElement }) => storedWithPlayer(canvasElement, 2),
 };
 
 /** A recording whose length the browser cannot work out: its size alone, and no player. */
