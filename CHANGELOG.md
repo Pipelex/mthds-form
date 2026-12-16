@@ -4,7 +4,12 @@
 
 ### Added
 
+- **The player asks its host for another source of a recording the browser refuses**: `resolveAudioCopy` on `ResultEnvProvider`, for an audio result, a recording in a composite and the recording beside a transcript, and `askCopy` on `AudioPlayer`, for a host that draws the player itself. An `.amr` voice memo then plays from the copy its host made. The player's place says the copy is being prepared, that none came, with Try again, or that the browser cannot play the recording; a copy the browser refuses too is reported to the host (`refused`), which may answer another format; and `onSourceState` tells a view around the player whether there is something to play. Without it, a refused recording loses its player as before. An audio input never asks. See [docs/result-view.md](docs/result-view.md#a-recording-the-browser-refuses-the-hosts-copy).
 - **A form shows that its host is filling it**: `MethodForm` takes `filling`, for the time a host's synthetic inputs are being made. Every control is held read-only and fades under its input's header, a sheen in the team's accent sweeps across each card of the grid, and the cards are `aria-busy`; under `prefers-reduced-motion` the sheen is a still tint. `InputsFillingProvider`, exported from `@pipelex/mthds-form/react`, gives the same state to the `InputCard`s of a host's designed layout, and `InputCard` takes `generated`, which marks its input "Generated" once the host has filled it. See [docs/method-form.md](docs/method-form.md#what-the-component-renders).
+
+### Changed
+
+- **`FieldStrings` has new keys for that (Breaking)**: `audioCopyPreparing`, `audioCopyFailed` and `audioCopyUnavailable`, in English and French. A host that builds a whole `FieldStrings` without spreading one of the package's packs must add them.
 
 ### Fixed
 

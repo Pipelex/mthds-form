@@ -217,6 +217,88 @@ export type ResolveDocumentPdf = (
 ) => AskDocumentPdf | undefined;
 
 /**
+ * What the payload declares about a recording a host is asked for another
+ * source of.
+ */
+export interface AudioCopyRequest {
+  filename?: string;
+  mimeType?: string;
+}
+
+/**
+ * Where another source of a recording stands, in the host's answer: the states
+ * of a {@link DocumentPdfAnswer}, for a recording.
+ *
+ * - `ready`: `url` is where the copy is played. It passes the gate the player
+ *   applies to every address (`AudioPlayer`'s `src`) and must answer range
+ *   requests as that address does. A copy the browser refuses too sends the
+ *   player back to the host (see {@link AudioCopyAsk}). An answer the gate
+ *   refuses, and one whose `url` the browser already refused, read as
+ *   `unavailable`.
+ * - `preparing`: the host is making the copy. The player says so and asks again.
+ * - `failed`: the host could not make the copy. `message`, when the host can
+ *   say why, is shown to the reader as it stands, so it must be in the reader's
+ *   language; with none, the player says the package's `audioCopyFailed`. The
+ *   reader is offered to try again, unless `final` is `true`.
+ * - `unavailable`: the host has no other source, or no more of them. The player
+ *   says the browser cannot play the recording, and asks no more.
+ */
+export type AudioCopyAnswer =
+  | { state: 'ready'; url: string }
+  | { state: 'preparing' }
+  | { state: 'failed'; message?: string; final?: boolean }
+  | { state: 'unavailable' };
+
+/** What the player tells the host each time it asks for another source. */
+export interface AudioCopyAsk {
+  /**
+   * The `url` of each copy the host answered for this recording that the
+   * browser refused, oldest first, as the host wrote it. Empty on the first
+   * question, when the browser refused only the recording itself. A host with a
+   * second format answers it once this holds one, and `unavailable` once it has
+   * nothing more. A host whose links are signed afresh on each answer reads its
+   * length rather than its content.
+   */
+  refused: readonly string[];
+}
+
+/**
+ * One question to the host about one recording the browser refused: where does
+ * another source stand?
+ *
+ * It is asked only once the browser has refused the recording, and again while
+ * the answer is `preparing`, so asking twice must not start the work twice. An
+ * ask that throws, rejects, answers something else or takes longer than thirty
+ * seconds reads as `failed`.
+ */
+export type AskAudioCopy = (ask: AudioCopyAsk) => Promise<AudioCopyAnswer>;
+
+/**
+ * The host's seam for another source of a recording the browser cannot play,
+ * such as an MP3 of an `.amr` voice memo: {@link ResolveDocumentPdf}, for a
+ * recording.
+ *
+ * Deciding and asking are apart for the same reasons. This function is called
+ * while the view renders, for every recording a result draws a player for and
+ * the one behind a transcript, so it is synchronous and pure, and says only
+ * whether the host has a way to another source: with `undefined`, or with no
+ * such function, the recording loses its player once the browser refuses it.
+ * Asking is the {@link AskAudioCopy} it returns. Unlike a document's, it is
+ * asked only once the browser has refused the recording: what a browser plays
+ * is the browser's to say, so the view keeps no list of formats, and a
+ * recording that plays asks nothing.
+ *
+ * Called with the recording's own `url` member, or a
+ * {@link TranscriptRecording}'s `src`, exactly as `resolveUrl` is, and what is
+ * known of it. The copy only ever plays: the recording's name, its link, its
+ * copy control and every download keep the original.
+ *
+ * An audio input never asks, whatever the host offers: a recording the browser
+ * cannot play shows its line alone before the run.
+ */
+export type ResolveAudioCopy = (url: string, request: AudioCopyRequest) => AskAudioCopy | undefined;
+
+/**
  * What the view tells the host when it asks for a document's bytes.
  */
 export interface BytesRequest {
@@ -590,6 +672,13 @@ interface ResultEnv {
    */
   resolveDocumentPdf?: ResolveDocumentPdf;
   /**
+   * Another source of a recording the browser refused to play, such as an MP3
+   * of an `.amr` voice memo, which the player then plays. Optional; unset, or
+   * for a recording it does not answer, the recording loses its player. See
+   * {@link ResolveAudioCopy}.
+   */
+  resolveAudioCopy?: ResolveAudioCopy;
+  /**
    * A stored document's bytes, from which the view draws a PDF it cannot frame.
    * Optional; it takes effect only with `pdfWorker`. See {@link LoadBytes}.
    */
@@ -674,6 +763,7 @@ export function ResultEnvProvider({
   resolveUrls,
   resolveRendition,
   resolveDocumentPdf,
+  resolveAudioCopy,
   loadBytes,
   pdfWorker,
   openExternal,
@@ -715,6 +805,7 @@ export function ResultEnvProvider({
       resolveUrls,
       resolveRendition,
       resolveDocumentPdf,
+      resolveAudioCopy,
       loadBytes,
       pdfWorker,
       openExternal,
@@ -734,6 +825,7 @@ export function ResultEnvProvider({
       resolveUrls,
       resolveRendition,
       resolveDocumentPdf,
+      resolveAudioCopy,
       loadBytes,
       pdfWorker,
       openExternal,
@@ -863,6 +955,11 @@ export function useResolveRendition(): ResolveRendition | undefined {
 /** The host's way to a PDF of a document the browser cannot render, when it supplies one. */
 export function useResolveDocumentPdf(): ResolveDocumentPdf | undefined {
   return use(ResultEnvContext).resolveDocumentPdf;
+}
+
+/** The host's way to another source of a recording the browser refused, when it supplies one. */
+export function useResolveAudioCopy(): ResolveAudioCopy | undefined {
+  return use(ResultEnvContext).resolveAudioCopy;
 }
 
 /** The host's way to a stored document's bytes, when it supplies one. */

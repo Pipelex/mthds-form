@@ -5,10 +5,11 @@ import { CONTRACTS, OUTPUT_FORM } from '../_generated/transcripts';
 import {
   DEFAULT_FIELD_STRINGS,
   ResultEnvProvider,
+  type ResolveAudioCopy,
   type TranscriptRecording,
   type TranscriptRecordingFor,
 } from '../../react';
-import { wavRecording } from '../recording-samples';
+import { amrRecording, wavRecording } from '../recording-samples';
 import { ResultView } from '../result-view';
 import { atWidth, expectTouchTarget, pinnedTo } from '../touch-target';
 import {
@@ -50,9 +51,26 @@ function recordingAt(name: string, seconds: number): TranscriptRecording {
   return { src, name };
 }
 
-type Recording = 'meeting' | 'interview' | 'voice-note' | 'board' | 'none';
+/** A voice memo the browser refuses, and the copy its host plays instead. */
+function memoRecording(): TranscriptRecording {
+  const name = 'weekly-sales-meeting.amr';
+  const src = RECORDINGS.get(name) ?? URL.createObjectURL(amrRecording(name, MEETING_SECONDS));
+  RECORDINGS.set(name, src);
+  return { src, name };
+}
+
+const copyOfTheMemo: ResolveAudioCopy = (url) =>
+  url === RECORDINGS.get('weekly-sales-meeting.amr')
+    ? async () => ({
+        state: 'ready',
+        url: recordingAt('weekly-sales-meeting.wav', MEETING_SECONDS).src,
+      })
+    : undefined;
+
+type Recording = 'memo' | 'meeting' | 'interview' | 'voice-note' | 'board' | 'none';
 
 const RECORDING_FOR: Record<Recording, TranscriptRecordingFor | undefined> = {
+  memo: memoRecording,
   meeting: () => recordingAt('weekly-sales-meeting.wav', MEETING_SECONDS),
   interview: () => recordingAt('site-visit-castel.wav', INTERVIEW_SECONDS),
   'voice-note': () => recordingAt('voice-note-delmar.wav', 94),
@@ -110,7 +128,9 @@ function TranscriptStory({ value, recording, height = 520, header, locale }: Tra
         </div>
       )}
       {recordingFor ? (
-        <ResultEnvProvider transcriptRecording={recordingFor}>{view}</ResultEnvProvider>
+        <ResultEnvProvider transcriptRecording={recordingFor} resolveAudioCopy={copyOfTheMemo}>
+          {view}
+        </ResultEnvProvider>
       ) : (
         view
       )}
@@ -408,5 +428,28 @@ export const InFrench: Story = {
     await expect(within(canvasElement).getAllByText('Sous-titres (.srt)')).toHaveLength(
       BOTH_THEMES,
     );
+  },
+};
+
+/**
+ * The recording is an `.amr` voice memo the browser refuses: the player beside
+ * the transcript plays the copy its host answers, and its lines are clicked as
+ * they are beside any recording.
+ */
+export const PlaysTheHostsCopy: Story = {
+  name: 'A recording the browser refuses → its host’s copy',
+  args: { recording: 'memo' },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const players = [...canvasElement.querySelectorAll('audio')];
+      expect(players).toHaveLength(BOTH_THEMES);
+      for (const player of players) expect(player.readyState).toBeGreaterThan(0);
+    });
+    const copy = RECORDINGS.get('weekly-sales-meeting.wav');
+    for (const player of canvasElement.querySelectorAll('audio'))
+      await expect(player.src).toBe(copy);
+    await expect(
+      within(canvasElement).getAllByRole('button', { name: /^Three is fine with me/ }),
+    ).toHaveLength(BOTH_THEMES);
   },
 };

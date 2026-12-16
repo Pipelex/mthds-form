@@ -107,10 +107,16 @@ export { saveInBrowser } from './save-in-browser';
 // host's own PDF maker for an HTML page. `resolveRendition` is the host's
 // smaller copy of a picture, for a gallery's tiles and a cell's thumbnail, and
 // `resolveDocumentPdf` the host's PDF of a document the browser cannot render.
+// `resolveAudioCopy` is the host's other source of a recording the browser
+// refused to play; a host drawing `AudioPlayer` itself hands it an `askCopy`.
 // `loadBytes` and `pdfWorker` let the view draw a PDF it cannot frame itself,
 // with pdf.js, and `openExternal` is how the links inside it leave the view.
 export type {
+  AskAudioCopy,
   AskDocumentPdf,
+  AudioCopyAnswer,
+  AudioCopyAsk,
+  AudioCopyRequest,
   BytesRequest,
   DocumentPdfAnswer,
   DocumentPdfRequest,
@@ -124,6 +130,7 @@ export type {
   ProseImages,
   RenderPdf,
   RenditionRequest,
+  ResolveAudioCopy,
   ResolveDocumentPdf,
   ResolveRendition,
   ResolveShareUrl,
@@ -144,6 +151,7 @@ export {
   useOpenExternal,
   usePdfWorker,
   useProseImages,
+  useResolveAudioCopy,
   useResolveDocumentPdf,
   useResolveRendition,
   useResolveShareUrl,

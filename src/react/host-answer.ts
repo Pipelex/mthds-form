@@ -1,30 +1,42 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AskDocumentPdf, DocumentPdfAnswer } from './result-env';
 
 /**
- * How long one ask may take. An ask answers where the PDF stands and does not
- * wait for the PDF, so one still running after this is stuck rather than busy.
+ * Where something a host makes from a file stands: a document's PDF
+ * (`DocumentPdfAnswer`) or another source of a recording (`AudioCopyAnswer`),
+ * whose public types say what each state means to their view.
  */
-export const DOCUMENT_PDF_ASK_TIMEOUT_MS = 30_000;
+type HostAnswer =
+  | { state: 'ready'; url: string }
+  | { state: 'preparing' }
+  | { state: 'failed'; message?: string; final?: boolean }
+  | { state: 'unavailable' };
+
+type AskHost = () => Promise<HostAnswer>;
 
 /**
- * How long the view keeps asking while a PDF is being prepared, from the first
+ * How long one ask may take. An ask answers where the file stands and does not
+ * wait for it, so one still running after this is stuck rather than busy.
+ */
+export const HOST_ASK_TIMEOUT_MS = 30_000;
+
+/**
+ * How long the view keeps asking while a file is being prepared, from the first
  * ask. Longer than a conversion should ever take, so that reaching it means the
  * work is stuck; the reader is then offered to try again, rather than a spinner
  * that turns for as long as the tab stays open.
  */
-export const DOCUMENT_PDF_PREPARING_LIMIT_MS = 180_000;
+export const HOST_PREPARING_LIMIT_MS = 180_000;
 
-/** The wait before the first ask again: most small documents are done by then. */
+/** The wait before the first ask again: most small files are done by then. */
 const FIRST_WAIT_MS = 1_500;
 /** How much longer each further wait is, so a long conversion is asked about less often. */
 const WAIT_GROWTH = 1.5;
 const LONGEST_WAIT_MS = 10_000;
 
-const PREPARING: DocumentPdfAnswer = { state: 'preparing' };
-const FAILED: DocumentPdfAnswer = { state: 'failed' };
+const PREPARING: HostAnswer = { state: 'preparing' };
+const FAILED: HostAnswer = { state: 'failed' };
 
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value !== '';
@@ -36,20 +48,20 @@ const isNonEmptyString = (value: unknown): value is string =>
  * throw inside the render that shows it.
  *
  * So an ask that throws, rejects, takes longer than
- * `DOCUMENT_PDF_ASK_TIMEOUT_MS` or answers something other than a state reads
+ * `HOST_ASK_TIMEOUT_MS` or answers something other than a state reads
  * as `failed`, and so does a `ready` whose `url` is not a non-empty string. A
  * `failed` whose `message` is not a non-empty string carries none, so the view
  * says its own words, and it is `final` only when the host said exactly `true`,
  * so that a loosely typed answer never takes the reader's Try again away. A
  * string URL is left to the view's URL and frame gates.
  */
-async function askOnce(ask: AskDocumentPdf): Promise<DocumentPdfAnswer> {
+async function askOnce(ask: AskHost): Promise<HostAnswer> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<DocumentPdfAnswer>((resolve) => {
-    timer = setTimeout(() => resolve(FAILED), DOCUMENT_PDF_ASK_TIMEOUT_MS);
+  const timeout = new Promise<HostAnswer>((resolve) => {
+    timer = setTimeout(() => resolve(FAILED), HOST_ASK_TIMEOUT_MS);
   });
   try {
-    const answer = (await Promise.race([ask(), timeout])) as DocumentPdfAnswer | undefined;
+    const answer = (await Promise.race([ask(), timeout])) as HostAnswer | undefined;
     switch (answer?.state) {
       case 'ready':
         return isNonEmptyString(answer.url) ? answer : FAILED;
@@ -72,48 +84,54 @@ async function askOnce(ask: AskDocumentPdf): Promise<DocumentPdfAnswer> {
   }
 }
 
-export interface DocumentPdf {
-  /** Where the PDF stands. It reads `preparing` until the first answer arrives. */
-  answer: DocumentPdfAnswer;
-  /** Asks from the start after a failure, as a reader's "Try again" does. */
-  retry: () => void;
+export interface HostAnswerState {
+  /** Where the file stands. It reads `preparing` until the first answer arrives. */
+  answer: HostAnswer;
+  /** Asks from the start, as a reader's "Try again" does after a failure. */
+  restart: () => void;
 }
 
 /**
- * The state of one document's preview: asks the host when it mounts, and again
- * while the answer is `preparing`.
+ * The state of one file a host makes: asks the host as soon as there is a
+ * question, and again while the answer is `preparing`. With `ask` undefined
+ * nothing is asked, and the asking stops when it becomes so or when the
+ * component holding it unmounts.
  *
- * The component holding it is mounted only while the preview is open, so
- * closing the preview is what stops the asking, and a document's preview is
- * keyed by the document, so an answer about the last document never lands on
- * the next one.
+ * A document's preview mounts its holder only while it is open and keys it by
+ * the document, so closing the preview stops the asking and an answer about
+ * the last document never lands on the next one. The audio player holds it
+ * throughout and calls `restart` with each new question.
  *
  * The host's function is read fresh for each ask rather than being a dependency
  * of the loop: a host that writes it inline hands over a new one on every
  * render, and a host re-rendering while a run is polled would otherwise restart
  * the loop on every poll.
  */
-export function useDocumentPdf(ask: AskDocumentPdf): DocumentPdf {
-  const [answer, setAnswer] = useState<DocumentPdfAnswer>(PREPARING);
+export function useHostAnswer(ask: AskHost | undefined): HostAnswerState {
+  const [answer, setAnswer] = useState<HostAnswer>(PREPARING);
   const [attempt, setAttempt] = useState(0);
   const latestAsk = useRef(ask);
+  const asking = ask !== undefined;
 
   useEffect(() => {
     latestAsk.current = ask;
   });
 
   useEffect(() => {
+    if (!asking) return;
     let stale = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const started = Date.now();
     const askAgain = async (wait: number) => {
-      const asked = await askOnce(latestAsk.current);
+      const question = latestAsk.current;
+      if (stale || !question) return;
+      const asked = await askOnce(question);
       if (stale) return;
       if (asked.state !== 'preparing') {
         setAnswer(asked);
         return;
       }
-      if (Date.now() + wait - started > DOCUMENT_PDF_PREPARING_LIMIT_MS) {
+      if (Date.now() + wait - started > HOST_PREPARING_LIMIT_MS) {
         setAnswer(FAILED);
         return;
       }
@@ -124,12 +142,12 @@ export function useDocumentPdf(ask: AskDocumentPdf): DocumentPdf {
       stale = true;
       clearTimeout(timer);
     };
-  }, [attempt]);
+  }, [attempt, asking]);
 
-  const retry = useCallback(() => {
+  const restart = useCallback(() => {
     setAnswer(PREPARING);
     setAttempt((current) => current + 1);
   }, []);
 
-  return { answer, retry };
+  return { answer, restart };
 }
