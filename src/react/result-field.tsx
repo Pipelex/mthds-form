@@ -2778,7 +2778,8 @@ function ObjectTable({
     // rules query, so the table answers to its own width rather than the
     // viewport's, and it takes no focus while nothing scrolls, since the stop
     // would have nothing to do. It still clips to its rounded border, and takes
-    // focus again only while its headers' words make it overflow (`overflows`).
+    // focus again only while its headers' words or a total make it overflow
+    // (`overflows`).
     <>
       <div
         ref={scrollerRef}
