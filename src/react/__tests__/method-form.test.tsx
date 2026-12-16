@@ -14,6 +14,8 @@ import type { RunField } from '../../core/descriptor';
 import { getPipeInputForm } from '../../core/derive';
 import { narrowFileFormats } from '../../core/narrow-file-formats';
 import type { InputForm } from 'mthds/protocol';
+import { FieldPresentationProvider } from '../field-presentation';
+import { FieldRenderer } from '../field-renderer';
 import { InputsFillingProvider } from '../inputs-filling';
 import {
   InputCard,
@@ -467,6 +469,52 @@ describe('inputs a host is filling', () => {
     );
     for (const card of cards(container)) expect(card).not.toHaveAttribute('aria-busy');
     for (const control of controls(container)) expect(control).toBeEnabled();
+  });
+
+  it('holds the disclosure that would write an optional structure, and no other', () => {
+    const toggles = () => screen.getAllByRole('button', { name: /^\+? ?1 optional/ });
+    const { unmount } = render(<Harness {...SHOP} formProps={{ filling: true }} />);
+    expect(toggles()).toHaveLength(2);
+    for (const toggle of toggles()) expect(toggle).toBeDisabled();
+    unmount();
+    // Over a plain input it only shows and hides, which writes nothing.
+    render(<Harness {...ATTACHMENTS} formProps={{ filling: true }} />);
+    for (const toggle of screen.getAllByRole('button', { name: /optional/ })) {
+      expect(toggle).toBeEnabled();
+    }
+  });
+
+  it('keeps what the form shows when a host gives the prop for the fill alone', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Harness {...ATTACHMENTS} />);
+    await user.click(screen.getByRole('button', { name: /optional/ }));
+    const opened = screen.getByRole('button', { name: /optional/ });
+    expect(opened).toHaveAttribute('aria-expanded', 'true');
+    for (const formProps of [{ filling: true }, {}]) {
+      rerender(<Harness {...ATTACHMENTS} formProps={formProps} />);
+      // The same element: nothing was mounted again.
+      expect(screen.getByRole('button', { name: /optional/ })).toBe(opened);
+      expect(opened).toHaveAttribute('aria-expanded', 'true');
+    }
+  });
+
+  it('marks the input of a designed layout’s card once the host has filled it', () => {
+    const field = (generated: boolean) => (
+      <FieldPresentationProvider presentation="app">
+        <InputCard generated={generated}>
+          <FieldRenderer
+            field={{ kind: 'text', name: 'supplier', required: true, conceptRef: 'native.Text' }}
+            id="supplier"
+            value="Kestrel Metals SA"
+            onChange={() => {}}
+          />
+        </InputCard>
+      </FieldPresentationProvider>
+    );
+    const { rerender } = render(field(true));
+    expect(screen.getByText('Generated')).toBeInTheDocument();
+    rerender(field(false));
+    expect(screen.queryByText('Generated')).not.toBeInTheDocument();
   });
 
   it('says a stack, which has no card, is busy as a whole', () => {

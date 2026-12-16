@@ -38,6 +38,15 @@ export function useInputsFilling(): boolean {
 const SWEEP_MS = 1100;
 
 /**
+ * Where the sheen's background sits as a sweep starts and ends. They are one
+ * tile apart, so the loop has no seam: the background is 2.5 times as wide as
+ * the card (`linkSheenClass`), so a position of P percent lays it at -1.5 P of
+ * the card's width, and 500/3 percent is the 2.5 widths of one tile.
+ */
+const SWEEP_FROM = '120% 0';
+const SWEEP_TO = 'calc(120% - 500% / 3) 0';
+
+/**
  * Fades an input's control under its header while the input is filled: what
  * stands beside the header (`data-input-header`, one per input of an `app`)
  * is the control and what belongs to it. The header stays at full strength,
@@ -85,7 +94,7 @@ export function useFillingCard(filling: boolean): FillingCard {
       sweep?.cancel();
       sweep = reduced.matches
         ? null
-        : card.animate([{ backgroundPosition: '120% 0' }, { backgroundPosition: '-120% 0' }], {
+        : card.animate([{ backgroundPosition: SWEEP_FROM }, { backgroundPosition: SWEEP_TO }], {
             duration: SWEEP_MS,
             iterations: Infinity,
             pseudoElement: '::after',

@@ -1021,14 +1021,18 @@ export function MethodForm({
   filling,
   ...props
 }: MethodFormProps) {
+  // Always mounted, around whatever `filling` comes to: a host that gives the
+  // prop for the fill alone would otherwise remount every input as it starts
+  // and ends, and lose what each holds of its own (a file being made, pasted
+  // JSON, an open group).
+  const inherited = useInputsFilling();
   let body: ReactNode = (
-    <FramedFormContext value={framed ?? false}>
-      <MethodFormFields {...props} framed={framed} />
-    </FramedFormContext>
+    <InputsFillingProvider filling={filling ?? inherited}>
+      <FramedFormContext value={framed ?? false}>
+        <MethodFormFields {...props} framed={framed} />
+      </FramedFormContext>
+    </InputsFillingProvider>
   );
-  if (filling !== undefined) {
-    body = <InputsFillingProvider filling={filling}>{body}</InputsFillingProvider>;
-  }
   if (presentation) {
     body = (
       <FieldPresentationProvider presentation={presentation}>{body}</FieldPresentationProvider>
@@ -1309,7 +1313,13 @@ function MethodFormFields({
     />
   );
   const optionalToggle = (folded.length > 0 || structureOpen) && (
-    <OptionalToggle count={folded.length} expanded={expanded} onToggle={toggle} noun="input" />
+    <OptionalToggle
+      count={folded.length}
+      expanded={expanded}
+      onToggle={toggle}
+      noun="input"
+      disabled={hasStructure && disabled}
+    />
   );
   const foldedGroupToggle = roleFolded.length > 0 && (
     <button
@@ -1505,9 +1515,19 @@ function isFilled(value: unknown): boolean {
  * none. The plain form's grid draws one per input, and a host's designed
  * layout wraps each input it places in the same card, so both layouts show
  * the same Input field. While the inputs are being filled
- * (`InputsFillingProvider`), the card shows it.
+ * (`InputsFillingProvider`), the card shows it, and once they are, a host
+ * marks each input it filled with `generated`.
  */
-export function InputCard({ fill = false, children }: { fill?: boolean; children: ReactNode }) {
+export function InputCard({
+  fill = false,
+  generated = false,
+  children,
+}: {
+  fill?: boolean;
+  /** The input holds what the host filled it with: its header says "Generated", as `MethodForm`'s `generated` has it. */
+  generated?: boolean;
+  children: ReactNode;
+}) {
   const card = useFillingCard(useInputsFilling());
   return (
     <InputCardContext value>
@@ -1522,7 +1542,7 @@ export function InputCard({ fill = false, children }: { fill?: boolean; children
             card.className,
           )}
         >
-          {children}
+          <GeneratedInputContext value={generated}>{children}</GeneratedInputContext>
         </div>
       </InputFillContext>
     </InputCardContext>

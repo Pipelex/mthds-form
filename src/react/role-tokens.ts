@@ -147,7 +147,8 @@ export const linkTintFillClass =
 /**
  * The sheen over an input being filled (`./inputs-filling`), drawn on the
  * box's `::after`: a slanted band of `--link` at 22% around a white glint,
- * wide enough to sweep in from one side and out at the other. Under reduced
+ * repeated every 2.5 widths of the box, so one band follows another as the
+ * first leaves. Under reduced
  * motion the band would stand still halfway across, so the box takes a flat
  * tint of the same colour instead.
  */
