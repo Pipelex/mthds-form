@@ -52,6 +52,12 @@ import {
   type FieldPresentation,
 } from './field-presentation';
 import { FieldStringsProvider, useFieldStrings, type FieldStrings } from './field-strings';
+import {
+  fillingFadeClass,
+  InputsFillingProvider,
+  useFillingCard,
+  useInputsFilling,
+} from './inputs-filling';
 import { OptionalToggle } from './optional-toggle';
 import type { LoadBytes, OpenExternal, PdfWorkerConfig } from './result-env';
 import { destinationOf, movedId, type RowMove } from './row-moves';
@@ -974,6 +980,18 @@ export interface MethodFormProps {
    * The host removes a name once that input changes.
    */
   generated?: ReadonlySet<string>;
+  /**
+   * Whether the host is filling the inputs: its synthetic inputs are being
+   * made, and land in the form once they are. Every control is held read-only,
+   * as with `disabled`, and the inputs show that their values are on their
+   * way: in `app` each control fades under its header, and in the grid a
+   * sheen sweeps across each card, kept still under `prefers-reduced-motion`.
+   * Each card, or a stack as a whole, is `aria-busy`. The host announces what
+   * it is doing in its own live region, since it alone knows what it is
+   * making. Absent, the nearest `InputsFillingProvider` applies. See
+   * docs/method-form.md, "Inputs being filled".
+   */
+  filling?: boolean;
   /** `FieldEnv.maxFileBytes`: the upload limit, checked in the browser before anything is sent. */
   maxFileBytes?: number;
   /** `FieldEnv.upgradeHref`: where the over-the-limit line's "Upgrade plan" goes. */
@@ -995,12 +1013,22 @@ export interface MethodFormProps {
  * disclosure folds and opens exactly as the one inside a structure does,
  * optional structures included.
  */
-export function MethodForm({ locale, strings, presentation, framed, ...props }: MethodFormProps) {
+export function MethodForm({
+  locale,
+  strings,
+  presentation,
+  framed,
+  filling,
+  ...props
+}: MethodFormProps) {
   let body: ReactNode = (
     <FramedFormContext value={framed ?? false}>
       <MethodFormFields {...props} framed={framed} />
     </FramedFormContext>
   );
+  if (filling !== undefined) {
+    body = <InputsFillingProvider filling={filling}>{body}</InputsFillingProvider>;
+  }
   if (presentation) {
     body = (
       <FieldPresentationProvider presentation={presentation}>{body}</FieldPresentationProvider>
@@ -1016,7 +1044,10 @@ export function MethodForm({ locale, strings, presentation, framed, ...props }: 
   return body;
 }
 
-type MethodFormFieldsProps = Omit<MethodFormProps, 'locale' | 'strings' | 'presentation'>;
+type MethodFormFieldsProps = Omit<
+  MethodFormProps,
+  'locale' | 'strings' | 'presentation' | 'filling'
+>;
 
 /**
  * The hairline a framed form sets between a structure's section and any
@@ -1035,7 +1066,7 @@ const SECTION_RULES =
 
 function MethodFormFields({
   form,
-  disabled,
+  disabled: disabledGiven,
   allowUrl: allowUrlGiven,
   pictureOrigins: pictureOriginsGiven,
   resolveUrl,
@@ -1055,6 +1086,9 @@ function MethodFormFields({
 }: MethodFormFieldsProps) {
   const s = useFieldStrings();
   const presentation = useFieldPresentation();
+  const filling = useInputsFilling();
+  // A value typed while the host fills the form would be lost to the fill.
+  const disabled = disabledGiven || filling;
   const [showOptional, setShowOptional] = useState(false);
   // The folded group's disclosure: the person's own choice, which a refusal or
   // a host's error on one of its inputs opens once (see below) and which only
@@ -1350,7 +1384,16 @@ function MethodFormFields({
   return (
     <ChosenFileSizesContext value={chosenSizes}>
       <PatternBreachesContext value={patternBreaches}>
-        <div className={cn('space-y-6', framed && SECTION_RULES, className)}>
+        <div
+          // A stack draws no card for the sheen to cross, so its controls fade alone.
+          aria-busy={filling || undefined}
+          className={cn(
+            'space-y-6',
+            framed && SECTION_RULES,
+            filling && fillingFadeClass,
+            className,
+          )}
+        >
           {example}
           {visible.map(renderField)}
           {optionalToggle}
@@ -1461,17 +1504,22 @@ function isFilled(value: unknown): boolean {
  * narrow, and the box a structure inside would draw of its own, so it draws
  * none. The plain form's grid draws one per input, and a host's designed
  * layout wraps each input it places in the same card, so both layouts show
- * the same Input field.
+ * the same Input field. While the inputs are being filled
+ * (`InputsFillingProvider`), the card shows it.
  */
 export function InputCard({ fill = false, children }: { fill?: boolean; children: ReactNode }) {
+  const card = useFillingCard(useInputsFilling());
   return (
     <InputCardContext value>
       <InputFillContext value={fill}>
         <div
+          ref={card.ref}
           data-input-card=""
+          aria-busy={card['aria-busy']}
           className={cn(
             'flex min-w-0 flex-col rounded-xl border border-border bg-card px-[18px] pt-4 pb-[18px] text-foreground @container',
             fill && 'flex-1',
+            card.className,
           )}
         >
           {children}

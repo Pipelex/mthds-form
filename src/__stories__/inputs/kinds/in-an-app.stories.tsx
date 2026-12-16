@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { atWidth, pinnedTo } from '../../touch-target';
 import { AppForm, FIFTY_MB, picture } from '../../app-form';
 import { fileSourceOf } from '../../story-file-picker';
@@ -36,6 +36,56 @@ export const ImagesFilled: Story = {
     },
   },
 };
+
+/**
+ * **Being filled**: the host's synthetic inputs are being made. Every card
+ * shimmers, its header stays readable, and its control fades and takes
+ * nothing, until the values land.
+ */
+export const BeingFilled: Story = {
+  args: { filling: true },
+  play: async ({ canvasElement }) => {
+    const cards = [...canvasElement.querySelectorAll<HTMLElement>('[data-input-card]')];
+    await expect(cards.length).toBeGreaterThan(1);
+    for (const card of cards) {
+      await expect(card).toHaveAttribute('aria-busy', 'true');
+      await expect(getComputedStyle(card, '::after').backgroundImage).toContain('linear-gradient');
+      const sweeps = card
+        .getAnimations({ subtree: true })
+        .filter((each) => (each.effect as KeyframeEffect).pseudoElement === '::after');
+      await expect(sweeps.map((each) => each.playState)).toEqual(['running']);
+      const header = card.querySelector<HTMLElement>('[data-input-header]')!;
+      await expect(getComputedStyle(header).opacity).toBe('1');
+      await waitFor(() =>
+        expect(Number(getComputedStyle(header.nextElementSibling!).opacity)).toBeLessThan(1),
+      );
+      for (const control of card.querySelectorAll('input, textarea, button')) {
+        await expect(control).toBeDisabled();
+      }
+    }
+  },
+};
+
+/**
+ * **Filled by the host**: the fill has landed, so each card holds its value,
+ * says "Generated" and is the person's again.
+ */
+export const JustFilled: Story = {
+  args: {
+    ...ImagesFilled.args,
+    filling: false,
+    generated: ['photos', 'supplier', 'deep_check'],
+  },
+  play: async ({ canvasElement }) => {
+    for (const card of canvasElement.querySelectorAll('[data-input-card]')) {
+      await expect(card).not.toHaveAttribute('aria-busy');
+    }
+    await expect(within(canvasElement).getAllByText('Generated').length).toBeGreaterThan(0);
+  },
+};
+
+/** **Being filled, one under the other**: a stack has no card to shimmer, so its controls fade alone. */
+export const StackedBeingFilled: Story = { args: { layout: 'stack', filling: true } };
 
 /** One under the other, the `stack` layout a host's own panel takes. */
 export const Stacked: Story = { args: { layout: 'stack' } };

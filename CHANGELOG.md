@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **A form shows that its host is filling it**: `MethodForm` takes `filling`, for the time a host's synthetic inputs are being made. Every control is held read-only and fades under its input's header, a sheen in the team's accent sweeps across each card of the grid, and the cards are `aria-busy`; under `prefers-reduced-motion` the sheen is a still tint. `InputsFillingProvider`, exported from `@pipelex/mthds-form/react`, gives the same state to the `InputCard`s of a host's designed layout. See [docs/method-form.md](docs/method-form.md#what-the-component-renders).
+
 ## [v0.55.0] - 2026-12-16
 
 ### Added

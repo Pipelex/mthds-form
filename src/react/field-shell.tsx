@@ -206,7 +206,7 @@ export function FieldHeader({
   return (
     // The aside wraps under the label once the header is too narrow for both,
     // rather than squeezing the label to a letter.
-    <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+    <div data-input-header="" className="flex flex-wrap items-start gap-x-3 gap-y-2">
       <div className="flex min-w-[min(100%,8rem)] flex-1 flex-col gap-[3px]">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <Label

@@ -58,6 +58,7 @@ export type {
   UseMethodFormOptions,
 } from './method-form';
 export { InputCard, MethodForm, useMethodForm } from './method-form';
+export { InputsFillingProvider } from './inputs-filling';
 
 // The two optional host seams beside the upload, as controls. A form given a
 // file source offers the team's files on every file field (`FieldEnv.fileSource`
