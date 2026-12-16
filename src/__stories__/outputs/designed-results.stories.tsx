@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import { ResultView } from '../result-view';
 import { CONTRACTS, OUTPUT_FORM } from '../_generated/meaning';
 import { PAYLOADS } from '../_generated/meaning.payloads';
@@ -51,7 +51,10 @@ interface Link {
   response_ms: number;
 }
 const links = PAYLOADS['meaning.links_checked'] as Link[];
-const itinerary = PAYLOADS['meaning.itinerary'] as { estimated_total: number };
+const itinerary = PAYLOADS['meaning.itinerary'] as {
+  estimated_total: number;
+  costs: { amount: number }[];
+};
 const invoice = PAYLOADS['meaning.invoice'] as {
   total: number;
   lines: { quantity: number; unit_price: number }[];
@@ -181,4 +184,57 @@ export const MoneyInFrench: Story = {
     value: PAYLOADS['meaning.invoice'],
     locale: 'fr',
   },
+};
+
+/**
+ * A header's tooltip, opened from the keyboard: the column's name in the
+ * method, its type in words and its description.
+ */
+export const HeaderTooltip: Story = {
+  args: { presentation: 'studio' },
+  play: async ({ canvasElement }) => {
+    const header = [...canvasElement.querySelectorAll<HTMLElement>('thead th [tabindex="0"]')].find(
+      (label) => label.textContent === 'status',
+    )!;
+    header.focus();
+    await waitFor(async () => {
+      const facts = document.querySelector('[data-column-facts]');
+      await expect(facts).toHaveTextContent('status');
+      await expect(facts).toHaveTextContent('Choice');
+      await expect(facts).toHaveTextContent('What the check found');
+    });
+  },
+};
+
+/** The costs' total is whole: written as the payload sums, on one line, in a box that does not scroll. */
+const costsFoot: Story['play'] = async ({ canvasElement }) => {
+  const total = itinerary.costs.reduce((sum, cost) => sum + cost.amount, 0);
+  const figures = [...canvasElement.querySelectorAll('tfoot [data-aggregate="sum"] .tabular-nums')];
+  await expect(figures).toHaveLength(BOTH_THEMES);
+  for (const figure of figures) {
+    await expect(figure).toHaveTextContent(euros(total));
+    await expect(figure.getClientRects()).toHaveLength(1);
+    const box = figure.closest('[data-table-box]')!;
+    await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+  }
+};
+
+/**
+ * The trip's costs in a table that fits its box, at a phone's width: the total
+ * ends the table and its figure stays on one line, with nothing scrolling sideways.
+ */
+export const TotalOnAPhone: Story = {
+  args: {
+    pipeCode: 'itinerary',
+    value: PAYLOADS['meaning.itinerary'],
+    width: 343,
+    tableLayout: 'stack',
+  },
+  play: costsFoot,
+};
+
+/** The same table at a desktop column's width. */
+export const TotalInAFittingTable: Story = {
+  args: { ...TotalOnAPhone.args, width: 720 },
+  play: costsFoot,
 };

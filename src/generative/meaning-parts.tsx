@@ -307,10 +307,10 @@ function Cell({
 
 export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
   const { field, value, side } = useMeaningField(props.path);
+  const s = useFieldStrings();
   if (!field || field.kind !== 'list') return <Unresolved path={props.path} side={side} />;
   const item = field.item.kind === 'object' ? field.item : undefined;
   const rows = Array.isArray(value) ? value : [];
-  const s = useFieldStrings();
   // Each column with the member it shows, however its path is written; a total
   // or an average is the kernel's, over the item's own members.
   const shown = (props.columns ?? []).map((column) => ({
@@ -394,20 +394,27 @@ export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
                       return rowName === undefined ? (
                         <td key={path} />
                       ) : (
-                        <th key={path} scope="row" className="px-2.5 py-1.5 text-start">
+                        <th
+                          key={path}
+                          scope="row"
+                          className="px-2.5 py-1.5 text-start font-semibold"
+                        >
                           {rowName}
                         </th>
                       );
                     }
+                    // The first cell names the row even when it holds a figure.
+                    const FootCell = rowName === undefined ? 'td' : 'th';
                     return (
-                      <td
+                      <FootCell
                         key={path}
+                        {...(rowName === undefined ? {} : { scope: 'row' })}
                         data-aggregate={rule}
-                        className={cn('px-2.5 py-1.5 text-end', face)}
+                        className={cn('px-2.5 py-1.5 text-end font-semibold', face)}
                       >
-                        {rowName !== undefined && <span className="mr-2">{rowName}</span>}
+                        {rowName !== undefined && `${rowName} `}
                         <NumberText field={member} value={total} cents={cents} />
-                      </td>
+                      </FootCell>
                     );
                   })}
                 </tr>

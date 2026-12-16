@@ -10,7 +10,7 @@
 
 ### Changed
 
-- **A table's totals are its last row**: "Total", or "Average", in bold, each figure under its own column, where they were a strip under the table. Only a list drawn as cards, and a column the table's budget hides, keep the strip. `data-aggregates` is now on the table's `tfoot`, and `data-aggregate` on each figure's cell.
+- **A table's totals are its last row**: "Total", or "Average", in bold, each figure under its own column, where they were a strip under the table. Only a list that is not a table, such as one drawn as cards, and a column the table's budget hides keep the strip. `data-aggregates` is now on the table's `tfoot`, and `data-aggregate` on each figure's cell.
 - **A whole amount of money has no decimals (Breaking)**: `formatFieldNumber` writes `€4,120` where it wrote `€4,120.00`, in a result, an input's examples and its limits alike. In a table, a column where one amount has cents writes them on every amount.
 - **`FieldStrings` has two new keys (Breaking)**: `typeName(type)` and `typeList(item)` word a column's type, in English and French. A host that builds a whole `FieldStrings` without spreading one of the package's packs must add them.
 

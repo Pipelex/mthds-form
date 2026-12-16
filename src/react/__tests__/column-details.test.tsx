@@ -129,8 +129,13 @@ describe('a table’s totals', () => {
   });
 
   it('name the row beside the sum when the first column is the one summed', () => {
-    const { foot } = table([money('invoiced', 'sum'), text('supplier')], INVOICES);
-    expect(foot()).toEqual([['Total€5,091.05', '']]);
+    const { foot } = table(
+      [money('invoiced', 'sum'), text('supplier'), money('ordered', 'sum')],
+      INVOICES,
+    );
+    expect(foot()).toEqual([['Total €5,091.05', '', '€5,000']]);
+    // That cell is the row's header, so the next figure is read under "Total".
+    expect(screen.getByRole('rowheader', { name: 'Total €5,091.05' })).toBeTruthy();
   });
 
   it('stand clear of the chevron column, and name a hidden column’s total under the table', () => {
@@ -145,10 +150,37 @@ describe('a table’s totals', () => {
     const { container } = table(fields, INVOICES, { tableLayout: 'stack' });
     const total = container.querySelector('[data-aggregate="sum"]')!;
     expect(total.firstElementChild?.textContent).toBe('Invoiced');
-    expect(total.getAttribute('data-fit')).toBe('€5,091.05');
+    // While it is a table, its figure never breaks inside its digits.
+    expect(total.querySelector('.wrap-anywhere .tabular-nums')).toBeNull();
     // An empty cell is gone with the header once the rows are blocks.
     const empty = [...container.querySelectorAll('tfoot td')].find((td) => !td.textContent)!;
     expect(empty.className).toContain('@max-[640px]:hidden');
+  });
+});
+
+describe('a list that is not a table', () => {
+  const listOf = (conceptRef: string, fields: RunField[]): ListRunField => ({
+    kind: 'list',
+    name: 'output',
+    required: true,
+    item: { kind: 'object', name: 'output', conceptRef, required: true, fields },
+  });
+  const probability = number('probability', { aggregate: 'average' });
+  const verdict: RunField = { kind: 'boolean', name: 'answer', required: true };
+
+  it.each([
+    ['verdicts', 'native.YesNo', 'app', [{ answer: true, probability: 0.5 }]],
+    ['pages', 'native.Page', 'studio', [{ text: 'One', probability: 0.5 }]],
+    ['transcripts', 'native.Transcript', 'studio', [{ text: 'One', probability: 0.5 }]],
+    ['search results', 'native.SearchResult', 'app', [{ answer: 'One', probability: 0.5 }]],
+  ] as const)('names its average in a strip under the list: %s', (_, concept, as, value) => {
+    const { container } = render(
+      <FieldPresentationProvider presentation={as}>
+        <ResultField field={listOf(concept, [verdict, probability])} value={value} />
+      </FieldPresentationProvider>,
+    );
+    expect(container.querySelector('tfoot')).toBeNull();
+    expect(container.querySelector('[data-aggregate="average"]')?.textContent).toContain('0.5');
   });
 });
 

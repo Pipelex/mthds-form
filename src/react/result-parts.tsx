@@ -12,7 +12,7 @@
 
 import type { EnumRunField, NumberRunField, ObjectRunField, RunField } from '../core';
 import { intentOf, memberWithPart, optionTone, partOf } from '../core/hints';
-import { amountsHaveCents, formatFieldNumber } from '../core/number-format';
+import { amountsHaveCents, formatFieldNumber, isCurrencyUnit } from '../core/number-format';
 import { ownProp } from '../core/own-property';
 import { optionLabeler } from './enum-field';
 import { fieldLabel, useFieldPresentation } from './field-presentation';
@@ -363,7 +363,7 @@ export function columnHasCents(
   aggregates: readonly ColumnAggregate[],
   read?: (item: unknown) => unknown,
 ): boolean {
-  if (field?.kind !== 'number') return false;
+  if (field?.kind !== 'number' || !isCurrencyUnit(field.unit)) return false;
   return amountsHaveCents(field, [
     ...columnNumbers(field, items, read ?? ((item) => memberOf(item, field.name))),
     ...aggregates.filter((aggregate) => aggregate.field === field).map(({ value }) => value),

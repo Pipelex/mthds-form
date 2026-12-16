@@ -3103,33 +3103,24 @@ function ObjectTable({
                         <th
                           key={column.name}
                           scope="row"
-                          className={cn('px-3 py-2 align-top', stacked?.cell)}
+                          className={cn('px-3 py-2 align-top font-semibold', stacked?.cell)}
                         >
                           {rowName}
                         </th>
                       );
                     }
-                    const cents = withCents.has(column);
-                    const face = columnFace(column);
+                    // A table whose first column is itself a total has no empty
+                    // cell to name the row in, so that cell is the row's header
+                    // and holds the word beside the figure.
+                    const FootCell = rowName === undefined ? 'td' : 'th';
                     return (
-                      <td
+                      <FootCell
                         key={column.name}
+                        {...(rowName === undefined ? {} : { scope: 'row' })}
                         data-aggregate={rule}
-                        {...(floorsWords(column)
-                          ? {
-                              'data-fit': cellTitle(
-                                column,
-                                value,
-                                presentation,
-                                s.numberLocale,
-                                cents,
-                              ),
-                            }
-                          : {})}
                         className={cn(
-                          'px-3 py-2 align-top',
+                          'px-3 py-2 align-top font-semibold',
                           stacked ? stacked.numberCell : 'text-right',
-                          floorsWords(column) && cn(WORD_FLOOR, face.floor),
                           stacked?.cell,
                         )}
                       >
@@ -3144,13 +3135,15 @@ function ObjectTable({
                             {fieldLabel(column.title, column.name, presentation)}
                           </span>
                         )}
-                        <div className={cn(fits && FIT_CELL, face.cell)}>
-                          {/* A table whose first column is itself a total has no
-                            empty cell to name the row in. */}
-                          {rowName !== undefined && <span className="mr-2">{rowName}</span>}
-                          <NumberText field={column} value={value} cents={cents} />
+                        {/* Never `FIT_CELL`, in a table that fits its box: a
+                          total is wider than the amounts above it, and one
+                          broken inside its digits is misread. The space is
+                          where the word and the figure part when they must. */}
+                        <div className={columnFace(column).cell}>
+                          {rowName !== undefined && `${rowName} `}
+                          <NumberText field={column} value={value} cents={withCents.has(column)} />
                         </div>
-                      </td>
+                      </FootCell>
                     );
                   })}
                 </tr>
@@ -4709,6 +4702,25 @@ function ResultNode({
         memberWithPart(element.fields, 'title') !== undefined &&
         (memberWithPart(element.fields, 'summary') !== undefined ||
           memberWithPart(element.fields, 'verdict') !== undefined);
+      const asValues =
+        isNativeValueNode(field.item) ||
+        (isStoredValueNode(field.item) &&
+          items.some((item) => readStoredReference(field.item, item)));
+      const asPages = isNativePageNode(field.item);
+      const asVerdicts = isApp && nativeVerdictOf(field.item) !== undefined;
+      // The columns of a list drawn as a table, whose totals are its last row.
+      // Every other layout names them in a strip under the list. A list of
+      // search results in `app` is not a table: a row would hide each answer's
+      // citations and its sources until it is opened, so each search takes a
+      // card of its own and is drawn by the search arm. `studio` keeps the table.
+      const tableColumns =
+        asCards ||
+        asValues ||
+        asPages ||
+        asVerdicts ||
+        (isApp && isNativeSearchResultNode(field.item))
+          ? undefined
+          : columns;
       return (
         <div className="space-y-2">
           {/* `hideLabel` is honoured here as everywhere else - it was not, and
@@ -4749,9 +4761,7 @@ function ResultNode({
                 </article>
               ))}
             </div>
-          ) : isNativeValueNode(field.item) ||
-            (isStoredValueNode(field.item) &&
-              items.some((item) => readStoredReference(field.item, item))) ? (
+          ) : asValues ? (
             // A list of dates, pages or composites is a list of VALUES, each read
             // by its own arm - one per line. Their nodes are `object` (or, for a
             // composite, `unknown`), so the branches below would tabulate a
@@ -4773,7 +4783,7 @@ function ResultNode({
                 </div>
               ))}
             </div>
-          ) : isNativePageNode(field.item) ? (
+          ) : asPages ? (
             // A document's pages, one after the other, each drawn by the page
             // arm and captioned with its number: a page is a document's unit,
             // and a table of pages had a row per page and the text nowhere.
@@ -4796,7 +4806,7 @@ function ResultNode({
                 </article>
               ))}
             </div>
-          ) : isApp && nativeVerdictOf(field.item) ? (
+          ) : asVerdicts ? (
             // Verdicts in `app`, one per line, each drawn by the verdict arm.
             <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border">
               {items.map((item, index) => (
@@ -4807,14 +4817,11 @@ function ResultNode({
                 </div>
               ))}
             </div>
-          ) : columns && !(isApp && isNativeSearchResultNode(field.item)) ? (
+          ) : tableColumns ? (
             // Same shape every row: the labels are column headers, not per-row
-            // labels. See `ObjectTable`. A list of search results in `app` is
-            // the exception: a row would hide each answer's citations and its
-            // sources until it is opened, so each search takes a card of its
-            // own below and is drawn by the search arm. `studio` keeps the table.
+            // labels. See `ObjectTable`.
             <ObjectTable
-              columns={columns}
+              columns={tableColumns}
               element={field.item}
               items={items}
               label={field.title ?? humanizeFieldName(field.name)}
@@ -4856,7 +4863,7 @@ function ResultNode({
               ))}
             </div>
           )}
-          {asCards && <AggregateRow aggregates={aggregates} />}
+          {!tableColumns && <AggregateRow aggregates={aggregates} />}
         </div>
       );
     }
