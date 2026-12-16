@@ -6,7 +6,10 @@
  * What the method says decides, never the value:
  *
  * - **A currency** (an ISO 4217 code `Intl` lists, such as `EUR`) reads as
- *   money in the currency's own fraction digits: `€4,120.00`.
+ *   money: a whole amount with no decimals (`€4,120`), any other in the
+ *   currency's own fraction digits (`€971.05`). A table's column where one
+ *   amount has cents writes them on every amount (`amountsHaveCents`, the
+ *   `cents` option), so its figures line up.
  * - **`percent`** reads as a percentage, `100` being the whole: `12.5%`, with
  *   the same rounding as a unitless number, so `0.004` reads `0.004%`.
  * - **A unit of measure** reads with its symbol: `12.5 kg`, `40 m²`.
@@ -180,13 +183,47 @@ function readsAsAmount(field: Pick<NumberRunField, 'unit' | 'hints'>): boolean {
 }
 
 /**
+ * Whether an amount has cents once written in its currency's own fraction
+ * digits. Asked of the formatter rather than of the number, so a payload's
+ * `2399.999` is the whole `2,400` it reads as, and an amount binary arithmetic
+ * left a hair off a whole one is whole too. A yen has no cents to have.
+ */
+function hasCents(currency: string, value: number): boolean {
+  if (!Number.isFinite(value) || Number.isInteger(value)) return false;
+  // In the fallback locale, whose digits are the ones the test below reads.
+  const fraction = formatter(FALLBACK_NUMBER_LOCALE, { style: 'currency', currency })
+    .formatToParts(value)
+    .find((part) => part.type === 'fraction');
+  return fraction !== undefined && !/^0+$/.test(fraction.value);
+}
+
+/**
+ * Whether the amounts of one column are written with their cents, which is
+ * when any of them has some: `€4,120` alone, and `€4,120.00` above `€971.05`.
+ * Always false for a field that is not money, whose numbers keep the decimals
+ * each one has.
+ */
+export function amountsHaveCents(
+  field: Pick<NumberRunField, 'unit'>,
+  values: Iterable<number>,
+): boolean {
+  const unit = field.unit;
+  if (!isCurrencyUnit(unit)) return false;
+  for (const value of values) if (hasCents(unit, value)) return true;
+  return false;
+}
+
+/**
  * `value` written as the field's own cell or line shows it, in `locale`.
- * A non-finite number is written as `String` writes it.
+ * A non-finite number is written as `String` writes it. `cents` writes a
+ * whole amount of money with its cents, for a column where another has some
+ * (`amountsHaveCents`); a number that is not money ignores it.
  */
 export function formatFieldNumber(
   field: Pick<NumberRunField, 'unit' | 'hints' | 'integer'>,
   value: number,
   locale: string | undefined,
+  { cents = false }: { cents?: boolean } = {},
 ): string {
   if (!Number.isFinite(value)) return String(value);
   const lang = canonicalNumberLocale(locale);
@@ -196,6 +233,9 @@ export function formatFieldNumber(
       style: 'currency',
       currency: unit,
       currencyDisplay: 'narrowSymbol',
+      ...(cents || hasCents(unit, value)
+        ? {}
+        : { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
     }).format(value);
   }
   if (unit === 'percent') {
@@ -238,7 +278,8 @@ export function decimalsOf(n: number): number {
  * A field's limit (a bound, in a hint or a problem) as the field writes a
  * number, in its unit, but with every decimal it has: the rounding
  * `formatFieldNumber` applies to a value would name another amount than the
- * limit the person must respect (`€10.01` for a maximum of 10.005).
+ * limit the person must respect (`€10.01` for a maximum of 10.005). A whole
+ * amount of money has no decimals here either (`€500`).
  */
 export function formatFieldLimit(
   field: Pick<NumberRunField, 'unit' | 'hints' | 'integer'>,
@@ -254,7 +295,9 @@ export function formatFieldLimit(
       style: 'currency',
       currency: unit,
       currencyDisplay: 'narrowSymbol',
-      maximumFractionDigits: Math.max(digits, currencyFractionDigits(unit)),
+      ...(digits === 0
+        ? { minimumFractionDigits: 0, maximumFractionDigits: 0 }
+        : { maximumFractionDigits: Math.max(digits, currencyFractionDigits(unit)) }),
     }).format(value);
   }
   if (unit === 'percent') {

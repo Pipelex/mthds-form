@@ -42,10 +42,14 @@ import { TranscriptResult, transcriptOf } from './transcript-view';
 import { hasTones, memberWithPart, partOf } from '../core/hints';
 import { optionLabeler } from './enum-field';
 import { formatFieldNumber } from '../core/number-format';
+import { Described, DescribedColumn } from './described';
 import {
   AggregateRow,
   columnAggregates,
+  columnFace,
+  columnHasCents,
   countableVerdict,
+  footRows,
   hasMeter,
   Meter,
   MetricTiles,
@@ -54,6 +58,7 @@ import {
   VerdictCounts,
   VerdictLine,
   verdictDraws,
+  type ColumnAggregate,
 } from './result-parts';
 import { planFileSave, splitFileName } from '../core/save-plan';
 import { readStuffFile, type StuffFile, type StuffFileKind } from '../core/stuff-files';
@@ -110,7 +115,6 @@ import { FocusFrame } from './focus-frame';
 import { usePageOrigin } from './page-origin';
 import { hasPdfWorker, PdfPages, type PdfPagesFailure } from './pdf-pages';
 import { usePdfViewer } from './pdf-viewer';
-import { TooltipContent, TooltipProvider, TooltipRoot, TooltipTrigger } from './ui/tooltip';
 import { HtmlPreview } from './html-preview';
 import { AudioResult } from './spoken-result';
 import { ImageViewer } from './image-viewer';
@@ -168,50 +172,6 @@ import { cn } from './utils';
  * (`native.Rating`) and a choice (`native.Choice`). See `docs/result-view.md`
  * for each.
  */
-
-/**
- * A description, on hover and on focus — and nothing at rest.
- *
- * ## Why no dotted underline, and no info icon either
- *
- * The dotted underline is the `<abbr>` convention, and it does not survive
- * density: ten described fields in a record is ten underlined labels, which
- * reads as damage rather than as an affordance. An info icon is the other usual
- * answer and has the same problem one step removed — ten glyphs competing with
- * the concept pill already sitting beside each label.
- *
- * So: **nothing at rest.** The cue arrives when the pointer does — `cursor:
- * help` and a faint highlight, both at the moment the reader is already pointing
- * at the label, and neither costing anything when they are not. That is the
- * trade a supplementary fact deserves: the value is what the reader came for,
- * and the description is available rather than advertised.
- *
- * ## The part that is not a trade
- *
- * A fact reachable only by pointing is a fact a keyboard user does not have, so
- * the trigger is focusable and Radix shows the tooltip on focus as it does on
- * hover, wiring `aria-describedby` either way. That costs a tab stop per
- * described field, and it is the right cost: extra stops are an annoyance,
- * unreachable content is a failure.
- */
-function Described({ description, children }: { description?: string; children: React.ReactNode }) {
-  if (!description) return <>{children}</>;
-  return (
-    <TooltipProvider delayDuration={200}>
-      <TooltipRoot>
-        <TooltipTrigger asChild>
-          <span
-            tabIndex={0}
-            className="-mx-1 cursor-help rounded px-1 outline-hidden transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {children}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>{description}</TooltipContent>
-      </TooltipRoot>
-    </TooltipProvider>
-  );
-}
 
 /**
  * The label row of a result node — exported so the panel that owns the top-level
@@ -425,13 +385,14 @@ function cellTitle(
   cell: string | number,
   presentation: FieldPresentation,
   numberLocale: string,
+  cents = false,
 ) {
   if (column.kind === 'enum' && typeof cell === 'string')
     return optionLabeler(column, presentation)(cell);
   // A number cell shows the number in its unit (`NumberText`), so its tooltip
   // and its word floor are that text, not the payload's digits.
   if (column.kind === 'number' && typeof cell === 'number' && Number.isFinite(cell))
-    return formatFieldNumber(column, cell, numberLocale);
+    return formatFieldNumber(column, cell, numberLocale, { cents });
   return String(cell);
 }
 
@@ -1882,11 +1843,14 @@ function LeafValue({
   field,
   value: raw,
   compact = false,
+  cents,
 }: {
   field: RunField;
   value: unknown;
   /** Rendering into a table cell: one line, no preserved newlines. */
   compact?: boolean;
+  /** Whether a cell's amount is written with its cents, as its column is (`columnHasCents`). */
+  cents?: boolean;
 }) {
   const value = unwrap(field, raw);
   switch (field.kind) {
@@ -1946,7 +1910,7 @@ function LeafValue({
         !compact && hasMeter(field) ? (
           <Meter field={field} value={value} />
         ) : (
-          <NumberText field={field} value={value} />
+          <NumberText field={field} value={value} cents={cents} />
         )
       ) : (
         <Scalar value={value} compact={compact} />
@@ -2594,9 +2558,10 @@ function cellWords(
   cell: unknown,
   presentation: FieldPresentation,
   numberLocale: string,
+  cents: boolean,
 ) {
   return typeof cell === 'string' || typeof cell === 'number'
-    ? cellTitle(column, cell, presentation, numberLocale)
+    ? cellTitle(column, cell, presentation, numberLocale, cents)
     : undefined;
 }
 
@@ -2687,6 +2652,7 @@ function ObjectTable({
   element,
   items,
   label,
+  aggregates,
 }: {
   /** Every field the element declares; the table shows the ones it chooses. */
   columns: readonly RunField[];
@@ -2695,6 +2661,8 @@ function ObjectTable({
   items: readonly unknown[];
   /** Names the scroll region, so a screen reader says which table it is. */
   label: string;
+  /** The totals and averages the element's fields ask for (`columnAggregates`). */
+  aggregates: readonly ColumnAggregate[];
 }) {
   const s = useFieldStrings();
   const presentation = useFieldPresentation();
@@ -2726,6 +2694,12 @@ function ObjectTable({
     ? (nameShown ? FIT_SHARE_BESIDE_NAME : FIT_SHARE_WITHOUT_NAME)[shown.length]
     : undefined;
   const floorsWords = (column: RunField) => fitShare !== undefined && column !== name;
+  // The table's foot: the totals and averages of the columns it shows, each
+  // under its own. One the budget hides has no column to stand under, so it is
+  // named in the strip below the table rather than lost.
+  const foot = footRows(aggregates.filter(({ field }) => shown.includes(field)));
+  const unplaced = aggregates.filter(({ field }) => !shown.includes(field));
+  const withCents = new Set(shown.filter((column) => columnHasCents(column, items, aggregates)));
 
   // The width of what is VISIBLE, not of the table.
   //
@@ -2804,22 +2778,24 @@ function ObjectTable({
     // rules query, so the table answers to its own width rather than the
     // viewport's, and it takes no focus while nothing scrolls, since the stop
     // would have nothing to do. It still clips to its rounded border, and takes
-    // focus again only while its headers' words make it overflow (`overflows`).
-    <div
-      ref={scrollerRef}
-      role="group"
-      aria-label={label}
-      {...(fits && !overflows ? {} : { tabIndex: 0 })}
-      data-table-box={box.name}
-      className={cn(
-        'overflow-x-auto',
-        box.className,
-        focusOutlineInsetClass,
-        EXPAND_COLUMN_WIDTH,
-        fits && '@container',
-      )}
-    >
-      {/* `w-full` BESIDE `min-w-full`, not instead of it. `min-w-full` alone
+    // focus again only while its headers' words or a total make it overflow
+    // (`overflows`).
+    <>
+      <div
+        ref={scrollerRef}
+        role="group"
+        aria-label={label}
+        {...(fits && !overflows ? {} : { tabIndex: 0 })}
+        data-table-box={box.name}
+        className={cn(
+          'overflow-x-auto',
+          box.className,
+          focusOutlineInsetClass,
+          EXPAND_COLUMN_WIDTH,
+          fits && '@container',
+        )}
+      >
+        {/* `w-full` BESIDE `min-w-full`, not instead of it. `min-w-full` alone
           left the table content-sized whenever the columns were narrower than
           the panel, so the header band and every row rule stopped mid-box with
           empty bordered space to their right - the table looked half-drawn. The
@@ -2830,95 +2806,96 @@ function ObjectTable({
           cells `truncate`, so nothing wraps to buy the space back). A table
           that fits its box wraps instead, so it grows past either only when
           its headers' longest words do not fit beside one another. */}
-      <table
-        className={cn(
-          'w-full min-w-full border-collapse text-[13px]',
-          stacked?.table,
-          fitShare,
-          fitShare !== undefined && (canExpand ? FIT_CHEVRON : FIT_NO_CHEVRON),
-        )}
-      >
-        {/* Gone while the rows are blocks: each value then carries its own
+        <table
+          className={cn(
+            'w-full min-w-full border-collapse text-[13px]',
+            stacked?.table,
+            fitShare,
+            fitShare !== undefined && (canExpand ? FIT_CHEVRON : FIT_NO_CHEVRON),
+          )}
+        >
+          {/* Gone while the rows are blocks: each value then carries its own
             label, so the header row would only repeat them out of place. */}
-        <thead className={stacked?.head}>
-          {/* A filled band, not a hairline. The header is the one row that is
+          <thead className={stacked?.head}>
+            {/* A filled band, not a hairline. The header is the one row that is
               not data, and on a long list the reader scrolls it out of sight and
               back; a rule alone leaves it reading as the first entry. `bg-muted`
               rather than a literal grey so it follows the host's light and dark
               palettes - the same token the rest of the kernel's surfaces use. */}
-          <tr className="border-b border-border bg-muted text-left">
-            {/* Named, not empty: a header cell with no text is `empty-table-header`
+            <tr className="border-b border-border bg-muted text-left">
+              {/* Named, not empty: a header cell with no text is `empty-table-header`
                 to an auditor and an unlabelled column to a screen reader. The
                 name is visually hidden because the chevron below it is the whole
                 affordance a sighted reader needs. */}
-            {canExpand && (
-              <th scope="col" style={{ width: EXPAND_COLUMN }} className="px-1">
-                <span className="sr-only">{s.rowDetailsColumn}</span>
-              </th>
-            )}
-            {shown.map((column) => (
-              <th
-                key={column.name}
-                scope="col"
-                className={cn(
-                  // One line, or, in a table that fits its box, wrapped between
-                  // words and never inside one: "Quantity" over three digits is
-                  // a header, "Quantit" over "y" is damage. So a header's
-                  // longest word is its column's floor, with no share capping
-                  // it, as a value's is capped: a header's words are the label
-                  // the descriptor states, not a payload's token of any length.
-                  // Where the box cannot hold every header's longest word, the
-                  // table scrolls inside it (see `overflows`).
-                  fits ? 'wrap-normal' : 'whitespace-nowrap',
-                  'px-3 py-2 text-[12px] font-semibold text-foreground',
-                  column.kind === 'number' && (stacked ? stacked.numberCell : 'text-right'),
-                  presentation === 'app' ? undefined : 'font-mono',
-                )}
-              >
-                {/* The authored description, once, on the header - it is worth
-                    having and not worth repeating under every value. */}
-                <Described description={column.description}>
-                  {presentation === 'studio'
-                    ? identifierWords(fieldLabel(column.title, column.name, presentation))
-                    : fieldLabel(column.title, column.name, presentation)}
-                </Described>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className={stacked?.body}>
-          {items.map((item, index) => {
-            // Open only while there is a toggle to close it with. The host may
-            // raise the budget while a row is open, and a row whose columns
-            // then all fit would otherwise stay open with no chevron at all.
-            const isOpen = canExpand && expanded.has(index);
-            return (
-              <ResultAt key={index} segment={String(index)}>
-                <tr
+              {canExpand && (
+                <th scope="col" style={{ width: EXPAND_COLUMN }} className="px-1">
+                  <span className="sr-only">{s.rowDetailsColumn}</span>
+                </th>
+              )}
+              {shown.map((column) => (
+                <th
+                  key={column.name}
+                  scope="col"
                   className={cn(
-                    'border-b border-border/60 last:border-b-0',
-                    stacked?.row,
-                    canExpand && stacked?.rowWithToggle,
+                    // One line, or, in a table that fits its box, wrapped between
+                    // words and never inside one: "Quantity" over three digits is
+                    // a header, "Quantit" over "y" is damage. So a header's
+                    // longest word is its column's floor, with no share capping
+                    // it, as a value's is capped: a header's words are the label
+                    // the descriptor states, not a payload's token of any length.
+                    // Where the box cannot hold every header's longest word, the
+                    // table scrolls inside it (see `overflows`).
+                    fits ? 'wrap-normal' : 'whitespace-nowrap',
+                    'px-3 py-2 text-[12px] font-semibold text-foreground',
+                    column.kind === 'number' && (stacked ? stacked.numberCell : 'text-right'),
+                    presentation === 'app' ? undefined : 'font-mono',
                   )}
                 >
-                  {canExpand && (
-                    <td className={cn('px-1 pt-px align-top', stacked?.toggle)}>
-                      <button
-                        type="button"
-                        onClick={() => toggle(index)}
-                        aria-expanded={isOpen}
-                        aria-label={s.toggleRowDetails(index + 1)}
-                        className={TOGGLE}
-                      >
-                        {isOpen ? (
-                          <ChevronDown aria-hidden className="size-3.5" />
-                        ) : (
-                          <ChevronRight aria-hidden className="size-3.5" />
-                        )}
-                      </button>
-                    </td>
-                  )}
-                  {/* OPEN: the row BECOMES the record. It used to keep its
+                  {/* What the column is, once, on the header: its name in the
+                    method, its type and its authored description, worth having
+                    and not worth repeating under every value. */}
+                  <DescribedColumn field={column}>
+                    {presentation === 'studio'
+                      ? identifierWords(fieldLabel(column.title, column.name, presentation))
+                      : fieldLabel(column.title, column.name, presentation)}
+                  </DescribedColumn>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className={stacked?.body}>
+            {items.map((item, index) => {
+              // Open only while there is a toggle to close it with. The host may
+              // raise the budget while a row is open, and a row whose columns
+              // then all fit would otherwise stay open with no chevron at all.
+              const isOpen = canExpand && expanded.has(index);
+              return (
+                <ResultAt key={index} segment={String(index)}>
+                  <tr
+                    className={cn(
+                      'border-b border-border/60 last:border-b-0',
+                      stacked?.row,
+                      canExpand && stacked?.rowWithToggle,
+                    )}
+                  >
+                    {canExpand && (
+                      <td className={cn('px-1 pt-px align-top', stacked?.toggle)}>
+                        <button
+                          type="button"
+                          onClick={() => toggle(index)}
+                          aria-expanded={isOpen}
+                          aria-label={s.toggleRowDetails(index + 1)}
+                          className={TOGGLE}
+                        >
+                          {isOpen ? (
+                            <ChevronDown aria-hidden className="size-3.5" />
+                          ) : (
+                            <ChevronRight aria-hidden className="size-3.5" />
+                          )}
+                        </button>
+                      </td>
+                    )}
+                    {/* OPEN: the row BECOMES the record. It used to keep its
                       truncated cells and grow a second row underneath, which
                       showed every value twice — clipped above, whole below —
                       and left the reader scrolling sideways through the clipped
@@ -2928,71 +2905,73 @@ function ObjectTable({
                       Column alignment is what that costs, and only while a row
                       is open: an open row is not being scanned against its
                       neighbours, it is being read. */}
-                  {isOpen ? (
-                    <td colSpan={shown.length} className={cn('bg-card/40 p-0', stacked?.detail)}>
-                      <div
-                        className={cn(
-                          !fits && 'sticky left-0',
-                          'px-3.5 py-3',
-                          stacked?.detailInner,
-                        )}
-                        {...(viewportWidth && !fits
-                          ? {
-                              style: {
-                                // Minus the chevron column: this cell starts
-                                // after it, so pinning it to the FULL visible
-                                // width pushes its right edge that far past the
-                                // scroller. See `EXPAND_COLUMN`.
-                                width: canExpand
-                                  ? `calc(${viewportWidth}px - ${EXPAND_COLUMN})`
-                                  : viewportWidth,
-                              },
-                            }
-                          : {})}
-                      >
-                        {/* Inside the row's own `ResultAt`, so a file in the
+                    {isOpen ? (
+                      <td colSpan={shown.length} className={cn('bg-card/40 p-0', stacked?.detail)}>
+                        <div
+                          className={cn(
+                            !fits && 'sticky left-0',
+                            'px-3.5 py-3',
+                            stacked?.detailInner,
+                          )}
+                          {...(viewportWidth && !fits
+                            ? {
+                                style: {
+                                  // Minus the chevron column: this cell starts
+                                  // after it, so pinning it to the FULL visible
+                                  // width pushes its right edge that far past the
+                                  // scroller. See `EXPAND_COLUMN`.
+                                  width: canExpand
+                                    ? `calc(${viewportWidth}px - ${EXPAND_COLUMN})`
+                                    : viewportWidth,
+                                },
+                              }
+                            : {})}
+                        >
+                          {/* Inside the row's own `ResultAt`, so a file in the
                             record is placed at this entry's index; and out of
                             the host's panel, as far as a table in it knows,
                             since the outer table is what frames it. */}
-                        <PanelEnvOverride
-                          downloads={undefined}
-                          tableLayout={undefined}
-                          framed={false}
-                        >
-                          <ResultField field={element} value={item} hideLabel />
-                        </PanelEnvOverride>
-                      </div>
-                    </td>
-                  ) : (
-                    shown.map((column) => {
-                      const cell =
-                        typeof item === 'object' && item !== null
-                          ? ownProp(item as Record<string, unknown>, column.name)
+                          <PanelEnvOverride
+                            downloads={undefined}
+                            tableLayout={undefined}
+                            framed={false}
+                          >
+                            <ResultField field={element} value={item} hideLabel />
+                          </PanelEnvOverride>
+                        </div>
+                      </td>
+                    ) : (
+                      shown.map((column) => {
+                        const cell =
+                          typeof item === 'object' && item !== null
+                            ? ownProp(item as Record<string, unknown>, column.name)
+                            : undefined;
+                        const columnLabel = fieldLabel(column.title, column.name, presentation);
+                        const cents = withCents.has(column);
+                        const face = columnFace(column);
+                        const words = floorsWords(column)
+                          ? cellWords(column, cell, presentation, s.numberLocale, cents)
                           : undefined;
-                      const columnLabel = fieldLabel(column.title, column.name, presentation);
-                      const words = floorsWords(column)
-                        ? cellWords(column, cell, presentation, s.numberLocale)
-                        : undefined;
-                      return (
-                        <td
-                          key={column.name}
-                          {...(words === undefined ? {} : { 'data-fit': words })}
-                          className={cn(
-                            'px-3 py-1.5 align-top',
-                            // A column of numbers aligns right, so its digits
-                            // line up, while the table is a table.
-                            column.kind === 'number' &&
-                              (stacked ? stacked.numberCell : 'text-right'),
-                            floorsWords(column) && WORD_FLOOR,
-                            stacked?.cell,
-                          )}
-                        >
-                          {/* The column's header, said again beside its value
+                        return (
+                          <td
+                            key={column.name}
+                            {...(words === undefined ? {} : { 'data-fit': words })}
+                            className={cn(
+                              'px-3 py-1.5 align-top',
+                              // A column of numbers aligns right, so its digits
+                              // line up, while the table is a table.
+                              column.kind === 'number' &&
+                                (stacked ? stacked.numberCell : 'text-right'),
+                              floorsWords(column) && cn(WORD_FLOOR, face.floor),
+                              stacked?.cell,
+                            )}
+                          >
+                            {/* The column's header, said again beside its value
                               once the header row is gone, and hidden while the
                               table is a table.
 
-                              The header's description goes with it only when
-                              the row cannot open. A row that opens shows the
+                              What the header says goes with it only when the
+                              column has a description and the row cannot open. A row that opens shows the
                               record, which carries every description, so its
                               label stays plain text: a tooltip there would be a
                               tab stop per value for something one click away.
@@ -3001,24 +2980,22 @@ function ObjectTable({
                               reach on a phone is the worse failure. The hidden
                               label takes no focus, so a table that is still a
                               table gains no tab stop. */}
-                          {stacked && (
-                            <span
-                              className={cn(
-                                'hidden text-[12px] text-muted-foreground wrap-anywhere',
-                                presentation === 'app' ? undefined : 'font-mono',
-                                stacked.label,
-                              )}
-                            >
-                              {canExpand ? (
-                                columnLabel
-                              ) : (
-                                <Described description={column.description}>
-                                  {columnLabel}
-                                </Described>
-                              )}
-                            </span>
-                          )}
-                          {/* One line per cell, and a cap on how wide one may push
+                            {stacked && (
+                              <span
+                                className={cn(
+                                  'hidden text-[12px] text-muted-foreground wrap-anywhere',
+                                  presentation === 'app' ? undefined : 'font-mono',
+                                  stacked.label,
+                                )}
+                              >
+                                {canExpand || !column.description ? (
+                                  columnLabel
+                                ) : (
+                                  <DescribedColumn field={column}>{columnLabel}</DescribedColumn>
+                                )}
+                              </span>
+                            )}
+                            {/* One line per cell, and a cap on how wide one may push
                             the column. Wrapping is what a `w-full` table does
                             instead of overflowing, and it is the worse failure: a
                             date broken over two lines to save a scrollbar. The
@@ -3053,40 +3030,131 @@ function ObjectTable({
                             that is a share of the box (`FIT_CELL`, the name's
                             larger), and shows the start of a text it can only
                             start in three lines rather than one. */}
-                          <div
-                            className={
-                              fits
-                                ? column === name
-                                  ? FIT_NAME
-                                  : cn(FIT_CELL, clampsInStack(column, name) && 'line-clamp-3')
-                                : cn(
-                                    'max-w-[44ch]',
-                                    column === name
-                                      ? 'max-w-none min-w-[16ch] wrap-anywhere [&>span]:whitespace-normal'
-                                      : column.kind === 'list' && isInlineColumn(column)
-                                        ? 'min-w-[16ch]'
-                                        : 'truncate',
-                                  )
-                            }
-                            {...(typeof cell === 'string' || typeof cell === 'number'
-                              ? { title: cellTitle(column, cell, presentation, s.numberLocale) }
-                              : {})}
-                          >
-                            <ResultAt segment={column.name}>
-                              <LeafValue field={column} value={cell} compact />
-                            </ResultAt>
-                          </div>
-                        </td>
-                      );
-                    })
+                            <div
+                              className={cn(
+                                fits
+                                  ? column === name
+                                    ? FIT_NAME
+                                    : cn(FIT_CELL, clampsInStack(column, name) && 'line-clamp-3')
+                                  : cn(
+                                      'max-w-[44ch]',
+                                      column === name
+                                        ? 'max-w-none min-w-[16ch] wrap-anywhere [&>span]:whitespace-normal'
+                                        : column.kind === 'list' && isInlineColumn(column)
+                                          ? 'min-w-[16ch]'
+                                          : 'truncate',
+                                    ),
+                                face.cell,
+                              )}
+                              {...(typeof cell === 'string' || typeof cell === 'number'
+                                ? {
+                                    title: cellTitle(
+                                      column,
+                                      cell,
+                                      presentation,
+                                      s.numberLocale,
+                                      cents,
+                                    ),
+                                  }
+                                : {})}
+                            >
+                              <ResultAt segment={column.name}>
+                                <LeafValue field={column} value={cell} compact cents={cents} />
+                              </ResultAt>
+                            </div>
+                          </td>
+                        );
+                      })
+                    )}
+                  </tr>
+                </ResultAt>
+              );
+            })}
+          </tbody>
+          {/* Each total under its own column, the row named in the first one. As
+            blocks, the row is a block like the others, keeping only the cells
+            that hold something. */}
+          {foot.length > 0 && (
+            <tfoot
+              data-aggregates=""
+              className={cn('border-t border-border bg-muted', stacked?.body)}
+            >
+              {foot.map(({ rule, values }) => (
+                <tr
+                  key={rule}
+                  className={cn(
+                    'border-b border-border/60 text-left font-semibold text-foreground last:border-b-0',
+                    stacked?.row,
+                    canExpand && stacked?.rowWithToggle,
                   )}
+                >
+                  {canExpand && <td className={stacked?.head} />}
+                  {shown.map((column, index) => {
+                    const value = values.get(column);
+                    const rowName =
+                      index === 0
+                        ? rule === 'sum'
+                          ? s.aggregateSum
+                          : s.aggregateAverage
+                        : undefined;
+                    if (column.kind !== 'number' || value === undefined) {
+                      return rowName === undefined ? (
+                        <td key={column.name} className={stacked?.head} />
+                      ) : (
+                        <th
+                          key={column.name}
+                          scope="row"
+                          className={cn('px-3 py-2 align-top font-semibold', stacked?.cell)}
+                        >
+                          {rowName}
+                        </th>
+                      );
+                    }
+                    // A table whose first column is itself a total has no empty
+                    // cell to name the row in, so that cell is the row's header
+                    // and holds the word beside the figure.
+                    const FootCell = rowName === undefined ? 'td' : 'th';
+                    return (
+                      <FootCell
+                        key={column.name}
+                        {...(rowName === undefined ? {} : { scope: 'row' })}
+                        data-aggregate={rule}
+                        className={cn(
+                          'px-3 py-2 align-top font-semibold',
+                          stacked ? stacked.numberCell : 'text-right',
+                          stacked?.cell,
+                        )}
+                      >
+                        {stacked && (
+                          <span
+                            className={cn(
+                              'hidden text-[12px] font-normal text-muted-foreground wrap-anywhere',
+                              presentation === 'app' ? undefined : 'font-mono',
+                              stacked.label,
+                            )}
+                          >
+                            {fieldLabel(column.title, column.name, presentation)}
+                          </span>
+                        )}
+                        {/* Never `FIT_CELL`, in a table that fits its box: a
+                          total is wider than the amounts above it, and one
+                          broken inside its digits is misread. The space is
+                          where the word and the figure part when they must. */}
+                        <div className={columnFace(column).cell}>
+                          {rowName !== undefined && `${rowName} `}
+                          <NumberText field={column} value={value} cents={withCents.has(column)} />
+                        </div>
+                      </FootCell>
+                    );
+                  })}
                 </tr>
-              </ResultAt>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+              ))}
+            </tfoot>
+          )}
+        </table>
+      </div>
+      <AggregateRow aggregates={unplaced} />
+    </>
   );
 }
 
@@ -4635,6 +4703,25 @@ function ResultNode({
         memberWithPart(element.fields, 'title') !== undefined &&
         (memberWithPart(element.fields, 'summary') !== undefined ||
           memberWithPart(element.fields, 'verdict') !== undefined);
+      const asValues =
+        isNativeValueNode(field.item) ||
+        (isStoredValueNode(field.item) &&
+          items.some((item) => readStoredReference(field.item, item)));
+      const asPages = isNativePageNode(field.item);
+      const asVerdicts = isApp && nativeVerdictOf(field.item) !== undefined;
+      // The columns of a list drawn as a table, whose totals are its last row.
+      // Every other layout names them in a strip under the list. A list of
+      // search results in `app` is not a table: a row would hide each answer's
+      // citations and its sources until it is opened, so each search takes a
+      // card of its own and is drawn by the search arm. `studio` keeps the table.
+      const tableColumns =
+        asCards ||
+        asValues ||
+        asPages ||
+        asVerdicts ||
+        (isApp && isNativeSearchResultNode(field.item))
+          ? undefined
+          : columns;
       return (
         <div className="space-y-2">
           {/* `hideLabel` is honoured here as everywhere else - it was not, and
@@ -4675,9 +4762,7 @@ function ResultNode({
                 </article>
               ))}
             </div>
-          ) : isNativeValueNode(field.item) ||
-            (isStoredValueNode(field.item) &&
-              items.some((item) => readStoredReference(field.item, item))) ? (
+          ) : asValues ? (
             // A list of dates, pages or composites is a list of VALUES, each read
             // by its own arm - one per line. Their nodes are `object` (or, for a
             // composite, `unknown`), so the branches below would tabulate a
@@ -4699,7 +4784,7 @@ function ResultNode({
                 </div>
               ))}
             </div>
-          ) : isNativePageNode(field.item) ? (
+          ) : asPages ? (
             // A document's pages, one after the other, each drawn by the page
             // arm and captioned with its number: a page is a document's unit,
             // and a table of pages had a row per page and the text nowhere.
@@ -4722,7 +4807,7 @@ function ResultNode({
                 </article>
               ))}
             </div>
-          ) : isApp && nativeVerdictOf(field.item) ? (
+          ) : asVerdicts ? (
             // Verdicts in `app`, one per line, each drawn by the verdict arm.
             <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border">
               {items.map((item, index) => (
@@ -4733,17 +4818,15 @@ function ResultNode({
                 </div>
               ))}
             </div>
-          ) : columns && !(isApp && isNativeSearchResultNode(field.item)) ? (
+          ) : tableColumns ? (
             // Same shape every row: the labels are column headers, not per-row
-            // labels. See `ObjectTable`. A list of search results in `app` is
-            // the exception: a row would hide each answer's citations and its
-            // sources until it is opened, so each search takes a card of its
-            // own below and is drawn by the search arm. `studio` keeps the table.
+            // labels. See `ObjectTable`.
             <ObjectTable
-              columns={columns}
+              columns={tableColumns}
               element={field.item}
               items={items}
               label={field.title ?? humanizeFieldName(field.name)}
+              aggregates={aggregates}
             />
           ) : TABULAR_KINDS.has(field.item.kind) ? (
             <ScalarChips field={field.item} items={items} />
@@ -4781,7 +4864,7 @@ function ResultNode({
               ))}
             </div>
           )}
-          <AggregateRow aggregates={aggregates} />
+          {!tableColumns && <AggregateRow aggregates={aggregates} />}
         </div>
       );
     }

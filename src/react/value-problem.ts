@@ -6,7 +6,7 @@ import type { FieldStrings } from './field-strings';
 /**
  * What a person reads about a value its contract facts refuse
  * (`valueProblem`): the limit it broke, written as the field writes a number,
- * in its unit and with every decimal it has, so "Must be at most €500.00"
+ * in its unit and with every decimal it has, so "Must be at most €500"
  * names the same amount the field shows, and a maximum of 10.005 is never
  * rounded to €10.01.
  */
