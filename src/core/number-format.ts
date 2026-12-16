@@ -6,7 +6,10 @@
  * What the method says decides, never the value:
  *
  * - **A currency** (an ISO 4217 code `Intl` lists, such as `EUR`) reads as
- *   money in the currency's own fraction digits: `€4,120.00`.
+ *   money: a whole amount with no decimals (`€4,120`), any other in the
+ *   currency's own fraction digits (`€971.05`). A table's column where one
+ *   amount has cents writes them on every amount (`amountsHaveCents`, the
+ *   `cents` option), so its figures line up.
  * - **`percent`** reads as a percentage, `100` being the whole: `12.5%`, with
  *   the same rounding as a unitless number, so `0.004` reads `0.004%`.
  * - **A unit of measure** reads with its symbol: `12.5 kg`, `40 m²`.
@@ -86,6 +89,21 @@ function formatter(locale: string, options: Intl.NumberFormatOptions): Intl.Numb
     formats.set(key, format);
   }
   return format;
+}
+
+/**
+ * `value` written by `format`, with the true minus sign (`−`, U+2212) where
+ * the locale writes a hyphen: `−€971.05`, `−971,05 €`. A hyphen is shorter than
+ * the digits beside it, and a line may break after one. Every number this
+ * package shows goes through here. The sign alone is replaced, so whatever a
+ * locale sets around it (Arabic's direction mark) stays.
+ */
+export function writeNumber(format: Intl.NumberFormat, value: number): string {
+  if (value > 0) return format.format(value);
+  return format
+    .formatToParts(value)
+    .map((part) => (part.type === 'minusSign' ? part.value.replace('-', '\u2212') : part.value))
+    .join('');
 }
 
 /**
@@ -180,31 +198,75 @@ function readsAsAmount(field: Pick<NumberRunField, 'unit' | 'hints'>): boolean {
 }
 
 /**
+ * Whether an amount has cents once written in its currency's own fraction
+ * digits. Asked of the formatter rather than of the number, so a payload's
+ * `2399.999` is the whole `2,400` it reads as, and an amount binary arithmetic
+ * left a hair off a whole one is whole too. A yen has no cents to have.
+ */
+function hasCents(currency: string, value: number): boolean {
+  if (!Number.isFinite(value) || Number.isInteger(value)) return false;
+  // In the fallback locale, whose digits are the ones the test below reads.
+  const fraction = formatter(FALLBACK_NUMBER_LOCALE, { style: 'currency', currency })
+    .formatToParts(value)
+    .find((part) => part.type === 'fraction');
+  return fraction !== undefined && !/^0+$/.test(fraction.value);
+}
+
+/**
+ * Whether the amounts of one column are written with their cents, which is
+ * when any of them has some: `€4,120` alone, and `€4,120.00` above `€971.05`.
+ * Always false for a field that is not money, whose numbers keep the decimals
+ * each one has.
+ */
+export function amountsHaveCents(
+  field: Pick<NumberRunField, 'unit'>,
+  values: Iterable<number>,
+): boolean {
+  const unit = field.unit;
+  if (!isCurrencyUnit(unit)) return false;
+  for (const value of values) if (hasCents(unit, value)) return true;
+  return false;
+}
+
+/**
  * `value` written as the field's own cell or line shows it, in `locale`.
- * A non-finite number is written as `String` writes it.
+ * A non-finite number is written as `String` writes it. `cents` writes a
+ * whole amount of money with its cents, for a column where another has some
+ * (`amountsHaveCents`); a number that is not money ignores it.
  */
 export function formatFieldNumber(
   field: Pick<NumberRunField, 'unit' | 'hints' | 'integer'>,
   value: number,
   locale: string | undefined,
+  { cents = false }: { cents?: boolean } = {},
 ): string {
   if (!Number.isFinite(value)) return String(value);
   const lang = canonicalNumberLocale(locale);
   const unit = field.unit;
   if (isCurrencyUnit(unit)) {
-    return formatter(lang, {
+    const money = formatter(lang, {
       style: 'currency',
       currency: unit,
       currencyDisplay: 'narrowSymbol',
-    }).format(value);
+      ...(cents || hasCents(unit, value)
+        ? {}
+        : { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+    });
+    return writeNumber(money, value);
   }
   if (unit === 'percent') {
     // The rounding applies to the percentage as written, so a small share
     // keeps its digits (`0.004%`) rather than rounding to `0%`.
-    return formatter(lang, { style: 'percent', ...boundedRounding(value) }).format(value / 100);
+    return writeNumber(
+      formatter(lang, { style: 'percent', ...boundedRounding(value) }),
+      value / 100,
+    );
   }
   const grouped = readsAsAmount(field) || !Number.isInteger(value);
-  const number = formatter(lang, { ...boundedRounding(value), useGrouping: grouped }).format(value);
+  const number = writeNumber(
+    formatter(lang, { ...boundedRounding(value), useGrouping: grouped }),
+    value,
+  );
   return unit === undefined ? number : `${number}\u00a0${unitSymbol(unit)}`;
 }
 
@@ -238,7 +300,8 @@ export function decimalsOf(n: number): number {
  * A field's limit (a bound, in a hint or a problem) as the field writes a
  * number, in its unit, but with every decimal it has: the rounding
  * `formatFieldNumber` applies to a value would name another amount than the
- * limit the person must respect (`€10.01` for a maximum of 10.005).
+ * limit the person must respect (`€10.01` for a maximum of 10.005). A whole
+ * amount of money has no decimals here either (`€500`).
  */
 export function formatFieldLimit(
   field: Pick<NumberRunField, 'unit' | 'hints' | 'integer'>,
@@ -250,20 +313,27 @@ export function formatFieldLimit(
   const digits = Math.min(20, decimalsOf(value));
   const unit = field.unit;
   if (isCurrencyUnit(unit)) {
-    return formatter(lang, {
+    const money = formatter(lang, {
       style: 'currency',
       currency: unit,
       currencyDisplay: 'narrowSymbol',
-      maximumFractionDigits: Math.max(digits, currencyFractionDigits(unit)),
-    }).format(value);
+      ...(digits === 0
+        ? { minimumFractionDigits: 0, maximumFractionDigits: 0 }
+        : { maximumFractionDigits: Math.max(digits, currencyFractionDigits(unit)) }),
+    });
+    return writeNumber(money, value);
   }
   if (unit === 'percent') {
     // The percentage's own decimals, which also round away the noise of the
     // division (`0.07 / 100` is `0.0007000000000000001`).
-    return formatter(lang, { style: 'percent', maximumFractionDigits: digits }).format(value / 100);
+    return writeNumber(
+      formatter(lang, { style: 'percent', maximumFractionDigits: digits }),
+      value / 100,
+    );
   }
   const grouped = readsAsAmount(field) || !Number.isInteger(value);
-  const number = formatter(lang, { maximumFractionDigits: digits, useGrouping: grouped }).format(
+  const number = writeNumber(
+    formatter(lang, { maximumFractionDigits: digits, useGrouping: grouped }),
     value,
   );
   return unit === undefined ? number : `${number}\u00a0${unitSymbol(unit)}`;

@@ -7,15 +7,18 @@ import { intentOf } from '../core/hints';
 import { isNativeDateNode } from '../core/native-content';
 import { formatFieldNumber } from '../core/number-format';
 import { useFieldStrings } from '../react';
+import { DescribedColumn } from '../react/described';
 import { ExampleChips as KernelExampleChips } from '../react/example-chips';
 import { fieldLabel, useFieldPresentation } from '../react/field-presentation';
 import { numericExample } from '../react/number-field';
 import {
-  AggregateRow,
   Meter as KernelMeter,
   NumberText,
   ToneValue,
   columnAggregates,
+  columnFace,
+  columnHasCents,
+  footRows,
   hasMeter,
 } from '../react/result-parts';
 import { unwrap } from '../react/result-unwrap';
@@ -260,15 +263,18 @@ function columnField(item: ObjectRunField | undefined, path: string): RunField |
   return at;
 }
 
-/** One cell as the method says it reads: a number in its unit, a toned choice in its tone, the rest as the column's format says. */
+/** One cell as the method says it reads: a number in its unit, a choice as a badge in its tone, the rest as the column's format says. */
 function Cell({
   field,
   raw,
   format,
+  cents,
 }: {
   field: RunField | undefined;
   raw: unknown;
   format: DataTableProps['columns'][number]['format'];
+  /** Whether the column's amounts are written with their cents (`columnHasCents`). */
+  cents: boolean;
 }) {
   const s = useFieldStrings();
   const value = field ? unwrap(field, raw) : raw;
@@ -280,7 +286,7 @@ function Cell({
     Number.isFinite(value) &&
     (field.unit !== undefined || intentOf(field) !== undefined)
   ) {
-    return <>{formatFieldNumber(field, value, s.numberLocale)}</>;
+    return <>{formatFieldNumber(field, value, s.numberLocale, { cents })}</>;
   }
   // A date reads as a day, whether written as text or as a native date's structure.
   if (field?.kind === 'date' || (field && isNativeDateNode(field))) {
@@ -289,7 +295,7 @@ function Cell({
   if (
     field?.kind === 'enum' &&
     typeof value === 'string' &&
-    field.optionDetails?.some((d) => d.tone || d.label)
+    (value !== '' || field.optionDetails?.some((d) => d.value === '' && d.label))
   ) {
     return <ToneValue field={field} value={value} />;
   }
@@ -301,16 +307,25 @@ function Cell({
 
 export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
   const { field, value, side } = useMeaningField(props.path);
+  const s = useFieldStrings();
   if (!field || field.kind !== 'list') return <Unresolved path={props.path} side={side} />;
   const item = field.item.kind === 'object' ? field.item : undefined;
   const rows = Array.isArray(value) ? value : [];
-  const columns = props.columns ?? [];
-  // The members the columns show, by the member each names, however its path
-  // is written; a total or an average is the kernel's, over the item's own members.
-  const shown = new Set(columns.map((column) => columnField(item, column.path)));
-  const aggregates = item
-    ? columnAggregates(item, rows).filter((aggregate) => shown.has(aggregate.field))
-    : [];
+  // Each column with the member it shows, however its path is written; a total
+  // or an average is the kernel's, over the item's own members.
+  const shown = (props.columns ?? []).map((column) => ({
+    ...column,
+    member: columnField(item, column.path),
+  }));
+  const aggregates = item ? columnAggregates(item, rows) : [];
+  const columns = shown.map((column) => ({
+    ...column,
+    face: columnFace(column.member).cell,
+    cents: columnHasCents(column.member, rows, aggregates, (row) => valueAt(row, column.path)),
+  }));
+  const foot = footRows(
+    aggregates.filter(({ field: summed }) => shown.some(({ member }) => member === summed)),
+  );
   return (
     <div className="flex flex-col gap-2" data-data-table="">
       <div className="overflow-x-auto rounded-md border border-border">
@@ -328,7 +343,11 @@ export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
                   scope="col"
                   className="px-2.5 py-1.5 text-start font-semibold whitespace-nowrap text-foreground"
                 >
-                  {column.label}
+                  {column.member ? (
+                    <DescribedColumn field={column.member}>{column.label}</DescribedColumn>
+                  ) : (
+                    column.label
+                  )}
                 </th>
               ))}
             </tr>
@@ -336,26 +355,74 @@ export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
           <tbody>
             {rows.map((row, index) => (
               <tr key={index} className="border-b border-border/60 last:border-b-0">
-                {columns.map((column) => {
-                  const member = columnField(item, column.path);
-                  return (
-                    <td
-                      key={column.path}
-                      className={cn(
-                        'px-2.5 py-1.5 align-top text-foreground',
-                        member?.kind === 'number' && 'text-end tabular-nums',
-                      )}
-                    >
-                      <Cell field={member} raw={valueAt(row, column.path)} format={column.format} />
-                    </td>
-                  );
-                })}
+                {columns.map((column) => (
+                  <td
+                    key={column.path}
+                    className={cn(
+                      'px-2.5 py-1.5 align-top text-foreground',
+                      column.member?.kind === 'number' && 'text-end tabular-nums',
+                      column.face,
+                    )}
+                  >
+                    <Cell
+                      field={column.member}
+                      raw={valueAt(row, column.path)}
+                      format={column.format}
+                      cents={column.cents}
+                    />
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
+          {foot.length > 0 && (
+            <tfoot data-aggregates="" className="border-t border-border bg-muted">
+              {foot.map(({ rule, values }) => (
+                <tr
+                  key={rule}
+                  className="border-b border-border/60 font-semibold text-foreground last:border-b-0"
+                >
+                  {columns.map(({ path, member, face, cents }, index) => {
+                    const total = member ? values.get(member) : undefined;
+                    const rowName =
+                      index === 0
+                        ? rule === 'sum'
+                          ? s.aggregateSum
+                          : s.aggregateAverage
+                        : undefined;
+                    if (member?.kind !== 'number' || total === undefined) {
+                      return rowName === undefined ? (
+                        <td key={path} />
+                      ) : (
+                        <th
+                          key={path}
+                          scope="row"
+                          className="px-2.5 py-1.5 text-start font-semibold"
+                        >
+                          {rowName}
+                        </th>
+                      );
+                    }
+                    // The first cell names the row even when it holds a figure.
+                    const FootCell = rowName === undefined ? 'td' : 'th';
+                    return (
+                      <FootCell
+                        key={path}
+                        {...(rowName === undefined ? {} : { scope: 'row' })}
+                        data-aggregate={rule}
+                        className={cn('px-2.5 py-1.5 text-end font-semibold', face)}
+                      >
+                        {rowName !== undefined && `${rowName} `}
+                        <NumberText field={member} value={total} cents={cents} />
+                      </FootCell>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tfoot>
+          )}
         </table>
       </div>
-      <AggregateRow aggregates={aggregates} />
     </div>
   );
 }

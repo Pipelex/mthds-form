@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.55.0] - 2026-12-16
+
+### Added
+
+- **A result table's header says what its column is**: the tooltip on each header, on hover and on keyboard focus, gives the column's name in the method and its type beside its description, and is there when the method gives no description. Every header is therefore a tab stop. A produced layout's `DataTable` has it too.
+- **A table sets a title in bold and a reference in mono**: a column whose `part` is `title`, and one whose `intent` is `identifier`, in the result view and in a `DataTable`.
+- **`amountsHaveCents`**, and a `cents` option on `formatFieldNumber`, write a column of money as the result view does, for a host that draws its own table.
+
+### Changed
+
+- **A table's totals are its last row**: "Total", or "Average", in bold, each figure under its own column, where they were a strip under the table. Only a list that is not a table, such as one drawn as cards, and a column the table's budget hides keep the strip. `data-aggregates` is now on the table's `tfoot`, and `data-aggregate` on each figure's cell.
+- **A whole amount of money has no decimals (Breaking)**: `formatFieldNumber` writes `€4,120` where it wrote `€4,120.00`, in a result and an input's examples, and an input's limits and the problems that name them read the same. In a table, a column where one amount has cents writes them on every amount.
+- **A choice with no tones is a neutral badge (Breaking)**: in a record, a table cell, a card and a `DataTable`, where it was plain words. A choice's colour still comes from its method's tones alone. An entry of a list of such choices keeps its words in the list's own chip.
+- **A negative number takes the true minus sign (Breaking)**: `−€971.05` where it read `-€971.05`, in every locale and in produced layouts, as `formatFieldNumber` writes it. A host that compares or parses the written text must expect `−` (U+2212).
+- **An absent value shows `—`**: the English and French packs' `resultAbsent` was a hyphen. A screen reader still hears "Not provided", or "Non renseigné" in French.
+- **`FieldStrings` has two new keys (Breaking)**: `typeName(type)` and `typeList(item)` word a column's type, in English and French. A host that builds a whole `FieldStrings` without spreading one of the package's packs must add them.
+
 ## [v0.54.0] - 2026-12-16
 
 ### Added

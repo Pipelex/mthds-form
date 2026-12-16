@@ -36,7 +36,7 @@ export const AmountInEuros: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvasElement.querySelectorAll('[data-unit-affix]')).toHaveLength(BOTH_THEMES);
-    const chips = canvas.getAllByRole('button', { name: /€1,200\.00/ });
+    const chips = canvas.getAllByRole('button', { name: /€1,200$/ });
     await userEvent.click(chips[0]!);
     await expect(canvas.getAllByRole('spinbutton')[0]).toHaveValue(1200);
   },

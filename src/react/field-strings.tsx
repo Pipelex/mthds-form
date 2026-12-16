@@ -13,6 +13,7 @@
  * rules (ICU plurals under next-intl, for instance).
  */
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import type { FieldTypeWord } from './field-type';
 import { EN_FIELD_STRINGS } from './locales/en';
 import { fieldStringsFor } from './locales';
 
@@ -115,7 +116,7 @@ export interface FieldStrings {
    * What that dash SAYS, to a screen reader.
    *
    * The two are separate because a glyph and a sentence are answers to different
-   * questions. A table column of hyphens read aloud is "hyphen, hyphen, hyphen",
+   * questions. A table column of dashes read aloud is "dash, dash, dash",
    * which is noise rather than information — so the dash is `aria-hidden` and
    * this rides beside it, visually hidden.
    */
@@ -595,10 +596,14 @@ export interface FieldStrings {
   listUrlAria: (label: string) => string;
   /** The button beside that input which adds the address typed there to the list. */
   addLink: string;
-  /** A result table's total row, before the column's name. */
+  /** A result table's total row; before the number's name where a list is drawn as cards. */
   aggregateSum: string;
   /** A result table's average row. */
   aggregateAverage: string;
+  /** A column's type, in the tooltip of a result table's header: "Text", "Integer". */
+  typeName: (type: FieldTypeWord) => string;
+  /** The type of a column holding a list, given its item's type: "List · Text". */
+  typeList: (item: string) => string;
   /** The line over a list of records counting them by verdict, as its accessible name. */
   verdictCountsAria: string;
   /** The disclosure on a record's card that holds the fields its head does not show. */

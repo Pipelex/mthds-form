@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { NumberRunField } from '..';
 import {
+  amountsHaveCents,
   canonicalNumberLocale,
   currencyAffix,
   formatFieldNumber,
   isCurrencyUnit,
   unitSymbol,
 } from '..';
-import { boundedRounding } from '../number-format';
+import { boundedRounding, formatFieldLimit } from '../number-format';
 
 const field = (facts: Partial<NumberRunField> = {}): NumberRunField => ({
   kind: 'number',
@@ -38,6 +39,19 @@ describe('formatFieldNumber', () => {
     expect(formatFieldNumber(field({ unit: 'JPY' }), 1200, 'en-GB')).toBe('¥1,200');
   });
 
+  it('writes a negative number with the true minus sign, in every locale', () => {
+    const euros = field({ unit: 'EUR' });
+    expect(formatFieldNumber(euros, -971.05, 'en-GB')).toBe('\u2212€971.05');
+    expect(formatFieldNumber(euros, -4120, 'en-GB')).toBe('\u2212€4,120');
+    expect(formatFieldNumber(euros, -971.05, 'fr-FR')).toBe('\u2212971,05\u00a0€');
+    expect(formatFieldNumber(field({ unit: 'percent' }), -7, 'en-GB')).toBe('\u22127%');
+    expect(formatFieldNumber(field({ unit: 'kg' }), -2.5, 'en-GB')).toBe('\u22122.5\u00a0kg');
+    expect(formatFieldNumber(field({ integer: true }), -3, 'en-GB')).toBe('\u22123');
+    expect(formatFieldLimit(euros, -50, 'en-GB')).toBe('\u2212€50');
+    expect(formatFieldLimit(field({ unit: 'percent' }), -7.125, 'en-GB')).toBe('\u22127.125%');
+    expect(formatFieldLimit(field(), -0.5, 'en-GB')).toBe('\u22120.5');
+  });
+
   it('writes a percentage with 100 as the whole', () => {
     expect(formatFieldNumber(field({ unit: 'percent' }), 12.5, 'en-GB')).toBe('12.5%');
   });
@@ -54,7 +68,7 @@ describe('formatFieldNumber', () => {
   it('falls back to its locale rather than throwing', () => {
     expect(canonicalNumberLocale('en_US')).toBe('en-GB');
     expect(canonicalNumberLocale('')).toBe('en-GB');
-    expect(formatFieldNumber(field({ unit: 'EUR' }), 1, 'not a locale')).toBe('€1.00');
+    expect(formatFieldNumber(field({ unit: 'EUR' }), 1, 'not a locale')).toBe('€1');
   });
 
   it('writes a value that is not finite as it is', () => {
@@ -120,5 +134,59 @@ describe('a formatter the runtime refuses', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe('a whole amount of money', () => {
+  const euros = field({ unit: 'EUR' });
+
+  it('has no decimals alone, and an amount with cents keeps them', () => {
+    expect(formatFieldNumber(euros, 4120, 'en-GB')).toBe('€4,120');
+    expect(formatFieldNumber(euros, 4120, 'fr-FR')).toBe('4\u202f120\u00a0€');
+    expect(formatFieldNumber(euros, 971.05, 'en-GB')).toBe('€971.05');
+    expect(formatFieldNumber(euros, 971.5, 'fr-FR')).toBe('971,50\u00a0€');
+    expect(formatFieldNumber(euros, 0, 'en-GB')).toBe('€0');
+  });
+
+  it('is whole when its currency rounds it to one, whatever binary arithmetic left', () => {
+    expect(formatFieldNumber(euros, 2399.999, 'en-GB')).toBe('€2,400');
+    expect(formatFieldNumber(euros, 0.1 + 0.2, 'en-GB')).toBe('€0.30');
+    expect(formatFieldNumber(euros, 1.005, 'en-GB')).toBe('€1.01');
+  });
+
+  it('keeps its cents in a column where another amount has some', () => {
+    const write = (amounts: number[], locale: string) => {
+      const cents = amountsHaveCents(euros, amounts);
+      return amounts.map((amount) => formatFieldNumber(euros, amount, locale, { cents }));
+    };
+    expect(write([4120, 380], 'en-GB')).toEqual(['€4,120', '€380']);
+    expect(write([4120, 971.05], 'en-GB')).toEqual(['€4,120.00', '€971.05']);
+    expect(write([4120, 380], 'fr-FR')).toEqual(['4\u202f120\u00a0€', '380\u00a0€']);
+    expect(write([4120, 971.05], 'fr-FR')).toEqual(['4\u202f120,00\u00a0€', '971,05\u00a0€']);
+  });
+
+  it('follows the digits of its own currency', () => {
+    const yen = field({ unit: 'JPY' });
+    expect(amountsHaveCents(yen, [1200.4])).toBe(false);
+    expect(formatFieldNumber(yen, 1200, 'en-GB', { cents: true })).toBe('¥1,200');
+    const dinars = field({ unit: 'KWD' });
+    expect(formatFieldNumber(dinars, 12, 'en-GB')).toMatch(/12$/);
+    expect(formatFieldNumber(dinars, 12, 'en-GB', { cents: true })).toMatch(/12\.000$/);
+  });
+
+  it('says nothing of a number that is not money', () => {
+    for (const unit of [undefined, 'percent', 'kg']) {
+      expect(amountsHaveCents(field({ unit }), [1, 2.5])).toBe(false);
+    }
+    expect(formatFieldNumber(field({ unit: 'kg' }), 12, 'en-GB', { cents: true })).toBe(
+      '12\u00a0kg',
+    );
+  });
+
+  it('is written the same as a limit, which otherwise keeps every decimal', () => {
+    expect(formatFieldLimit(euros, 500, 'en-GB')).toBe('€500');
+    expect(formatFieldLimit(euros, 500, 'fr-FR')).toBe('500\u00a0€');
+    expect(formatFieldLimit(euros, 10.5, 'en-GB')).toBe('€10.50');
+    expect(formatFieldLimit(euros, 10.005, 'en-GB')).toBe('€10.005');
   });
 });

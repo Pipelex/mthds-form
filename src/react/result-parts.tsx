@@ -11,8 +11,8 @@
  */
 
 import type { EnumRunField, NumberRunField, ObjectRunField, RunField } from '../core';
-import { memberWithPart, optionTone } from '../core/hints';
-import { formatFieldNumber } from '../core/number-format';
+import { intentOf, memberWithPart, optionTone, partOf } from '../core/hints';
+import { amountsHaveCents, formatFieldNumber, isCurrencyUnit } from '../core/number-format';
 import { ownProp } from '../core/own-property';
 import { optionLabeler } from './enum-field';
 import { fieldLabel, useFieldPresentation } from './field-presentation';
@@ -38,16 +38,19 @@ export function NumberText({
   field,
   value,
   className,
+  cents,
 }: {
   field: NumberRunField;
   value: number;
   /** Where the number is drawn larger: a verdict's prominent size overrides the 13px a line reads at. */
   className?: string;
+  /** Whether a whole amount is written with its cents, as its table's column is (`columnHasCents`). */
+  cents?: boolean;
 }) {
   const s = useFieldStrings();
   return (
     <span className={cn('whitespace-nowrap text-[13px] tabular-nums text-foreground', className)}>
-      {formatFieldNumber(field, value, s.numberLocale)}
+      {formatFieldNumber(field, value, s.numberLocale, { cents })}
     </span>
   );
 }
@@ -98,9 +101,9 @@ export function Meter({
 }
 
 /**
- * A choice whose options carry tones, as a badge in its option's tone and
- * words (`optionLabeler`); an option the method gave no tone reads neutral,
- * as the standard rules. A value that is not one of the options is shown as
+ * A choice as a badge in its option's tone and words (`optionLabeler`); an
+ * option the method gave no tone, or any option of a choice with none, reads
+ * neutral, as the standard rules. A value that is not one of the options is shown as
  * written, neutral.
  *
  * Under `tableLayout="stack"` the badge may sit in a cell of a table that fits
@@ -304,6 +307,25 @@ export interface ColumnAggregate {
   value: number;
 }
 
+/** The numbers a column of a list holds, a record without one left out, `read` reading a record's cell. */
+function columnNumbers(
+  field: RunField,
+  items: readonly unknown[],
+  read: (item: unknown) => unknown,
+): number[] {
+  return items.flatMap((item) => {
+    const value = unwrap(field, read(item));
+    return typeof value === 'number' && Number.isFinite(value) ? [value] : [];
+  });
+}
+
+/** A record's own member, or nothing when the entry is no record. */
+function memberOf(item: unknown, name: string): unknown {
+  return typeof item === 'object' && item !== null
+    ? ownProp(item as Record<string, unknown>, name)
+    : undefined;
+}
+
 /**
  * The totals and averages a list of records shows: one per number field that
  * declares an `aggregate`, computed over the records that carry a number for
@@ -316,11 +338,7 @@ export function columnAggregates(
 ): ColumnAggregate[] {
   return element.fields.flatMap((field) => {
     if (field.kind !== 'number' || field.aggregate === undefined) return [];
-    const numbers = items.flatMap((item) => {
-      if (typeof item !== 'object' || item === null) return [];
-      const value = unwrap(field, ownProp(item as Record<string, unknown>, field.name));
-      return typeof value === 'number' && Number.isFinite(value) ? [value] : [];
-    });
+    const numbers = columnNumbers(field, items, (item) => memberOf(item, field.name));
     if (numbers.length === 0) return [];
     const sum = numbers.reduce((total, n) => total + n, 0);
     return [
@@ -334,9 +352,67 @@ export function columnAggregates(
 }
 
 /**
- * The total and average row under a list of records: each aggregate named by
- * its rule and its column, its value in the column's unit, set as the foot of
- * the table above it.
+ * Whether a table's column of money is written with its cents: when one of
+ * its amounts has some, the total or average under it included, since the
+ * figures of a column line up from its head to its foot. `read` reads a
+ * record's cell, by default the record's own member.
+ */
+export function columnHasCents(
+  field: RunField | undefined,
+  items: readonly unknown[],
+  aggregates: readonly ColumnAggregate[],
+  read?: (item: unknown) => unknown,
+): boolean {
+  if (field?.kind !== 'number' || !isCurrencyUnit(field.unit)) return false;
+  return amountsHaveCents(field, [
+    ...columnNumbers(field, items, read ?? ((item) => memberOf(item, field.name))),
+    ...aggregates.filter((aggregate) => aggregate.field === field).map(({ value }) => value),
+  ]);
+}
+
+/** One row of a table's foot: the totals, or the averages, by the column each stands under. */
+export interface FootRow {
+  rule: ColumnAggregate['rule'];
+  values: ReadonlyMap<RunField, number>;
+}
+
+/**
+ * The rows of a table's foot: the totals, then the averages, each only when a
+ * column asks for it, so a table whose method asks for neither has no foot.
+ */
+export function footRows(aggregates: readonly ColumnAggregate[]): FootRow[] {
+  return (['sum', 'average'] as const).flatMap((rule) => {
+    const values = new Map(
+      aggregates.filter((aggregate) => aggregate.rule === rule).map((a) => [a.field, a.value]),
+    );
+    return values.size === 0 ? [] : [{ rule, values }];
+  });
+}
+
+/**
+ * How a table's column is set by what the method says of it: the record's
+ * title (`part = "title"`) in bold, and a reference (`intent = "identifier"`)
+ * in the mono face, a step smaller on the line height of the cells beside it.
+ * `cell` is for the element around the value, and `floor`
+ * for the invisible copy a fitting table sizes the column from (`WORD_FLOOR`
+ * in `./result-field`), which has to be as wide as the words it stands for.
+ */
+export function columnFace(field: RunField | undefined): { cell: string; floor: string } {
+  const title = field !== undefined && partOf(field) === 'title';
+  const reference = field !== undefined && intentOf(field) === 'identifier';
+  return {
+    cell: cn(
+      title && 'font-semibold',
+      reference && 'font-mono text-[12px] [&>span]:text-[12px] [&>span]:leading-[1.32rem]',
+    ),
+    floor: cn(title && 'after:font-semibold', reference && 'after:font-mono after:text-[12px]'),
+  };
+}
+
+/**
+ * The totals and averages that stand under no column, as a strip: those of a
+ * list drawn as cards, and of a table's columns its budget hides. Each is
+ * named by its rule and its field, its value in the field's unit.
  */
 export function AggregateRow({ aggregates }: { aggregates: readonly ColumnAggregate[] }) {
   const s = useFieldStrings();
