@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [v0.56.0] - 2026-12-16
 
 ### Added
 
@@ -9,7 +9,7 @@
 
 ### Changed
 
-- **`FieldStrings` has new keys for that (Breaking)**: `audioCopyPreparing`, `audioCopyFailed` and `audioCopyUnavailable`, in English and French. A host that builds a whole `FieldStrings` without spreading one of the package's packs must add them.
+- **`FieldStrings` has new keys (Breaking)**: `audioCopyPreparing`, `audioCopyFailed` and `audioCopyUnavailable` word the state of a refused recording's copy, in English and French. A host that builds a whole `FieldStrings` without spreading one of the package's packs must add them.
 
 ### Fixed
 
