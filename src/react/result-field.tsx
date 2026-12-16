@@ -75,6 +75,7 @@ import {
   useOpenExternal,
   usePdfWorker,
   usePdfSaveShown,
+  useResolveAudioCopy,
   useResolveDocumentPdf,
   useResolveRendition,
   useResolveShareUrl,
@@ -110,7 +111,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { ConceptPill } from './concept-pill';
-import { useDocumentPdf } from './document-pdf';
+import { useHostAnswer } from './host-answer';
 import { FocusFrame } from './focus-frame';
 import { usePageOrigin } from './page-origin';
 import { hasPdfWorker, PdfPages, type PdfPagesFailure } from './pdf-pages';
@@ -1171,7 +1172,7 @@ function ConvertedDocumentPreview({
   pages: DrawnPages | undefined;
 }) {
   const s = useFieldStrings();
-  const { answer, retry } = useDocumentPdf(ask);
+  const { answer, restart } = useHostAnswer(ask);
   const origin = usePageOrigin();
   const size = whole ? WHOLE_RESULT_FRAME : NESTED_FRAME;
   // The button a reader presses to try again is gone once the retry renders, so
@@ -1226,7 +1227,7 @@ function ConvertedDocumentPreview({
             type="button"
             onClick={() => {
               retried.current = true;
-              retry();
+              restart();
             }}
             className={cn(CARD_ACTION, 'text-foreground', focusOutlineClass)}
           >
@@ -1475,6 +1476,7 @@ function AudioValue({ value, compact = false }: { value: unknown; compact?: bool
   // Above the early return, as in `DocumentValue`: a hook after one would run
   // conditionally.
   const resolve = useResolveUrl();
+  const resolveAudioCopy = useResolveAudioCopy();
   const file = useStuffFile('audio', value);
   const content = readAudioContent(value);
   if (!content) return <Absent />;
@@ -1512,6 +1514,10 @@ function AudioValue({ value, compact = false }: { value: unknown; compact?: bool
     </div>
   );
   if (compact) return fileLine;
+  const askCopy = resolveAudioCopy?.(content.url, {
+    filename: content.filename,
+    mimeType: content.mimeType,
+  });
   return (
     // Keyed by the recording, so another recording drawn in the same place is a
     // new result: its text folded again, its player fresh.
@@ -1521,6 +1527,7 @@ function AudioValue({ value, compact = false }: { value: unknown; compact?: bool
       {...(file ? { fileActions: <FileDownloadButton file={file} /> } : {})}
       {...(title ? { title } : {})}
       src={playable}
+      {...(askCopy ? { askCopy } : {})}
       name={label}
       {...(content.durationSeconds !== undefined
         ? { durationSeconds: content.durationSeconds }
@@ -3250,6 +3257,7 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
   // Above the early returns: a hook after one would run conditionally.
   const s = useFieldStrings();
   const resolve = useResolveUrl();
+  const resolveAudioCopy = useResolveAudioCopy();
   if (value === null || value === undefined || value === '') return <Absent />;
   // A bare string names no model, and is text: read as a date, a member that
   // is one printed Markdown as a line.
@@ -3297,6 +3305,10 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
       const audio = content.audio;
       const playable = paintableUrl(audio, resolve);
       const audioLabel = fileLabel(audio.url, audio.filename, s);
+      const askCopy = resolveAudioCopy?.(audio.url, {
+        filename: audio.filename,
+        mimeType: audio.mimeType,
+      });
       return (
         <AudioResult
           key={audio.url}
@@ -3316,6 +3328,7 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
             />
           }
           src={playable}
+          {...(askCopy ? { askCopy } : {})}
           name={audioLabel}
           {...(audio.title?.trim() ? { title: audio.title.trim() } : {})}
           {...(audio.durationSeconds !== undefined

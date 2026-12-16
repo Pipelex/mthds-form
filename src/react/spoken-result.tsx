@@ -5,6 +5,7 @@ import { Check, ChevronRight, Copy, Info } from 'lucide-react';
 import { useAddressSize } from './address-size';
 import { AudioPlayer, BAND_BG_CLASS, STICKY_CLASS } from './audio-player';
 import { useFieldStrings } from './field-strings';
+import type { AskAudioCopy, AudioCopyAnswer } from './result-env';
 import { focusOutlineClass } from './role-tokens';
 import { cn } from './utils';
 
@@ -27,6 +28,12 @@ export interface AudioResultProps {
   title?: string;
   /** The address the player streams, after the host's resolver; none draws no player. */
   src: string | undefined;
+  /**
+   * The host's way to another source of the recording, when it has one: the
+   * player then stays when the browser refuses the recording, and says where
+   * the copy stands. See `ResolveAudioCopy`.
+   */
+  askCopy?: AskAudioCopy;
   /** The recording's name, which names the player and opens a spoken result's file line. */
   name: string;
   /** The payload's `duration_seconds`, which wins over the length the browser reads. */
@@ -59,6 +66,7 @@ export function AudioResult({
   fileActions,
   title,
   src,
+  askCopy,
   name,
   durationSeconds,
   sourceText,
@@ -69,12 +77,17 @@ export function AudioResult({
   // A recording the browser says it cannot play (a format it has no decoder
   // for, an address that fails) loses its player, keeping its file's line to
   // open or save it. Kept per address, so a new recording gets its chance.
+  // With a host to ask for a copy, the player stays and says where that stands.
   const [unplayable, setUnplayable] = useState<string | undefined>(undefined);
+  const [source, setSource] = useState<
+    { src: string; state: AudioCopyAnswer['state'] } | undefined
+  >(undefined);
+  const sourceState = source && source.src === src ? source.state : 'ready';
   // The length the player read, for a spoken result's line when the payload
   // states none. Kept per address, as the player's own reading is.
   const [read, setRead] = useState<{ src: string; seconds: number } | undefined>(undefined);
   const player =
-    src !== undefined && unplayable !== src ? (
+    src !== undefined && (askCopy !== undefined || unplayable !== src) ? (
       <AudioPlayer
         src={src}
         name={name}
@@ -82,7 +95,9 @@ export function AudioResult({
         onReady={(seconds) => {
           if (seconds !== undefined) setRead({ src, seconds });
         }}
-        onUnplayable={() => setUnplayable(src)}
+        {...(askCopy
+          ? { askCopy, onSourceState: (state) => setSource({ src, state }) }
+          : { onUnplayable: () => setUnplayable(src) })}
       />
     ) : null;
   if (!spoken) {
@@ -96,9 +111,9 @@ export function AudioResult({
   const seconds = durationSeconds ?? (read && read.src === src ? read.seconds : undefined);
   return (
     <div className="min-w-0" data-audio-result="" data-spoken-result="">
-      {player === null ? (
-        // No player, because the browser cannot play the recording or nothing
-        // resolved an address for it: the linked line comes back, with its
+      {player === null || sourceState === 'failed' || sourceState === 'unavailable' ? (
+        // Nothing to play, because the browser cannot play the recording and no
+        // copy came, or nothing resolved an address for it: the linked line comes back, with its
         // controls, so the file can still be opened, copied or saved, where a
         // composite's member has no download button of its own.
         <div data-spoken-file="">{fileLine}</div>

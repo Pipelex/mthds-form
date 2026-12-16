@@ -38,9 +38,11 @@ import { useFieldStrings } from './field-strings';
 import { useFileNamePrompt } from './file-name-dialog';
 import {
   useFileDownloadShown,
+  useResolveAudioCopy,
   useResolveUrl,
   useSaveFiles,
   useTranscriptRecordingFor,
+  type AudioCopyAnswer,
   type TranscriptRecording,
 } from './result-env';
 import { useResultLocation } from './result-location';
@@ -94,7 +96,9 @@ export interface TranscriptViewProps {
   /**
    * The recording the transcript was made from, which the view plays beside
    * the text. Without it, or when the browser cannot play it, the transcript
-   * is drawn with no player, and its lines cannot be clicked.
+   * is drawn with no player, and its lines cannot be clicked. When the host
+   * answers another source of it (`ResolveAudioCopy`), the player stays,
+   * saying where the copy stands, and the lines are clicked again once it plays.
    */
   recording?: TranscriptRecording;
   /**
@@ -137,6 +141,7 @@ export function TranscriptView({
 }: TranscriptViewProps) {
   const s = useFieldStrings();
   const resolve = useResolveUrl();
+  const resolveAudioCopy = useResolveAudioCopy();
   const player = useRef<AudioPlayerHandle>(null);
   const shape = useMemo(() => transcriptShape(transcript), [transcript]);
   const turns = useMemo(() => transcriptTurns(transcript, shape), [transcript, shape]);
@@ -145,7 +150,14 @@ export function TranscriptView({
   // The address the player plays: the host's resolver's answer, when it gives
   // one the gate admits, else the address as given, which the player judges.
   const src = recording ? (viewableUrl(resolve?.(recording.src)) ?? recording.src) : undefined;
+  const askCopy = recording
+    ? resolveAudioCopy?.(recording.src, recording.name ? { filename: recording.name } : {})
+    : undefined;
   const [unplayable, setUnplayable] = useState<string | undefined>(undefined);
+  // Whether the player has a source, when a host is asked for another one.
+  const [source, setSource] = useState<
+    { src: string; state: AudioCopyAnswer['state'] } | undefined
+  >(undefined);
   const [readLength, setReadLength] = useState<number | undefined>(undefined);
   // Where the player is, `undefined` until it has moved: at rest, no line is
   // being spoken.
@@ -156,8 +168,12 @@ export function TranscriptView({
     setAt(undefined);
     setReadLength(undefined);
   }
-  const hasPlayer = src !== undefined && unplayable !== src && viewableUrl(src) !== undefined;
-  const seekable = shape.times && hasPlayer;
+  const hasPlayer =
+    src !== undefined &&
+    (askCopy !== undefined || unplayable !== src) &&
+    viewableUrl(src) !== undefined;
+  const playable = hasPlayer && (source?.src !== src || source.state === 'ready');
+  const seekable = shape.times && playable;
   const current = seekable && at !== undefined ? transcriptLineAt(transcript, at) : -1;
 
   const seek = useCallback((seconds: number) => {
@@ -247,7 +263,9 @@ export function TranscriptView({
           sticky
           onTimeUpdate={setAt}
           onReady={setReadLength}
-          onUnplayable={() => setUnplayable(src)}
+          {...(askCopy
+            ? { askCopy, onSourceState: (state) => setSource({ src, state }) }
+            : { onUnplayable: () => setUnplayable(src) })}
           // The sheet behind it, so the lines scrolling under it do not show
           // through, and a rule under it where the text starts. It reaches
           // left past the text's column by the lines' own inset, the one side

@@ -295,6 +295,8 @@ And a third, also optional and on `ResultEnvProvider` alone: `resolveRendition(u
 
 And a fourth, also optional and on `ResultEnvProvider` alone: `resolveDocumentPdf(url, { filename, mimeType })`, a host's way to a PDF of a document the browser cannot render, such as a Word file. It answers `undefined` for a document the host has no way to convert, which then offers no preview, or a function the view calls while the preview is open, and again while that function answers `preparing`. Every preview starts open, in both presentations, so that function is called as the document mounts, and a reader who folds the preview away stops the calls. See [result-view.md](result-view.md#a-document-the-browser-cannot-render-the-hosts-pdf).
 
+And a fifth, its counterpart for a recording: `resolveAudioCopy(url, { filename, mimeType })`, a host's way to another source of a recording the browser refuses to play, such as an MP3 of an `.amr` voice memo. The function it answers is asked only once the browser has refused the recording, and again when it refuses the copy. An audio input never asks it. See [result-view.md](result-view.md#a-recording-the-browser-refuses-the-hosts-copy).
+
 ## What the control decides it can preview
 
 A file is previewable when the **filename** or the **URL** says so, tested separately. They used to be concatenated into one string and matched with an end-anchored extension test, which made the filename half dead code — a filename's extension was always followed by a space — so a value with a good filename and an extension-less URL (an opaque storage id, a `data:` URL) was offered no preview at all. A `data:` URL's declared MIME type is read too, since it is the only type such a URL carries.

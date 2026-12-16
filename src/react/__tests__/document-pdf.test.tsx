@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { FileRunField, ObjectRunField, SaveFiles, TextRunField } from '../../core';
 import { formatsForKind } from '../../core/file-formats';
-import { DOCUMENT_PDF_ASK_TIMEOUT_MS, DOCUMENT_PDF_PREPARING_LIMIT_MS } from '../document-pdf';
+import { HOST_ASK_TIMEOUT_MS, HOST_PREPARING_LIMIT_MS } from '../host-answer';
 import { FieldPresentationProvider, type FieldPresentation } from '../field-presentation';
 import { DEFAULT_FIELD_STRINGS as S } from '../field-strings';
 import {
@@ -348,7 +348,7 @@ describe('while the host prepares the PDF', () => {
   it('gives up after the limit, and lets the reader try again', async () => {
     const { ask, resolve } = answering({ state: 'preparing' });
     render(viewer(resolve));
-    await elapse(DOCUMENT_PDF_PREPARING_LIMIT_MS + 1_000);
+    await elapse(HOST_PREPARING_LIMIT_MS + 1_000);
     expect(screen.getByRole('alert').textContent).toBe(S.documentPdfFailed);
     const asked = ask.mock.calls.length;
     await elapse(60_000);
@@ -520,7 +520,7 @@ describe('when the host cannot make the PDF', () => {
   it('reads an ask that never answers as a failure', async () => {
     const resolve: ResolveDocumentPdf = () => () => new Promise<DocumentPdfAnswer>(() => {});
     render(viewer(resolve));
-    await elapse(DOCUMENT_PDF_ASK_TIMEOUT_MS - 1);
+    await elapse(HOST_ASK_TIMEOUT_MS - 1);
     expect(screen.queryByRole('alert')).toBeNull();
     await elapse(1);
     expect(screen.getByRole('alert').textContent).toBe(S.documentPdfFailed);
