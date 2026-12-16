@@ -38,7 +38,12 @@ import {
   RefusedStructureContext,
   attemptRefusal,
 } from './object-field';
-import { GeneratedInputContext, InputFillContext } from './field-context';
+import {
+  ChosenFileSizesContext,
+  GeneratedInputContext,
+  InputFillContext,
+  useChosenFileSizes,
+} from './field-context';
 import type { FilePickerSource } from './file-picker';
 import {
   FieldPresentationProvider,
@@ -1087,6 +1092,8 @@ function MethodFormFields({
     () => new Map([...failedUploadIds].map((id) => [id, s.uploadFailed] as const)),
     [failedUploadIds, s.uploadFailed],
   );
+  // One record for the whole form, so a size survives a control that unmounts.
+  const chosenSizes = useChosenFileSizes();
   const env = useMemo<FieldEnv>(
     () => ({
       disabled,
@@ -1323,34 +1330,38 @@ function MethodFormFields({
     // own width, not the window's: under 768 pixels of it, in a host's
     // narrow panel as on a phone, every card takes the whole width.
     return (
-      <PatternBreachesContext value={patternBreaches}>
-        <InputCardContext value>
-          <div className={cn('flex flex-col gap-4 @container/inputs', className)}>
-            {example}
-            {grid(shownRequired)}
-            {optionalToggle}
-            {shownOptional.length > 0 && grid(shownOptional)}
-            {foldedGroupToggle}
-            {foldedGroupOpen && roleFolded.length > 0 && grid(roleFolded)}
-          </div>
-        </InputCardContext>
-      </PatternBreachesContext>
+      <ChosenFileSizesContext value={chosenSizes}>
+        <PatternBreachesContext value={patternBreaches}>
+          <InputCardContext value>
+            <div className={cn('flex flex-col gap-4 @container/inputs', className)}>
+              {example}
+              {grid(shownRequired)}
+              {optionalToggle}
+              {shownOptional.length > 0 && grid(shownOptional)}
+              {foldedGroupToggle}
+              {foldedGroupOpen && roleFolded.length > 0 && grid(roleFolded)}
+            </div>
+          </InputCardContext>
+        </PatternBreachesContext>
+      </ChosenFileSizesContext>
     );
   }
 
   return (
-    <PatternBreachesContext value={patternBreaches}>
-      <div className={cn('space-y-6', framed && SECTION_RULES, className)}>
-        {example}
-        {visible.map(renderField)}
-        {optionalToggle}
-        {/* The group's disclosure and inputs are children of the form itself,
+    <ChosenFileSizesContext value={chosenSizes}>
+      <PatternBreachesContext value={patternBreaches}>
+        <div className={cn('space-y-6', framed && SECTION_RULES, className)}>
+          {example}
+          {visible.map(renderField)}
+          {optionalToggle}
+          {/* The group's disclosure and inputs are children of the form itself,
           not of a wrapper, so a framed form's section rules (`SECTION_RULES`,
           which reach direct children) separate them as they do the rest. */}
-        {foldedGroupToggle}
-        {foldedGroupOpen && roleFolded.map(renderField)}
-      </div>
-    </PatternBreachesContext>
+          {foldedGroupToggle}
+          {foldedGroupOpen && roleFolded.map(renderField)}
+        </div>
+      </PatternBreachesContext>
+    </ChosenFileSizesContext>
   );
 }
 

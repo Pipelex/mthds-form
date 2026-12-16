@@ -27,14 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { AudioPlayer } from './audio-player';
-import {
-  ChosenFileSizesContext,
-  fileSizeOf,
-  InputFillContext,
-  ListRowContext,
-  NO_SIZES,
-  withChosenSizes,
-} from './field-context';
+import { fileSizeOf, InputFillContext, ListRowContext, useChosenFileSizes } from './field-context';
 import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large';
 import {
   borderStrongClass,
@@ -489,10 +482,8 @@ function FileField({
   // preview is opened again, which tries again.
   const [pagesFailedFor, setPagesFailedFor] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  // What the picker said of the sizes of the files it chose: this field's own
-  // picker, and, in a list's row, the list's.
-  const [chosenSizes, setChosenSizes] = useState(NO_SIZES);
-  const listChosenSizes = use(ChosenFileSizesContext);
+  const chosenSizes = useChosenFileSizes();
+  const keepSizes = chosenSizes.keep;
   // The attached file's card, where focus goes after a file is chosen, and the
   // row that opened the sheet, where it goes back otherwise.
   const cardRef = useRef<HTMLDivElement>(null);
@@ -893,10 +884,10 @@ function FileField({
       setRejected(null);
       setTooLarge(null);
       dismissUploadError();
-      setChosenSizes((known) => withChosenSizes(known, [file]));
+      keepSizes([file]);
       onChange(sourceFileValue(file, formats));
     },
-    [forgetPhotoRefusal, setPasteNote, setLocal, onChange, dismissUploadError, formats],
+    [forgetPhotoRefusal, setPasteNote, setLocal, onChange, dismissUploadError, formats, keepSizes],
   );
 
   // Whether the local preview still describes the value on screen. Computed in
@@ -1149,9 +1140,7 @@ function FileField({
 
   // Its size: the dropped file's, what the picker said of the file it chose, or
   // the host's answer for a file it stores.
-  const statedSize = !isAudio
-    ? undefined
-    : (recordingFile?.size ?? chosenSizes.get(urlValue) ?? listChosenSizes?.get(urlValue));
+  const statedSize = !isAudio ? undefined : (recordingFile?.size ?? chosenSizes.sizeOf(urlValue));
   // Asked only once no dropped file is left to describe the value: between an
   // upload's write and its answer, the field still holds the file itself.
   const sizeAsked =

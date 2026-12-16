@@ -12,13 +12,14 @@
  * length the test gives it, or an error for an address it cannot play.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PipeInputFormDescriptor } from 'mthds/protocol';
 // Deep imports, not the `../../core` barrel: a value import of the barrel
 // from the control set is what lint refuses in source, and the tests follow it.
 import type { PipeIOContract } from '../../core/contracts';
-import type { FileRunField } from '../../core/descriptor';
+import type { FileRunField, RunField } from '../../core/descriptor';
 import { AUDIO_FORMATS } from '../../core/file-formats';
 import {
   PLAIN_SINGLE,
@@ -33,6 +34,8 @@ import {
   type MethodFormUploadContext,
   type UseMethodFormOptions,
 } from '../method-form';
+import { FieldPresentationProvider } from '../field-presentation';
+import { FieldRenderer } from '../field-renderer';
 import { EN_FIELD_STRINGS as S } from '../locales/en';
 import { ResultField } from '../result-field';
 import type { LoadFileSize } from '../file-field';
@@ -646,6 +649,68 @@ describe('the size of a recording the field did not take itself', () => {
           `${S.recordingLength(94)} · ${S.fileSize(734_000)}`,
         ]),
       );
+    },
+  );
+
+  const audio: RunField = {
+    kind: 'audio',
+    name: 'recording',
+    title: 'Recording',
+    conceptRef: 'native.Audio',
+    required: true,
+    formats: AUDIO_FORMATS,
+  };
+  const visit: RunField = {
+    kind: 'object',
+    name: 'visit',
+    title: 'Visit',
+    conceptRef: 'site.Visit',
+    required: true,
+    fields: [audio],
+  };
+  const visits: RunField = {
+    kind: 'list',
+    name: 'visits',
+    title: 'Visits',
+    conceptRef: 'site.Visit',
+    required: true,
+    item: visit,
+  };
+  const NESTED: [string, RunField, unknown][] = [
+    ['a structure', visit, {}],
+    ['a list of structures', visits, [{}]],
+  ];
+  it.each(NESTED)(
+    'is still known once %s has been shown as JSON and back',
+    async (_, field, initial) => {
+      const user = userEvent.setup();
+      function Form() {
+        const [value, setValue] = useState(initial);
+        return (
+          <FieldPresentationProvider presentation="app">
+            <FieldRenderer
+              field={field}
+              value={value}
+              onChange={setValue}
+              id="nested"
+              env={{
+                fileSource: pickerOf([
+                  { id: 'fl_1', url: MINUTES, name: 'minutes.m4a', size: 8_123_456 },
+                ]),
+              }}
+            />
+          </FieldPresentationProvider>
+        );
+      }
+      const { container } = render(<Form />);
+      await user.click(screen.getByRole('button', { name: S.chooseFromSourceAria('Recording') }));
+      await user.click(screen.getByRole('button', { name: 'Use them' }));
+      expect(metas(container)).toEqual([S.fileSize(8_123_456)]);
+      // The outermost switch, which unmounts every control under it.
+      await user.click(screen.getAllByRole('button', { name: S.pasteJsonMode })[0]!);
+      expect(metas(container)).toEqual([]);
+      await user.click(screen.getAllByRole('button', { name: S.formMode })[0]!);
+      expect(metas(container)).toEqual([S.fileSize(8_123_456)]);
     },
   );
 

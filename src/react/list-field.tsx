@@ -34,9 +34,8 @@ import {
   ChosenFileSizesContext,
   InputFillContext,
   ListRowContext,
-  NO_SIZES,
+  useChosenFileSizes,
   useStructureDepth,
-  withChosenSizes,
 } from './field-context';
 import { appIconButtonClass } from './field-styles';
 import { PasteJsonEditor, PasteJsonSwitch } from './paste-json';
@@ -103,8 +102,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   const items = Array.isArray(value) ? value : [];
   const [rowKeys, setRowKeys] = useRowKeys(items.length, id, env?.rowMoves);
   const [pickerOpen, setPickerOpen] = useState(false);
-  // The sizes of the files the list's picker chose, which its rows read.
-  const [chosenSizes, setChosenSizes] = useState(NO_SIZES);
+  const chosenSizes = useChosenFileSizes();
   // Paste JSON, in an app: the list's value as JSON in place of its rows.
   const [json, setJson] = useState(false);
   // An app's list of files shows its first few and "+N more", which opens the rest.
@@ -456,7 +454,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   const takeChosen = (files: readonly SourceFile[]) => {
     const next = addChosenFiles(items, files, fileItem?.formats);
     landedRow.current = lastWrittenRow(items, next);
-    setChosenSizes((known) => withChosenSizes(known, files));
+    chosenSizes.keep(files);
     onChange(next);
   };
 

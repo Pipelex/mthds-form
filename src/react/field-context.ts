@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, use } from 'react';
+import { createContext, use, useMemo, useState } from 'react';
 import type { SourceFile } from '../core';
 
 /**
@@ -52,25 +52,41 @@ export const GeneratedInputContext = createContext(false);
  */
 export const InputFillContext = createContext(false);
 
-/** File sizes in bytes, by the stored file's address. */
-export type FileSizes = ReadonlyMap<string, number>;
-
-/** No size known yet: one map for every field, so none is made per render. */
-export const NO_SIZES: FileSizes = new Map();
+/**
+ * The sizes the host's picker stated for the files it chose, in bytes, by the
+ * stored file's address, and how a control adds the sizes of a new choice.
+ */
+export interface ChosenFileSizes {
+  sizeOf: (url: string) => number | undefined;
+  keep: (files: readonly SourceFile[]) => void;
+}
 
 /**
- * The sizes of the files a list's picker chose, for the rows that hold them: a
- * row is handed its value alone, which carries no size.
+ * The form's one record of the sizes its pickers stated. `MethodForm`
+ * provides it, and so does a list or a structure rendered without one, so a
+ * size outlives the control that learned it: the fields of a list or a
+ * structure unmount while its value is shown as JSON.
  */
-export const ChosenFileSizesContext = createContext<FileSizes | null>(null);
+export const ChosenFileSizesContext = createContext<ChosenFileSizes | null>(null);
 
-/** `known` with the sizes `files` state, `known` itself when they state none. */
-export function withChosenSizes(known: FileSizes, files: readonly SourceFile[]): FileSizes {
-  const stated = files.flatMap((file) => {
-    const size = fileSizeOf(file.size);
-    return size === undefined ? [] : [[file.url, size] as const];
-  });
-  return stated.length > 0 ? new Map([...known, ...stated]) : known;
+/** The record of the form around this control, or one of its own where there is none. */
+export function useChosenFileSizes(): ChosenFileSizes {
+  const outer = use(ChosenFileSizesContext);
+  const [sizes, setSizes] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const own = useMemo<ChosenFileSizes>(
+    () => ({
+      sizeOf: (url) => sizes.get(url),
+      keep: (files) => {
+        const stated = files.flatMap((file) => {
+          const size = fileSizeOf(file.size);
+          return size === undefined ? [] : [[file.url, size] as const];
+        });
+        if (stated.length > 0) setSizes((known) => new Map([...known, ...stated]));
+      },
+    }),
+    [sizes],
+  );
+  return outer ?? own;
 }
 
 /** A size a host states, when it is one: a finite number of bytes, never negative. */
