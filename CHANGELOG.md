@@ -5,7 +5,7 @@
 ### Added
 
 - **A recording's card shows its size wherever the recording came from**: `SourceFile` takes an optional `size` in bytes, which the card of a recording chosen in the host's picker shows beside its length, in a single field and in a list, and `FieldEnv.loadFileSize` and `MethodForm`'s `loadFileSize` (`LoadFileSize`, exported from `./react`) answer the size of a stored recording the form holds by its address alone: one brought back from an earlier run or an example, or held as the form opens again. Only a recording dropped or browsed in the open form showed its size before. Neither is written into the value. See [docs/upload-seam.md](docs/upload-seam.md#an-audio-input).
-- **A host's picker knows a field takes recordings**: `FilePickerRequest.recordings` is true when every format the field takes is a recording's, as `images` is for pictures, so a host can say "Recordings your team has added". A host that builds a `FilePickerRequest` itself, in a test or a story, states it too. See [docs/sources.md](docs/sources.md#the-file-source).
+- **A host's picker knows a field takes recordings (Breaking)**: `FilePickerRequest.recordings` is true when every format the field takes is a recording's, as `images` is for pictures, so a host can say "Recordings your team has added". A host that builds a `FilePickerRequest` itself, in a test or a story, must now set it: `true` for an audio input, `false` otherwise. See [docs/sources.md](docs/sources.md#the-file-source).
 
 ## [v0.53.0] - 2026-12-10
 
