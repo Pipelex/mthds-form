@@ -8,7 +8,7 @@
 
 ### Fixed
 
-- **An optional input keeps the caret as it is filled and cleared**: in the grid, the first character typed in an empty optional input moved it to the group of the inputs that stand, which mounted it again and lost the focus and the rest of what was typed. An input opened by the disclosure now stays in its group, with its "Hide optional inputs" beside it, until the person closes it. An optional input that stood because it held a value, at the top of the form or inside a structure, disappeared as its last character was cleared; it now stays until the disclosure is opened and closed again. See [docs/method-form.md](docs/method-form.md#what-the-component-renders).
+- **An optional input keeps the caret as it is filled and cleared**: in the grid, the first character typed in an empty optional input moved it to the group of the inputs that stand, which mounted it again and lost the focus and the rest of what was typed. An input opened by the disclosure now stays in its group, with its "Hide optional inputs" beside it, until the person closes it. An optional input that stood because it held a value, at the top of the form or inside a structure, disappeared as its last character was cleared; it now stays until the disclosure is opened and closed again or the form is reset. See [docs/method-form.md](docs/method-form.md#what-the-component-renders).
 - **A read-only form no longer lets an optional structure be opened or closed**: its disclosure wrote the structure's default values, or cleared what it held, while every other control was held. It is now disabled with them, at the top of the form and inside a structure. A disclosure over plain inputs alone writes nothing and stays open to the person.
 
 ## [v0.55.0] - 2026-12-16
