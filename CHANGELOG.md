@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [v0.55.0] - 2026-12-16
 
 ### Added
 
@@ -14,7 +14,7 @@
 - **A whole amount of money has no decimals (Breaking)**: `formatFieldNumber` writes `€4,120` where it wrote `€4,120.00`, in a result and an input's examples, and an input's limits and the problems that name them read the same. In a table, a column where one amount has cents writes them on every amount.
 - **A choice with no tones is a neutral badge (Breaking)**: in a record, a table cell, a card and a `DataTable`, where it was plain words. A choice's colour still comes from its method's tones alone. An entry of a list of such choices keeps its words in the list's own chip.
 - **A negative number takes the true minus sign (Breaking)**: `−€971.05` where it read `-€971.05`, in every locale and in produced layouts, as `formatFieldNumber` writes it. A host that compares or parses the written text must expect `−` (U+2212).
-- **An absent value shows `—`**: the English and French packs' `resultAbsent` was a hyphen. A screen reader still hears "Not provided".
+- **An absent value shows `—`**: the English and French packs' `resultAbsent` was a hyphen. A screen reader still hears "Not provided", or "Non renseigné" in French.
 - **`FieldStrings` has two new keys (Breaking)**: `typeName(type)` and `typeList(item)` word a column's type, in English and French. A host that builds a whole `FieldStrings` without spreading one of the package's packs must add them.
 
 ## [v0.54.0] - 2026-12-16
