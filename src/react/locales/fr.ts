@@ -133,7 +133,6 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   pdfPageNotDrawn: 'Cette page n’a pas pu être affichée',
   pdfPagesContinue: (shown, total) =>
     `Le document continue au-delà de ces ${shown} premières pages sur ${total}.`,
-  // U+002D HYPHEN-MINUS, as in the English defaults.
   resultAbsent: '—',
   resultAbsentDescription: 'Non renseigné',
   resultUndescribed: 'Aucun descripteur de sortie pour ce pipe — affichage de la valeur brute.',
