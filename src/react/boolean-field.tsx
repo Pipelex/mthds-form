@@ -6,6 +6,7 @@ import { ConceptPill } from './concept-pill';
 import { fieldLabel, shownDescription, useFieldPresentation } from './field-presentation';
 import { FieldDescription, FieldHeader, OptionalPill } from './field-shell';
 import { useStructureDepth } from './field-context';
+import { useInputsFilling } from './inputs-filling';
 import { shownAsOptional } from '../core/readiness';
 import { Switch } from './ui/switch';
 import { useFieldDomId } from './field-dom-id';
@@ -32,6 +33,7 @@ export function BooleanField({ field, value, onChange, id, disabled }: BooleanFi
   const label = fieldLabel(field.title, field.name, presentation);
   const description = shownDescription(field.description, label, ['boolean'], presentation);
   const depth = useStructureDepth();
+  const filling = useInputsFilling();
   const toggle = (
     <Switch
       id={domId}
@@ -69,10 +71,12 @@ export function BooleanField({ field, value, onChange, id, disabled }: BooleanFi
   }
   if (isApp) {
     // An input of its own: one compact row, the label and description on the
-    // left and the switch on the right, off meaning no.
+    // left and the switch on the right, off meaning no. While the input is
+    // being filled, only the switch fades, as every other input's control does
+    // beside its header.
     return (
-      <div className={cn('flex items-center gap-4', disabled && 'opacity-50')}>
-        <div className="min-w-0 flex-1">
+      <div className={cn('flex items-center gap-4', disabled && !filling && 'opacity-50')}>
+        <div data-input-header="" className="min-w-0 flex-1">
           <FieldHeader
             label={label}
             htmlFor={domId}
