@@ -14,10 +14,8 @@ import { ownProp } from '../core/own-property';
 import {
   anyOptionalStructureOpen,
   computeReadiness,
-  isFoldedOptional,
   isOptionalStructure,
   mustBeFilled,
-  optionalStructureOpen,
   patternBreaches as findPatternBreaches,
   standingBreaches,
 } from '../core/readiness';
@@ -59,6 +57,7 @@ import {
   useInputsFilling,
 } from './inputs-filling';
 import { OptionalToggle } from './optional-toggle';
+import { useStandingFields } from './standing-fields';
 import type { LoadBytes, OpenExternal, PdfWorkerConfig } from './result-env';
 import { destinationOf, movedId, type RowMove } from './row-moves';
 import { cn } from './utils';
@@ -1193,16 +1192,18 @@ function MethodFormFields({
   // The same disclosure the object control draws inside a structure, at the
   // top level. With folding off, only a closed optional structure folds: it
   // has no control of its own, and the disclosure is what opens it.
-  const folds = (field: RunField) => {
-    const value = ownProp(values, field.name);
-    return foldOptional
-      ? isFoldedOptional(field, value)
-      : isOptionalStructure(field) && !optionalStructureOpen(value);
-  };
-  const folded = fields.filter(folds);
   const structureOpen = anyOptionalStructureOpen(fields, values);
   const expanded = showOptional || structureOpen;
-  const visible = expanded ? fields : fields.filter((field) => !folds(field));
+  const stands = useStandingFields({
+    fields,
+    values,
+    opened: showOptional,
+    expanded,
+    epoch: resets,
+    takesPart: foldOptional ? undefined : isOptionalStructure,
+  });
+  const standing = fields.filter(stands);
+  const grouped = fields.filter((field) => !stands(field));
   const hasStructure = fields.some(isOptionalStructure);
 
   const toggle = () => {
@@ -1312,9 +1313,9 @@ function MethodFormFields({
       disabled={disabled}
     />
   );
-  const optionalToggle = (folded.length > 0 || structureOpen) && (
+  const optionalToggle = (grouped.length > 0 || structureOpen) && (
     <OptionalToggle
-      count={folded.length}
+      count={grouped.length}
       expanded={expanded}
       onToggle={toggle}
       noun="input"
@@ -1344,10 +1345,9 @@ function MethodFormFields({
   );
 
   if (layout === 'grid') {
-    // Required inputs first, then the optional ones under their disclosure,
-    // each group packed on its own grid, then the role-folded group's.
-    const shownRequired = visible.filter((field) => !folds(field));
-    const shownOptional = visible.filter((field) => folds(field));
+    // The inputs that stand first, then the optional ones under their
+    // disclosure, each group packed on its own grid, then the role-folded
+    // group's.
     const grid = (group: readonly RunField[]) => (
       <div className="grid grid-cols-12 items-start gap-4 @max-[767px]/inputs:grid-cols-1">
         {packInputs(group, (field) => isFilled(ownProp(values, field.name))).map((cell) => (
@@ -1379,9 +1379,9 @@ function MethodFormFields({
           <InputCardContext value>
             <div className={cn('flex flex-col gap-4 @container/inputs', className)}>
               {example}
-              {grid(shownRequired)}
+              {grid(standing)}
               {optionalToggle}
-              {shownOptional.length > 0 && grid(shownOptional)}
+              {expanded && grouped.length > 0 && grid(grouped)}
               {foldedGroupToggle}
               {foldedGroupOpen && roleFolded.length > 0 && grid(roleFolded)}
             </div>
@@ -1405,7 +1405,7 @@ function MethodFormFields({
           )}
         >
           {example}
-          {visible.map(renderField)}
+          {(expanded ? fields : standing).map(renderField)}
           {optionalToggle}
           {/* The group's disclosure and inputs are children of the form itself,
           not of a wrapper, so a framed form's section rules (`SECTION_RULES`,

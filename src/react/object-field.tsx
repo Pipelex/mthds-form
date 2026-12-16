@@ -10,7 +10,6 @@ import {
   anyOptionalStructureOpen,
   breachWithin,
   gateRefusal,
-  isFoldedOptional,
   isOptionalStructure,
   refusedValue,
 } from '../core/readiness';
@@ -22,6 +21,7 @@ import { fieldLabel, shownDescription, useFieldPresentation } from './field-pres
 import { FieldDescription } from './field-shell';
 import { useFieldStrings } from './field-strings';
 import { OptionalToggle } from './optional-toggle';
+import { useStandingFields } from './standing-fields';
 import { headingFaceClass } from './style-tokens';
 import {
   ChosenFileSizesContext,
@@ -194,6 +194,7 @@ function structureNameClass(isApp: boolean, depth: number): string {
  */
 export function ObjectField({ field, value, onChange, id, error, env }: ObjectFieldProps) {
   const [showOptional, setShowOptional] = useState(false);
+  const [json, setJson] = useState(false);
   // A grouped concept reads as a section heading in an app, not as a typed field.
   const presentation = useFieldPresentation();
   const isApp = presentation === 'app';
@@ -210,6 +211,12 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
   const refused = use(RefusedStructureContext) === id;
   const breaches = use(PatternBreachesContext);
   const s = useFieldStrings();
+  // `ownProp`, not `data[f.name]`: the name is the method author's, the record
+  // is a plain object a host built, and a child named `constructor` or
+  // `toString` reads as the inherited function from a bare index. The kernel
+  // spells this read one way at every one of its sites; the control set is the
+  // other half of "every".
+  //
   // Patterns are not run here: this renders on every keystroke, and what a
   // pattern refused is the verdict the attempt stored (`breaches`).
   const markOf = (child: RunField): { refused: boolean; message?: string } => {
@@ -238,17 +245,19 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
 
   const setChild = (name: string, childValue: unknown) => onChange({ ...data, [name]: childValue });
 
-  // `ownProp`, not `data[f.name]`: the name is the method author's, the record
-  // is a plain object a host built, and a child named `constructor` or
-  // `toString` reads as the inherited function from a bare index. The kernel
-  // spells this read one way at every one of its sites; the control set is the
-  // other half of "every".
-  const folded = field.fields.filter((f) => isFoldedOptional(f, ownProp(data, f.name)));
   const structureOpen = anyOptionalStructureOpen(field.fields, data);
   const expanded = showOptional || structureOpen;
-  const visible = expanded
-    ? field.fields
-    : field.fields.filter((f) => !isFoldedOptional(f, ownProp(data, f.name)));
+  const stands = useStandingFields({
+    fields: field.fields,
+    values: data,
+    opened: showOptional,
+    expanded,
+    // Paste JSON takes the place of the fields, which are mounted anew after it.
+    epoch: json,
+  });
+  const standing = field.fields.filter(stands);
+  const visible = expanded ? field.fields : standing;
+  const groupedCount = field.fields.length - standing.length;
   const hasStructure = field.fields.some(isOptionalStructure);
 
   const toggle = () => {
@@ -279,7 +288,6 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
         };
 
   const inCard = use(InputCardContext);
-  const [json, setJson] = useState(false);
   const chosenSizes = useChosenFileSizes();
   // A file arriving anywhere inside this structure: its upload writes back into
   // the value, so the pasted JSON must wait for it, as every other door does.
@@ -317,9 +325,9 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
         </ChosenFileSizesContext>
       </ListRowContext>
     );
-    const optionalToggle = (folded.length > 0 || structureOpen) && (
+    const optionalToggle = (groupedCount > 0 || structureOpen) && (
       <OptionalToggle
-        count={folded.length}
+        count={groupedCount}
         expanded={expanded}
         onToggle={toggle}
         noun="field"
@@ -508,9 +516,9 @@ export function ObjectField({ field, value, onChange, id, error, env }: ObjectFi
           </StructureDepthContext>
         </ChosenFileSizesContext>
 
-        {(folded.length > 0 || structureOpen) && (
+        {(groupedCount > 0 || structureOpen) && (
           <OptionalToggle
-            count={folded.length}
+            count={groupedCount}
             expanded={expanded}
             onToggle={toggle}
             noun="field"
