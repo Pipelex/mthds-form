@@ -53,6 +53,8 @@ export const AUDIO_COPY_LIMIT = 3;
 
 /** `MediaError.MEDIA_ERR_NETWORK`: the source stopped arriving, and was not refused. */
 const NETWORK_ERROR = 2;
+/** `MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED`: a format refused, or an address that did not load at all. */
+const SOURCE_ERROR = 4;
 
 /**
  * What a host or a neighbouring view can ask of a player through its `ref`:
@@ -127,11 +129,10 @@ export interface AudioPlayerProps {
    */
   askCopy?: AskAudioCopy;
   /**
-   * Called as the player gains or loses a source it can play, for a view whose
-   * controls need one, as a transcript's lines do: `preparing`, `failed` or
-   * `unavailable` as the host's answer stands, and `ready` once the player is
-   * back. Never called while the first source plays, so never without an
-   * `askCopy`.
+   * Called with whether the player has a source to play, for a view whose
+   * controls need one, as a transcript's lines do: `ready` as it mounts, and
+   * again once another source plays, and `preparing`, `failed` or
+   * `unavailable` as the host's answer stands in between.
    */
   onSourceState?: (state: AudioCopyAnswer['state']) => void;
   /** The player's handle: seek, current time, play and pause. */
@@ -215,8 +216,12 @@ export function AudioPlayer({
   callbacks.current = { onTimeUpdate, onReady, onUnplayable, onSourceState };
   // The copies the browser refused, `undefined` until it has refused the
   // recording itself, and whether the source it was playing stopped arriving.
+  // `arrived` is whether the browser has read this source before: one it has
+  // read is a format it knows, so an address that then does not load at all,
+  // which it reports as it does a format it refuses, is a drop too.
   const [refused, setRefused] = useState<readonly string[] | undefined>(undefined);
   const [dropped, setDropped] = useState(false);
+  const [arrived, setArrived] = useState(false);
 
   // A new address is a new recording: back to its start, paused.
   const [shownUrl, setShownUrl] = useState(url);
@@ -227,6 +232,7 @@ export function AudioPlayer({
     setReadLength(undefined);
     setRefused(undefined);
     setDropped(false);
+    setArrived(false);
   }
 
   // An address the gate refuses plays nothing, which is said once.
@@ -242,10 +248,7 @@ export function AudioPlayer({
   else if (dropped) source = { state: 'failed' };
   else source = copySource(answer, refused ?? []);
 
-  const reported = useRef<AudioCopyAnswer['state']>('ready');
   useEffect(() => {
-    if (reported.current === source.state) return;
-    reported.current = source.state;
     callbacks.current.onSourceState?.(source.state);
   }, [source.state]);
   const ended =
@@ -266,10 +269,11 @@ export function AudioPlayer({
       return;
     }
     keepFocus();
-    if (error?.code === NETWORK_ERROR) {
+    if (error?.code === NETWORK_ERROR || (error?.code === SOURCE_ERROR && arrived)) {
       setDropped(true);
       return;
     }
+    setArrived(false);
     setRefused(
       refused === undefined ? [] : answer.state === 'ready' ? [...refused, answer.url] : refused,
     );
@@ -357,6 +361,7 @@ export function AudioPlayer({
             onLoadedMetadata={(event) => {
               const read = finiteLength(event.currentTarget.duration);
               setReadLength(read);
+              setArrived(true);
               event.currentTarget.playbackRate = rate;
               // Another source of the same recording goes on from where the last one got to.
               if (askCopy && at > 0 && event.currentTarget.currentTime === 0)

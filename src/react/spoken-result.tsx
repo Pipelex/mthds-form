@@ -83,6 +83,7 @@ export function AudioResult({
     { src: string; state: AudioCopyAnswer['state'] } | undefined
   >(undefined);
   const sourceState = source && source.src === src ? source.state : 'ready';
+  const ended = sourceState === 'failed' || sourceState === 'unavailable';
   // The length the player read, for a spoken result's line when the payload
   // states none. Kept per address, as the player's own reading is.
   const [read, setRead] = useState<{ src: string; seconds: number } | undefined>(undefined);
@@ -111,7 +112,7 @@ export function AudioResult({
   const seconds = durationSeconds ?? (read && read.src === src ? read.seconds : undefined);
   return (
     <div className="min-w-0" data-audio-result="" data-spoken-result="">
-      {player === null || sourceState === 'failed' || sourceState === 'unavailable' ? (
+      {player === null || ended ? (
         // Nothing to play, because the browser cannot play the recording and no
         // copy came, or nothing resolved an address for it: the linked line comes back, with its
         // controls, so the file can still be opened, copied or saved, where a
@@ -128,10 +129,15 @@ export function AudioResult({
       )}
       {/* The player and the label stay in view together while the text scrolls
           under them, on the band's fill (the card's, or the host's
-          `--mthds-audio-band-bg`) so the text does not show through. */}
+          `--mthds-audio-band-bg`) so the text does not show through. What says
+          that no source came scrolls away with the rest. */}
       <div
         data-spoken-band=""
-        className={cn(STICKY_CLASS, BAND_BG_CLASS, 'space-y-2.5 border-b border-border pt-3 pb-3')}
+        className={cn(
+          !ended && STICKY_CLASS,
+          BAND_BG_CLASS,
+          'space-y-2.5 border-b border-border pt-3 pb-3',
+        )}
       >
         {player}
         <p className="flex items-center gap-1.5 text-[13px] leading-[18px] font-medium text-foreground">

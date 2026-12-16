@@ -129,14 +129,13 @@ describe('a player whose host may hold another source', () => {
     const { container } = render(
       <AudioPlayer src={AMR} askCopy={askCopy} onSourceState={onSourceState} sticky />,
     );
-    expect(onSourceState).not.toHaveBeenCalled();
     await refuse(container);
     expect(screen.getByRole('status')).toHaveTextContent(S.audioCopyPreparing);
     expect(screen.queryByRole('slider')).toBeNull();
     await elapse(1_500);
     await elapse(2_250);
     expect(playing(container)).toBe(MP3);
-    expect(onSourceState.mock.calls).toEqual([['preparing'], ['ready']]);
+    expect(onSourceState.mock.calls).toEqual([['ready'], ['preparing'], ['ready']]);
   });
 
   it('offers to try again after a failure, and keeps the focus in the player', async () => {
@@ -218,6 +217,32 @@ describe('a player whose host may hold another source', () => {
     expect(askCopy).not.toHaveBeenCalled();
   });
 
+  it('keeps offering to try again while a source it has read does not load', async () => {
+    const askCopy = twoFormats();
+    const { container } = render(<AudioPlayer src={AMR} askCopy={askCopy} />);
+    const again = async () => {
+      fireEvent.click(screen.getByRole('button', { name: S.tryAgain }));
+      await elapse();
+    };
+    // The recording, then its copy: read, dropped, and out of reach when tried again.
+    fireEvent.loadedMetadata(audioIn(container)!);
+    await refuse(container, 2);
+    await again();
+    await refuse(container, 4);
+    expect(askCopy).not.toHaveBeenCalled();
+    await again();
+    expect(playing(container)).toBe(AMR);
+
+    await refuse(container, 3);
+    fireEvent.loadedMetadata(audioIn(container)!);
+    await refuse(container, 2);
+    await again();
+    await refuse(container, 4);
+    await again();
+    expect(playing(container)).toBe(OGG);
+    expect(askCopy.mock.calls.every(([ask]) => ask.refused.length === 0)).toBe(true);
+  });
+
   it('asks afresh for the address of a copy that stopped arriving, not for another format', async () => {
     const askCopy = twoFormats();
     const { container } = render(<AudioPlayer src={AMR} askCopy={askCopy} />);
@@ -294,8 +319,11 @@ describe('the host reached through the result environment', () => {
     await refuse(container);
     expect(playing(container)).toBe(OGG);
     expect(fileLink(container)).toBeNull();
+    const band = container.querySelector('[data-spoken-band]');
+    expect(band).toHaveClass('sticky');
     await refuse(container);
     await refuse(container);
+    expect(band).not.toHaveClass('sticky');
     expect(screen.getByText(S.audioCopyUnavailable)).toBeInTheDocument();
     expect(fileLink(container)).toHaveAttribute('href', AMR);
     expect(screen.getByText(S.voiceGeneratedByAi)).toBeInTheDocument();
@@ -359,5 +387,34 @@ describe('the host reached through the result environment', () => {
     expect(playing(container)).toBe(MP3);
     fireEvent.click(line()!);
     expect(audioIn(container)!.currentTime).toBe(37);
+  });
+
+  it('makes a transcript’s lines clickable again when a recording taken away comes back and plays', async () => {
+    const transcript = resultFieldFor(
+      TRANSCRIPT_CONTRACTS,
+      TRANSCRIPT_OUTPUT_FORM,
+      'transcripts',
+      'transcript',
+    );
+    const askCopy = answering({ state: 'unavailable' });
+    const tree = (given: boolean) => (
+      <ResultEnvProvider
+        resolveUrl={served}
+        transcriptRecording={() => (given ? { src: STORED } : undefined)}
+        resolveAudioCopy={() => askCopy}
+      >
+        <ResultRoot baseName="minutes" path={[transcript.name]}>
+          <ResultField field={transcript} value={SPEAKERS_AND_TIMES} />
+        </ResultRoot>
+      </ResultEnvProvider>
+    );
+    const line = () => screen.queryByRole('button', { name: /^Three is fine with me/ });
+    const { container, rerender } = render(tree(true));
+    await refuse(container);
+    expect(line()).toBeNull();
+    rerender(tree(false));
+    rerender(tree(true));
+    expect(playing(container)).toBe(AMR);
+    expect(line()).not.toBeNull();
   });
 });
