@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.56.1] - 2026-12-19
+
+### Changed
+
+- **The `mthds` range is `^0.48.1`**, where it was `^0.42.0`: a host that installs `@pipelex/mthds-ui` beside this package can resolve one copy of `mthds` instead of two. No type this package re-exports has changed.
+
 ## [v0.56.0] - 2026-12-16
 
 ### Added
