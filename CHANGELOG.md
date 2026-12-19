@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [v0.56.1] - 2026-12-19
 
 ### Changed
 
-- **Packaging: the `mthds` floor moves from `^0.42.0` to `^0.48.1`**, the minor `@pipelex/mthds-ui` is on, so a host that installs both can resolve one copy of `mthds` instead of two. It is inert for this package: between the two versions `mthds/protocol` changed only the wording of one comment, so no type the kernel re-exports has moved. The floor is a single `dependencies` entry, so the version a consumer resolves is by construction the one this repo typechecked against.
+- **The `mthds` range is `^0.48.1`**, where it was `^0.42.0`: a host that installs `@pipelex/mthds-ui` beside this package can resolve one copy of `mthds` instead of two. No type this package re-exports has changed.
 
 ## [v0.56.0] - 2026-12-16
 
