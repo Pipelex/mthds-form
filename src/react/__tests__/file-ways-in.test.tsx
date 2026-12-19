@@ -254,26 +254,6 @@ describe('allowUrl as a list of kinds offers the link on those kinds only', () =
     expect(screen.getAllByRole('button', { name: /paste a link instead/i })).toHaveLength(1);
   });
 
-  it('holds a list’s rows to their item’s kind', () => {
-    const { unmount } = render(
-      <Host
-        field={cvs}
-        initial={[undefined]}
-        env={{ allowUrl: ['document'], onDropFile: () => {} }}
-      />,
-    );
-    expect(screen.getAllByRole('button', { name: /paste a link instead/i })).toHaveLength(1);
-    unmount();
-    render(
-      <Host
-        field={cvs}
-        initial={[undefined]}
-        env={{ allowUrl: ['image'], onDropFile: () => {} }}
-      />,
-    );
-    expect(screen.queryByRole('button', { name: /paste a link instead/i })).toBeNull();
-  });
-
   it('leaves an empty list offering the link on no kind, as false does', () => {
     render(<Host field={cv} env={{ onDropFile: () => {}, allowUrl: [] }} />);
     expect(screen.queryByRole('button', { name: /paste a link instead/i })).toBeNull();

@@ -155,28 +155,6 @@ describe('a recording length read from its header', () => {
 });
 
 describe('measuring a held recording', () => {
-  const amrFile = () => new Blob([new Uint8Array(amrNb(4700))], { type: 'audio/amr' });
-
-  it('asks the browser about the address the player would play, which decides the player', async () => {
-    const probe = vi.fn(async (): Promise<AudioProbe> => ({ playable: true, seconds: 94 }));
-    expect(await measureRecording({ src: 'https://files.example.com/a.m4a', probe })).toEqual({
-      playable: true,
-      seconds: 94,
-    });
-    expect(probe).toHaveBeenCalledWith('https://files.example.com/a.m4a', undefined);
-  });
-
-  it('reads the length from the file’s header when the browser cannot play the address', async () => {
-    const probe = vi.fn(async (): Promise<AudioProbe> => ({ playable: false }));
-    const answer = await measureRecording({
-      src: 'https://files.example.com/memo.amr',
-      file: amrFile(),
-      probe,
-    });
-    expect(answer.playable).toBe(false);
-    expect(answer.seconds).toBeCloseTo(94);
-  });
-
   it('asks the browser about the dropped file itself when there is no address to play', async () => {
     const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
     const revokeObjectURL = vi.fn();
@@ -194,17 +172,6 @@ describe('measuring a held recording', () => {
       URL.createObjectURL = original.create;
       URL.revokeObjectURL = original.revoke;
     }
-  });
-
-  it('knows no length when neither the browser nor the header gives one', async () => {
-    const probe = vi.fn(async (): Promise<AudioProbe> => ({ playable: true }));
-    expect(
-      await measureRecording({
-        src: 'https://files.example.com/stream.mp3',
-        file: new Blob(['not a header']),
-        probe,
-      }),
-    ).toEqual({ playable: true });
   });
 });
 

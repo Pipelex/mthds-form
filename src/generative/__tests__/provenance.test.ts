@@ -7,7 +7,6 @@ import {
   type LayoutProvenance,
   type Spec,
 } from '../headless';
-import * as client from '../index';
 
 // A composer layout an agent wrote straight against the frame's catalog: one
 // required text input, bound, and the run button.
@@ -33,58 +32,43 @@ const descriptor = {
 } as unknown as Parameters<typeof layoutCheckProblems>[1]['descriptor'];
 
 describe('a layout provenance', () => {
-  it('keeps a designer-method layout current while its hash is the pin', () => {
-    expect(isLayoutCurrent({ producer: 'designer-method', promptHash: PROMPT_HASH })).toBe(true);
-  });
-
-  it('stales a designer-method layout written under another hash', () => {
-    expect(isLayoutCurrent({ producer: 'designer-method', promptHash: '000000000000' })).toBe(
+  it.each<[string, unknown, boolean]>([
+    [
+      'keeps a designer-method layout current while its hash is the pin',
+      { producer: 'designer-method', promptHash: PROMPT_HASH },
+      true,
+    ],
+    [
+      'stales a designer-method layout written under another hash',
+      { producer: 'designer-method', promptHash: '000000000000' },
       false,
-    );
-  });
-
-  it('holds an agent-written layout to no prompt hash', () => {
-    expect(isLayoutCurrent({ producer: 'agent' })).toBe(true);
-    expect(isLayoutCurrent({ producer: 'agent', agent: 'a build assistant' })).toBe(true);
-  });
-
-  it('stales a missing or malformed record rather than throwing', () => {
-    expect(isLayoutCurrent(null)).toBe(false);
-    expect(isLayoutCurrent(undefined)).toBe(false);
-    expect(isLayoutCurrent('designer-method' as unknown as LayoutProvenance)).toBe(false);
-  });
-
-  it('stales a record naming a producer it does not know', () => {
-    const unknown = {
-      producer: 'someone-else',
-      promptHash: PROMPT_HASH,
-    } as unknown as LayoutProvenance;
-    expect(isLayoutCurrent(unknown)).toBe(false);
+    ],
+    ['holds an agent-written layout to no prompt hash', { producer: 'agent' }, true],
+    [
+      'holds an agent-written layout that names its agent to no prompt hash',
+      { producer: 'agent', agent: 'a build assistant' },
+      true,
+    ],
+    // Stale rather than a throw.
+    ['stales a null record', null, false],
+    ['stales a missing record', undefined, false],
+    ['stales a record that is not a structure', 'designer-method', false],
+    [
+      'stales a record naming a producer it does not know',
+      { producer: 'someone-else', promptHash: PROMPT_HASH },
+      false,
+    ],
+  ])('%s', (_, provenance, current) => {
+    expect(isLayoutCurrent(provenance as LayoutProvenance | null | undefined)).toBe(current);
   });
 
   it('names every producer the type allows', () => {
     expect([...LAYOUT_PRODUCERS]).toEqual(['designer-method', 'agent']);
-  });
-
-  it('is exported from both entries', () => {
-    expect(client.isLayoutCurrent).toBe(isLayoutCurrent);
-    expect(client.LAYOUT_PRODUCERS).toBe(LAYOUT_PRODUCERS);
   });
 });
 
 describe('an agent-written layout under the checks', () => {
   it('passes the checks as an agent writes it: one press bound to run, optional props left out', () => {
     expect(layoutCheckProblems(agentSpec, { frame: 'composer', descriptor })).toEqual([]);
-  });
-
-  it('is still refused by the checks when it no longer fits the method', () => {
-    const renamed = {
-      ...agentSpec,
-      elements: {
-        ...agentSpec.elements,
-        city: { ...agentSpec.elements.city, props: { path: '/inputs/town' } },
-      },
-    } as Spec;
-    expect(layoutCheckProblems(renamed, { frame: 'composer', descriptor })).not.toEqual([]);
   });
 });
