@@ -800,6 +800,7 @@ describe('a file the slot cannot accept never reaches the host', () => {
     drop(zip());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('archive.zip');
+    expect(alert).toHaveTextContent('That file type is not supported.');
     expect(alert).toHaveTextContent(
       'Accepted formats: PDF, Word, Excel, PowerPoint, CSV, JPG, PNG.',
     );
@@ -901,14 +902,6 @@ describe('a batch dropped on a field that takes one file', () => {
     dropAll([pdf('a.pdf'), zip()]);
     expect(await screen.findByRole('alert')).toHaveTextContent(DEFAULT_FIELD_STRINGS.oneFileOnly);
     expect(onDropFile).not.toHaveBeenCalled();
-  });
-
-  it('keeps naming a single refused file by its type', async () => {
-    renderField();
-    dropAll([zip()]);
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('archive.zip');
-    expect(alert).toHaveTextContent('That file type is not supported.');
   });
 
   it('takes a single file after a refused batch, and clears the message', async () => {

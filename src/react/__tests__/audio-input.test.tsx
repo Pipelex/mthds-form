@@ -294,21 +294,7 @@ describe('the audio input once a recording is given', () => {
     expect(screen.queryByRole('group', { name: S.playerFor('stream.mp3') })).toBeNull();
   });
 
-  it('shows the length an AMR voice memo states, and no player, when the browser cannot play it', async () => {
-    const user = userEvent.setup();
-    const memo = amrMemo('voice-note.amr', 94);
-    browserAnswers({});
-    const { container } = render(<Harness uploadFile={async (file) => stored(file)} />);
-    await user.upload(recordingInput(container), memo);
-
-    expect(
-      await screen.findByText(`${S.recordingLength(94)} · ${S.fileSize(memo.size)}`),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: S.playerFor('voice-note.amr') })).toBeNull();
-    expect(screen.getByText('voice-note.amr')).toBeInTheDocument();
-  });
-
-  it('asks no host for another source of one the browser cannot play: no player before the run', async () => {
+  it('shows the length an AMR voice memo states, and no player, when the browser cannot play it, and asks no host for another source', async () => {
     const user = userEvent.setup();
     const memo = amrMemo('voice-note.amr', 94);
     browserAnswers({});
@@ -322,10 +308,12 @@ describe('the audio input once a recording is given', () => {
       </ResultEnvProvider>,
     );
     await user.upload(recordingInput(container), memo);
+
     expect(
       await screen.findByText(`${S.recordingLength(94)} · ${S.fileSize(memo.size)}`),
     ).toBeInTheDocument();
     expect(container.querySelector('[data-audio-player]')).toBeNull();
+    expect(screen.getByText('voice-note.amr')).toBeInTheDocument();
     expect(resolveAudioCopy).not.toHaveBeenCalled();
   });
 
@@ -893,5 +881,7 @@ describe('an audio result', () => {
     );
     expect(screen.getByRole('link', { name: '1.m4a' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '2.m4a' })).toBeInTheDocument();
+    // Lines, not a card per entry: a card carries its entry's number.
+    expect(screen.queryByText('1')).toBeNull();
   });
 });

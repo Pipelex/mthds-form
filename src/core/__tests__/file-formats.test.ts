@@ -111,16 +111,12 @@ describe('every document format is accepted', () => {
 });
 
 describe("a browser's other spellings of a format", () => {
-  it.each(ALIASES)('accepts a %s file reported as %s', (extension, type) => {
-    expect(isAcceptedFile(DOCUMENT_FORMATS, { name: `file${extension}`, type })).toBe(true);
-  });
-
   it.each(ALIASES)(
     'takes a %s file reported as %s for what its extension says',
     (extension, type) => {
-      expect(formatOfFile(DOCUMENT_FORMATS, { name: `file${extension}`, type })).toBe(
-        formatOfFilename(DOCUMENT_FORMATS, `file${extension}`),
-      );
+      const format = formatOfFile(DOCUMENT_FORMATS, { name: `file${extension}`, type });
+      expect(format).toBeDefined();
+      expect(format).toBe(formatOfFilename(DOCUMENT_FORMATS, `file${extension}`));
     },
   );
 

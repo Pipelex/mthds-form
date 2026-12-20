@@ -11,22 +11,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AudioPlayer, formatClock, type AudioPlayerHandle } from '../audio-player';
 import { EN_FIELD_STRINGS as S } from '../locales/en';
+import { standInForPlayback } from './media-playback';
 
 const SRC = 'https://files.example.com/weekly-sales-meeting.m4a';
 
-beforeEach(() => {
-  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
-    this: HTMLMediaElement,
-  ) {
-    this.dispatchEvent(new Event('play'));
-    return Promise.resolve();
-  });
-  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (
-    this: HTMLMediaElement,
-  ) {
-    this.dispatchEvent(new Event('pause'));
-  });
-});
+beforeEach(standInForPlayback);
 
 afterEach(() => vi.restoreAllMocks());
 
