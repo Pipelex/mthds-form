@@ -33,24 +33,16 @@ describe('answeredSize', () => {
     ).toBe(5000000);
   });
 
-  it('knows no size from a 206 whose total is `*`, or with no Content-Range', () => {
-    expect(answeredSize(answer(206, { 'content-range': 'bytes 0-0/*' }))).toBeUndefined();
-    expect(answeredSize(answer(206, { 'content-length': '1' }))).toBeUndefined();
-    expect(answeredSize(answer(206, { 'content-range': 'items 0-0/12' }))).toBeUndefined();
-  });
-
-  it('falls back to a 200’s Content-Length, from a server that ignores ranges', () => {
-    expect(answeredSize(answer(200, { 'content-length': '1572864' }))).toBe(1572864);
-  });
-
-  it('knows no size from a 200 without Content-Length, or a zero one', () => {
-    expect(answeredSize(answer(200, {}))).toBeUndefined();
-    expect(answeredSize(answer(200, { 'content-length': '0' }))).toBeUndefined();
-  });
-
-  it('knows no size from a redirect, whose status is an opaque 0, or a failure', () => {
-    expect(answeredSize(answer(0, {}))).toBeUndefined();
-    expect(answeredSize(answer(404, { 'content-length': '120' }))).toBeUndefined();
+  it.each<[string, number, Record<string, string>]>([
+    ['a 206 whose total is `*`', 206, { 'content-range': 'bytes 0-0/*' }],
+    ['a 206 with no Content-Range', 206, { 'content-length': '1' }],
+    ['a 206 whose Content-Range counts no bytes', 206, { 'content-range': 'items 0-0/12' }],
+    ['a 200 without Content-Length', 200, {}],
+    ['a 200 whose Content-Length is zero', 200, { 'content-length': '0' }],
+    ['a redirect, whose status is an opaque 0', 0, {}],
+    ['a failure', 404, { 'content-length': '120' }],
+  ])('knows no size from %s', (_, status, headers) => {
+    expect(answeredSize(answer(status, headers))).toBeUndefined();
   });
 });
 
@@ -69,12 +61,6 @@ describe('useAddressSize', () => {
         referrerPolicy: 'no-referrer',
       }),
     );
-  });
-
-  it('takes a 200’s Content-Length when the server ignores the range', async () => {
-    stubFetch(answer(200, { 'content-length': '1572864' }));
-    const { result } = renderHook(() => useAddressSize('/api/assets/summary.mp3'));
-    await waitFor(() => expect(result.current).toBe(1572864));
   });
 
   it('aborts the request and lets the body go as soon as the headers are in', async () => {

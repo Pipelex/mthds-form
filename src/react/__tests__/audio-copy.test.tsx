@@ -76,16 +76,7 @@ const twoFormats = () =>
   );
 
 describe('a player whose host may hold another source', () => {
-  it('asks nothing of the host while the browser plays the recording', async () => {
-    const askCopy = twoFormats();
-    const { container } = render(<AudioPlayer src={AMR} askCopy={askCopy} />);
-    fireEvent.loadedMetadata(audioIn(container)!);
-    await elapse(60_000);
-    expect(askCopy).not.toHaveBeenCalled();
-    expect(playing(container)).toBe(AMR);
-  });
-
-  it('plays the copy the host answers once the browser refuses the recording', async () => {
+  it('goes back to the host when the browser refuses the copy too, and ends when there is no more', async () => {
     const askCopy = twoFormats();
     const onUnplayable = vi.fn();
     const { container } = render(
@@ -97,15 +88,6 @@ describe('a player whose host may hold another source', () => {
     // The recording's own name, whatever plays.
     expect(screen.getByRole('group', { name: S.playerFor('memo.amr') })).toBeInTheDocument();
     expect(onUnplayable).not.toHaveBeenCalled();
-  });
-
-  it('goes back to the host when the browser refuses the copy too, and ends when there is no more', async () => {
-    const askCopy = twoFormats();
-    const onUnplayable = vi.fn();
-    const { container } = render(
-      <AudioPlayer src={AMR} askCopy={askCopy} onUnplayable={onUnplayable} />,
-    );
-    await refuse(container);
     await refuse(container);
     expect(askCopy).toHaveBeenLastCalledWith({ refused: [OGG] });
     expect(playing(container)).toBe(MP3);
@@ -229,6 +211,10 @@ describe('a player whose host may hold another source', () => {
     };
     // The recording, then its copy: read, dropped, and out of reach when tried again.
     fireEvent.loadedMetadata(audioIn(container)!);
+    // However long the browser plays it, the host is asked nothing.
+    await elapse(60_000);
+    expect(askCopy).not.toHaveBeenCalled();
+    expect(playing(container)).toBe(AMR);
     await refuse(container, 2);
     await again();
     await refuse(container, 4);

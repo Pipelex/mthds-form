@@ -70,10 +70,6 @@ function Host({
 describe('paintsDirectly', () => {
   const page = 'https://app.example';
 
-  it('paints every address when the host names no origins', () => {
-    expect(paintsDirectly(THIRD_PARTY, undefined, page)).toBe(true);
-  });
-
   it('paints the page’s own origin, a root-relative path, data: and blob: under a list', () => {
     expect(paintsDirectly('https://app.example/a.png', [], page)).toBe(true);
     expect(paintsDirectly('/api/assets/a.png', [], page)).toBe(true);

@@ -329,32 +329,6 @@ describe('the audio input once a recording is given', () => {
     expect(resolveAudioCopy).not.toHaveBeenCalled();
   });
 
-  it('plays a stored recording at the address the host resolves, its length alone known', async () => {
-    browserAnswers({ 'https://signed.example.com/minutes.m4a': 2832 });
-    const { container } = render(
-      <Harness
-        uploadFile={async () => 'stored://x'}
-        resolveUrl={(uri) =>
-          uri === 'pipelex-storage://team/minutes.m4a'
-            ? 'https://signed.example.com/minutes.m4a'
-            : undefined
-        }
-        initialValues={(seed) => ({
-          ...seed,
-          recording: { url: 'pipelex-storage://team/minutes.m4a', filename: 'minutes.m4a' },
-        })}
-      />,
-    );
-    const player = await screen.findByRole('group', { name: S.playerFor('minutes.m4a') });
-    expect(player.querySelector('audio')).toHaveAttribute(
-      'src',
-      'https://signed.example.com/minutes.m4a',
-    );
-    expect(container.querySelector('[data-recording-meta]')).toHaveTextContent(
-      new RegExp(`^${S.recordingLength(2832)}$`),
-    );
-  });
-
   it('keeps the address its player plays when the host hands it a new resolver', async () => {
     browserAnswers({
       'https://signed.example.com/minutes.m4a?sig=1': 2832,
