@@ -239,13 +239,6 @@ describe('a host that answers a PDF', () => {
     expect(shown?.hasAttribute('sandbox')).toBe(false);
   });
 
-  it('frames a path the host chose, as it does for a resolver', async () => {
-    const { resolve } = answering({ state: 'ready', url: '/api/assets/contract.pdf' });
-    const { container } = render(viewer(resolve));
-    await elapse();
-    expect(frame(container)?.getAttribute('src')).toBe('/api/assets/contract.pdf');
-  });
-
   it('opens a whole result in studio with its toggle pressed, at a toggle’s size', async () => {
     const { ask, resolve } = answering(READY);
     const { container } = render(viewer(resolve, PPTX, 'studio'));
@@ -428,16 +421,6 @@ describe('when the host cannot make the PDF', () => {
     expect(focused()).toBe(toggle);
   });
 
-  it('shows the host’s own reason when it gives one', async () => {
-    const { resolve } = answering({
-      state: 'failed',
-      message: 'This file is protected by a password.',
-    });
-    render(viewer(resolve));
-    await elapse();
-    expect(screen.getByRole('alert').textContent).toBe('This file is protected by a password.');
-  });
-
   it('shows a final failure’s message with nothing to try again, and asks no more', async () => {
     const { ask, resolve } = answering({
       state: 'failed',
@@ -469,8 +452,13 @@ describe('when the host cannot make the PDF', () => {
     ['the string "true"', 'true'],
     ['a number', 1],
     ['false', false],
+    ['left out', undefined],
   ])('keeps Try again for a failure whose final is %s', async (_, final) => {
-    const answer = { state: 'failed', message: 'Busy.', final } as unknown as DocumentPdfAnswer;
+    const answer = {
+      state: 'failed',
+      message: 'Busy.',
+      ...(final === undefined ? {} : { final }),
+    } as unknown as DocumentPdfAnswer;
     render(viewer(() => () => Promise.resolve(answer)));
     await elapse();
     expect(screen.getByRole('alert').textContent).toBe('Busy.');

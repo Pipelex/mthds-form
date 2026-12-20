@@ -7,6 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act } from 'react';
+import { renderToString } from 'react-dom/server';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as transcripts from '../../__stories__/_generated/transcripts';
@@ -40,6 +41,7 @@ import {
 } from '../result-env';
 import { ResultField } from '../result-field';
 import { ResultRoot } from '../result-location';
+import { standInForPlayback } from './media-playback';
 
 const RECORDING: TranscriptRecording = {
   src: 'https://files.example.com/weekly-sales-meeting.m4a',
@@ -53,23 +55,17 @@ const field = (() => {
   return buildResultField(descriptor, contract.output.json_schema);
 })();
 
-function draw(
+interface Drawing {
+  recording?: TranscriptRecordingFor;
+  saveFiles?: SaveFiles;
+  downloads?: DownloadDisplay;
+  presentation?: FieldPresentation;
+  locale?: string;
+}
+
+function drawing(
   value: unknown,
-  {
-    recording,
-    saveFiles,
-    downloads,
-    presentation = 'app',
-    locale,
-    into,
-  }: {
-    recording?: TranscriptRecordingFor;
-    saveFiles?: SaveFiles;
-    downloads?: DownloadDisplay;
-    presentation?: FieldPresentation;
-    locale?: string;
-    into?: HTMLElement;
-  } = {},
+  { recording, saveFiles, downloads, presentation = 'app', locale }: Drawing = {},
 ) {
   const tree = (
     <FieldPresentationProvider presentation={presentation}>
@@ -84,10 +80,11 @@ function draw(
       </ResultEnvProvider>
     </FieldPresentationProvider>
   );
-  return render(
-    locale ? <FieldStringsProvider locale={locale}>{tree}</FieldStringsProvider> : tree,
-    into ? { container: into } : {},
-  );
+  return locale ? <FieldStringsProvider locale={locale}>{tree}</FieldStringsProvider> : tree;
+}
+
+function draw(value: unknown, { into, ...options }: Drawing & { into?: HTMLElement } = {}) {
+  return render(drawing(value, options), into ? { container: into } : {});
 }
 
 const withRecording: TranscriptRecordingFor = () => RECORDING;
@@ -95,19 +92,29 @@ const withRecording: TranscriptRecordingFor = () => RECORDING;
 const segmentElement = (container: HTMLElement, index: number) =>
   container.querySelector<HTMLElement>(`[data-segment="${index}"]`);
 
-beforeEach(() => {
-  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
-    this: HTMLMediaElement,
-  ) {
-    this.dispatchEvent(new Event('play'));
-    return Promise.resolve();
+/**
+ * Hands each `scrollIntoView` call of this test to `record`, with the element
+ * it was asked of. jsdom lays nothing out and has no `scrollIntoView`, so one
+ * is put on the prototype, and what was there comes back when the test ends.
+ */
+function recordScrollIntoView(
+  record: (element: HTMLElement, options?: boolean | ScrollIntoViewOptions) => void,
+) {
+  const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+  Object.defineProperty(Element.prototype, 'scrollIntoView', {
+    configurable: true,
+    writable: true,
+    value(this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
+      record(this, options);
+    },
   });
-  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (
-    this: HTMLMediaElement,
-  ) {
-    this.dispatchEvent(new Event('pause'));
+  onTestFinished(() => {
+    if (own) Object.defineProperty(Element.prototype, 'scrollIntoView', own);
+    else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
-});
+}
+
+beforeEach(standInForPlayback);
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -198,9 +205,18 @@ describe('the recording', () => {
     ).toBeInTheDocument();
   });
 
-  it('is left out when its address is not one the browser may play', () => {
-    draw(SPEAKERS_AND_TIMES, { recording: () => ({ src: 'pipelex-storage://bucket/a.m4a' }) });
+  it('is left out when its address is not one the browser may play: no player, and no line to click', () => {
+    const recording = () => ({ src: 'pipelex-storage://bucket/a.m4a' });
+    draw(SPEAKERS_AND_TIMES, { recording });
     expect(screen.queryByRole('slider', { name: S.playerPosition })).toBeNull();
+    const text = screen.getByRole('group', { name: S.transcriptLabel });
+    expect(within(text).queryAllByRole('button')).toHaveLength(0);
+    // Nor in a server's markup. The player also reports such an address, but
+    // only from an effect, so until then the view's own check is what keeps the
+    // lines from being buttons that play nothing.
+    const html = renderToString(drawing(SPEAKERS_AND_TIMES, { recording }));
+    expect(html).toContain('data-segment="0"');
+    expect(html).not.toMatch(/<button[^>]*data-segment/);
   });
 });
 
@@ -251,19 +267,9 @@ describe('seeking and highlighting', () => {
 
   it('brings the line being spoken into view, below the player, as it changes', () => {
     const scrolled: { segment: string | undefined; options: unknown }[] = [];
-    // jsdom lays nothing out and has no `scrollIntoView`: the test records the calls.
-    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
-    Object.defineProperty(Element.prototype, 'scrollIntoView', {
-      configurable: true,
-      writable: true,
-      value(this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
-        scrolled.push({ segment: this.dataset.segment, options });
-      },
-    });
-    onTestFinished(() => {
-      if (own) Object.defineProperty(Element.prototype, 'scrollIntoView', own);
-      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
-    });
+    recordScrollIntoView((element, options) =>
+      scrolled.push({ segment: element.dataset.segment, options }),
+    );
     const { container } = draw(SPEAKERS_AND_TIMES, { recording: withRecording });
     // At rest nothing is spoken, and nothing is scrolled.
     expect(scrolled).toHaveLength(0);
@@ -292,18 +298,9 @@ describe('seeking and highlighting', () => {
 
   it('shows a tall line from its start, and stops following once the reader has scrolled past the text', () => {
     const scrolled: { segment: string | undefined; options: unknown }[] = [];
-    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
-    Object.defineProperty(Element.prototype, 'scrollIntoView', {
-      configurable: true,
-      writable: true,
-      value(this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
-        scrolled.push({ segment: this.dataset.segment, options });
-      },
-    });
-    onTestFinished(() => {
-      if (own) Object.defineProperty(Element.prototype, 'scrollIntoView', own);
-      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
-    });
+    recordScrollIntoView((element, options) =>
+      scrolled.push({ segment: element.dataset.segment, options }),
+    );
     const { container } = draw(SPEAKERS_AND_TIMES, { recording: withRecording });
     const audio = container.querySelector('audio')!;
     const playAt = (seconds: number) =>
@@ -471,10 +468,9 @@ describe('a long transcript', () => {
     const blocks = container.querySelectorAll('[data-transcript-block]');
     expect(blocks.length).toBeGreaterThan(50);
     // Scrolled far down: the block holding line 2000 is near, the first ones are not.
-    const holding = [...blocks].findIndex((_, index) => index === 50);
-    act(() => FakeObserver.last!.report((index) => index === holding));
+    act(() => FakeObserver.last!.report((index) => index === 50));
     expect(segmentElement(container, 0)).toBeNull();
-    expect(drawn()).toBeGreaterThan(0);
+    expect(segmentElement(container, 2000)).not.toBeNull();
     // The block that left keeps the height it had.
     expect(container.querySelector<HTMLElement>('[data-transcript-block="0"]')!.style.height).toBe(
       '640px',
@@ -497,18 +493,9 @@ describe('a long transcript', () => {
   it('never pulls the reader back to the line being spoken when its block is let go', () => {
     vi.stubGlobal('IntersectionObserver', FakeObserver);
     const scrolled: string[] = [];
-    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
-    Object.defineProperty(Element.prototype, 'scrollIntoView', {
-      configurable: true,
-      writable: true,
-      value(this: HTMLElement) {
-        scrolled.push(this.dataset.segment ?? `block ${this.dataset.transcriptBlock}`);
-      },
-    });
-    onTestFinished(() => {
-      if (own) Object.defineProperty(Element.prototype, 'scrollIntoView', own);
-      else delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
-    });
+    recordScrollIntoView((element) =>
+      scrolled.push(element.dataset.segment ?? `block ${element.dataset.transcriptBlock}`),
+    );
     const { container } = draw(LONG, { recording: () => ({ src: RECORDING.src }) });
     const audio = container.querySelector('audio')!;
     const playAt = (seconds: number) =>
