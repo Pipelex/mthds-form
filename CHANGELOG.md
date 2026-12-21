@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **A wholly blank row of a variable list no longer reaches the wire**: `pruneEmptyOptionals`, and so `prepareRunInputs` and `gateRunInputs`, drop a row that holds nothing at all from a list whose schema states no count, at any depth, where it went out as the shell the form built for it (`{name: ''}`, or `{}`). A half-filled row is kept and still refused, a whitespace-only text is kept, a value the schema declares no members for (a JSON object) is kept whatever it holds, a row of the wrong shape is left for the validator to refuse, and a list that states a count (`Concept[N]`, or a nested list with a ceiling) keeps its rows, so a blank one is still refused on the count. A method therefore receives only the rows a person filled, and a validator error's `property` indexes the pruned rows (`preparedData`), not the form's. See [docs/run-gate.md](docs/run-gate.md#what-counts-as-present).
+- **`apiInputsFromRunValues`, and so `MethodForm`'s `inputs`, are repaired as the gate repairs them**: each input's content goes through `pruneEmptyOptionals`, so an optional member left empty and a blank row of a variable list are left out, and a host that runs `form.inputs` directly sends what `gateRunInputs` would send for the same values.
+
+### Fixed
+
+- **A blank row of a plural text input no longer fails the run**: leaving a row of a `Text[]` list empty sent `{}`, since a text's value is optional beside the reference that may replace it, and the runtime refused the run with "holds neither". The blank row is now dropped, as are those of a `Markdown[]`, `Html[]` or `JSON[]` list and of any concept refining one.
+
 ## [v0.56.1] - 2026-12-19
 
 ### Changed

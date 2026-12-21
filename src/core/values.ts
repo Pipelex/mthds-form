@@ -23,7 +23,12 @@ import { ownProp } from './own-property';
 import { isFilled, isOptionalStructure, optionalStructureOpen } from './readiness';
 import { isOptionalInput, isPluralInput } from './contracts';
 import { inlineStoredValue, readStoredReference } from './stored-value';
-import { deflateAllInputs, inflateAllInputs, isWrappedForm } from './wire-format';
+import {
+  deflateAllInputs,
+  inflateAllInputs,
+  isWrappedForm,
+  pruneEmptyOptionals,
+} from './wire-format';
 import type { PipeIOContract, PipeInputContract } from './contracts';
 
 type Dict = Record<string, unknown>;
@@ -252,7 +257,10 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
       // collapse the way an untouched singular slot does put `undefined` in the
       // array, which ajv rejects as `must be object` - blocking an empty item
       // the item schema allowed, and turning a required-child complaint into a
-      // type error that names nothing the user can act on.
+      // type error that names nothing the user can act on. A row left wholly
+      // blank is dropped later, by the prune the gate and
+      // `apiInputsFromRunValues` both apply, and only from a list that states no
+      // count (`pruneEmptyOptionals`): the item stays an object until then.
       return arr.map((item) => toRjsf(field.item, item, false));
     }
     default:
@@ -342,7 +350,11 @@ export function apiInputsFromRunValues(
       out[field.name] = [];
       continue;
     }
-    out[field.name] = { concept: schema.concept_ref, content: toRjsf(field, value) };
+    // Repaired as the gate repairs it, so the inputs a host runs directly are
+    // the ones `gateRunInputs` would send: an optional member left empty is
+    // dropped, and so is a row of a variable list that holds nothing.
+    const content = pruneEmptyOptionals(toRjsf(field, value), schema.json_schema);
+    out[field.name] = { concept: schema.concept_ref, content };
   }
   return out;
 }
