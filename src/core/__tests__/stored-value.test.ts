@@ -506,6 +506,14 @@ describe('the wire form of a list holding a stored text', () => {
         }
       });
 
+      it('is left out of the inputs a host runs directly, as the gate leaves it out', () => {
+        const values = { notes_in: ['Apple', ''] };
+        expect(apiInputsFromRunValues(values, listFields(), listInputs).notes_in).toEqual({
+          concept: 'native.Text',
+          content: [{ text: 'Apple' }],
+        });
+      });
+
       it('is what the Run button and the gate both accept from the form', () => {
         const values = { notes_in: ['Apple', ''] };
         expect(computeReadiness(listFields(), values).missing).toEqual([]);
