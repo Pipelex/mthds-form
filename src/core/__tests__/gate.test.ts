@@ -672,13 +672,11 @@ describe('a freshly added empty item in a list of structures', () => {
       descriptorOf(TEXT_NODE, FINDINGS_NODE),
     );
 
-    // Every child pruned away, so the item is the empty object the schema
-    // allows - not an absence, and not a type error.
-    expect(prepared['findings']).toEqual([{}]);
+    // The row holds nothing, so the prune drops it from the variable list -
+    // never an `[undefined]` hole, and never a type error. A plural slot's
+    // empty form IS the empty list, so this is a real value.
+    expect(prepared['findings']).toEqual([]);
     expect(verdict.isValid).toBe(true);
-    // The empty row then deflates away on the wire, because `isFilled` finds
-    // nothing in it - the same predicate that omits an unfilled optional input.
-    // A plural slot's empty form IS the empty list, so this is a real value.
     expect(apiInputsFromSchemaData(prepared, INPUTS)['findings']).toEqual([]);
   });
 
@@ -689,8 +687,12 @@ describe('a freshly added empty item in a list of structures', () => {
     // an enum on purpose: a required plain STRING is filled with `''` by the
     // shell and `''` is a valid string, so only a child the shell leaves unset
     // reaches the `required` keyword at all.
+    //
+    // The row is STARTED (its note holds a value): an untouched one is dropped
+    // from a variable list before the validator sees it, as the absence
+    // readiness calls it.
     const { verdict } = gate(
-      { text: 'Apple in Cupertino.', rated: [{}] },
+      { text: 'Apple in Cupertino.', rated: [{ note: 'a thought' }] },
       { text: TEXT_INPUT, rated: RATED_INPUT },
       descriptorOf(TEXT_NODE, RATED_NODE),
     );

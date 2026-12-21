@@ -452,8 +452,46 @@ function isEmptyAfterPruning(value: unknown): boolean {
 }
 
 /**
- * Drop optional properties the user never filled, so an untouched field cannot
- * fail validation or reach the API as an empty string.
+ * How deep `holdsNothing` walks a row before it stops looking. The row is the
+ * caller's, and a key its schema does not describe is copied through the prune
+ * unwalked, so nothing else bounds its depth. Past the cap the answer is
+ * "holds something": the row is kept, which is what happened to every row
+ * before blank rows were dropped, and the gate judges it as it came.
+ */
+const MAX_BLANK_DEPTH = 64;
+
+/**
+ * Nothing anywhere in this value was put there by anyone: it is `''`, `null`
+ * or `undefined`, or a structure or list made only of those.
+ *
+ * This is the row test, and it is wider than `isEmptyAfterPruning` on purpose.
+ * The prune keeps a REQUIRED key whatever it holds, so the shell the value
+ * bridge builds for an untouched row of `Brief {name, notes}` prunes to
+ * `{name: ''}`, not `{}` - and that row is exactly as blank as one whose every
+ * child was optional. It is still narrower than `isFilled`: a whitespace-only
+ * string is something a person typed, and judging it blank is the readiness
+ * predicate's call, not the prune's. So nothing this drops is filled by
+ * `isFilled`'s measure, which keeps the one-way rule `docs/run-gate.md` states.
+ *
+ * `judged` holds the structures already found blank in this walk, so a value
+ * that reaches one object along many paths pays for it once.
+ */
+function holdsNothing(value: unknown, depth = 0, judged = new WeakSet<object>()): boolean {
+  if (value === '' || value === null || value === undefined) return true;
+  if (typeof value !== 'object') return false;
+  if (judged.has(value)) return true;
+  if (depth >= MAX_BLANK_DEPTH) return false;
+  const parts = Array.isArray(value) ? value : Object.values(value);
+  if (!parts.every((part) => holdsNothing(part, depth + 1, judged))) return false;
+  judged.add(value);
+  return true;
+}
+
+/**
+ * Drop what the user never filled, so an untouched field cannot fail
+ * validation or reach the API as an empty value. Two rules, one per container.
+ *
+ * **A property** is dropped when it is optional and empty after pruning.
  *
  * RJSF fills EVERY unset string property with `""` on mount. That is harmless
  * for a plain string, but `prepareSchemaForRjsf` collapses pydantic's
@@ -470,6 +508,23 @@ function isEmptyAfterPruning(value: unknown): boolean {
  *
  * What counts as empty is `isEmptyAfterPruning`, and it includes an optional
  * STRUCTURE the user never opened, on exactly the same grounds.
+ *
+ * **A row** of a variable list is dropped when it holds nothing at all
+ * (`holdsNothing`), at every depth. Leaving a row empty is how a person says
+ * there is no item there, and readiness already reads such a row as an
+ * absence that blocks nothing - so sending it contradicted the Run button.
+ * It also failed runs outright: a stored-value text declares its value key
+ * optional beside the `url` that may replace it, so a blank row of a text list
+ * pruned to `{}`, which the runtime refuses because a text holds its value or
+ * a reference to it and never neither. Only blank rows go, so no filled item
+ * moves relative to another; a half-filled row is kept, and `fieldFilled`
+ * refuses it by name. A list left with no row becomes `[]`, the empty form of
+ * a plural slot, and is kept like any empty list.
+ *
+ * A **fixed-count** list (`Concept[N]`, whose schema states `minItems`) keeps
+ * its rows. Its count is a contract fact: readiness names the input while a
+ * row is blank and the validator refuses it on the count, so dropping the row
+ * here would only swap that named refusal for a bare `minItems` error.
  */
 export function pruneEmptyOptionals(
   value: unknown,
@@ -484,7 +539,9 @@ export function pruneEmptyOptionals(
 
   if (type === 'array' && Array.isArray(value)) {
     const items = schema.items as Record<string, unknown> | undefined;
-    return value.map((item) => pruneEmptyOptionals(item, items, allDefs));
+    const pruned = value.map((item) => pruneEmptyOptionals(item, items, allDefs));
+    if (typeof schema.minItems === 'number') return pruned;
+    return pruned.filter((item) => !holdsNothing(item));
   }
   if (type !== 'object' || typeof value !== 'object' || Array.isArray(value)) return value;
 

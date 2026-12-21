@@ -280,8 +280,10 @@ describe('a schema that references itself', () => {
   });
 
   it('leaves depth enforcement to ajv, which resolves recursion natively', () => {
+    // The unlabelled node holds a child, so it is no blank row the prune would
+    // drop: it reaches the validator, which refuses its missing `label`.
     const gate = gateRunInputs(contractOf({ tree: TREE }), {
-      tree: { label: 'root', children: [{ children: [] }] },
+      tree: { label: 'root', children: [{ children: [{ label: 'leaf', children: [] }] }] },
     });
     expect(gate.ok).toBe(false);
   });

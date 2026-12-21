@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **A wholly blank row of a variable list no longer reaches the wire**: `pruneEmptyOptionals`, and so `prepareRunInputs` and `gateRunInputs`, drop a row that holds nothing at all from a `Concept[]` list, at any depth, where it went out as the shell the form built for it (`{name: ''}`, or `{}`). A half-filled row is kept and still refused, a whitespace-only text is kept, and a fixed-count `Concept[N]` list keeps its rows, so a blank one is still refused on the count. A method therefore receives only the rows a person filled. See [docs/run-gate.md](docs/run-gate.md#what-counts-as-present).
+
+### Fixed
+
+- **A blank row of a plural text input no longer fails the run**: leaving a row of a `Text[]` list empty sent `{}`, since a text's value is optional beside the reference that may replace it, and the runtime refused the run with "holds neither". The blank row is now dropped, as are those of a `Markdown[]`, `Html[]` or `JSON[]` list and of any concept refining one.
+
 ## [v0.56.1] - 2026-12-19
 
 ### Changed

@@ -252,7 +252,9 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
       // collapse the way an untouched singular slot does put `undefined` in the
       // array, which ajv rejects as `must be object` - blocking an empty item
       // the item schema allowed, and turning a required-child complaint into a
-      // type error that names nothing the user can act on.
+      // type error that names nothing the user can act on. A row left wholly
+      // blank is dropped later, by the gate's prune, and only from a variable
+      // list (`pruneEmptyOptionals`): the item stays an object until then.
       return arr.map((item) => toRjsf(field.item, item, false));
     }
     default:

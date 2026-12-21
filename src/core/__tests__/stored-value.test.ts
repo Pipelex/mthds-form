@@ -485,5 +485,38 @@ describe('the wire form of a list holding a stored text', () => {
         content: [{ text: 'A short note' }, TEXT_REF],
       });
     });
+
+    describe('holding a blank row', () => {
+      // The value is optional in the engine's text schema, so the prune drops
+      // a blank row's `text: ''` and leaves `{}`, which the runtime refuses: a
+      // text holds its value or a url to it, never neither. The row is dropped
+      // instead, as the absence readiness already calls it.
+      const contract = {
+        inputs: listInputs,
+        output: STORED_NATIVES_CONTRACT.output,
+      } as typeof STORED_NATIVES_CONTRACT;
+
+      it('passes the gate without the blank row', () => {
+        const gate = gateRunInputs(contract, { notes_in: [{ text: 'Apple' }, { text: '' }] });
+        expect(gate.ok).toBe(true);
+        if (gate.ok) {
+          expect(gate.inputs.notes_in).toEqual(
+            expect.objectContaining({ content: [{ text: 'Apple' }] }),
+          );
+        }
+      });
+
+      it('is what the Run button and the gate both accept from the form', () => {
+        const values = { notes_in: ['Apple', ''] };
+        expect(computeReadiness(listFields(), values).missing).toEqual([]);
+        const gate = gateRunInputs(contract, rjsfDataFromRunValues(values, listFields()));
+        expect(gate.ok).toBe(true);
+        if (gate.ok) {
+          expect(gate.inputs.notes_in).toEqual(
+            expect.objectContaining({ content: [{ text: 'Apple' }] }),
+          );
+        }
+      });
+    });
   });
 });
