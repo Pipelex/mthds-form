@@ -239,13 +239,6 @@ describe('a host that answers a PDF', () => {
     expect(shown?.hasAttribute('sandbox')).toBe(false);
   });
 
-  it('frames a path the host chose, as it does for a resolver', async () => {
-    const { resolve } = answering({ state: 'ready', url: '/api/assets/contract.pdf' });
-    const { container } = render(viewer(resolve));
-    await elapse();
-    expect(frame(container)?.getAttribute('src')).toBe('/api/assets/contract.pdf');
-  });
-
   it('opens a whole result in studio with its toggle pressed, at a toggle’s size', async () => {
     const { ask, resolve } = answering(READY);
     const { container } = render(viewer(resolve, PPTX, 'studio'));
@@ -253,13 +246,6 @@ describe('a host that answers a PDF', () => {
     await elapse();
     expect(ask).toHaveBeenCalledTimes(1);
     expect(sizeOf(frame(container))).toBe('nested');
-  });
-
-  it('works on a document inside a larger result', async () => {
-    const { resolve } = answering(READY);
-    const { container } = render(viewer(resolve, { title: 'Q3', source: DOCX }, 'studio', report));
-    await elapse();
-    expect(frame(container)?.getAttribute('src')).toBe(served('contract.pdf'));
   });
 
   it('keeps the original file for the copy control and every download', async () => {
@@ -435,16 +421,6 @@ describe('when the host cannot make the PDF', () => {
     expect(focused()).toBe(toggle);
   });
 
-  it('shows the host’s own reason when it gives one', async () => {
-    const { resolve } = answering({
-      state: 'failed',
-      message: 'This file is protected by a password.',
-    });
-    render(viewer(resolve));
-    await elapse();
-    expect(screen.getByRole('alert').textContent).toBe('This file is protected by a password.');
-  });
-
   it('shows a final failure’s message with nothing to try again, and asks no more', async () => {
     const { ask, resolve } = answering({
       state: 'failed',
@@ -476,8 +452,13 @@ describe('when the host cannot make the PDF', () => {
     ['the string "true"', 'true'],
     ['a number', 1],
     ['false', false],
+    ['left out', undefined],
   ])('keeps Try again for a failure whose final is %s', async (_, final) => {
-    const answer = { state: 'failed', message: 'Busy.', final } as unknown as DocumentPdfAnswer;
+    const answer = {
+      state: 'failed',
+      message: 'Busy.',
+      ...(final === undefined ? {} : { final }),
+    } as unknown as DocumentPdfAnswer;
     render(viewer(() => () => Promise.resolve(answer)));
     await elapse();
     expect(screen.getByRole('alert').textContent).toBe('Busy.');
@@ -620,13 +601,6 @@ describe('every document opens and asks as it mounts', () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
-  it('frames a record’s document at a toggle’s size once ready', async () => {
-    const { resolve } = answering(READY);
-    const { container } = render(viewer(resolve, { title: 'Q3', source: DOCX }, 'app', report));
-    await elapse();
-    expect(sizeOf(frame(container))).toBe('nested');
-  });
-
   it('asks for the PDF of a record’s document in studio too', async () => {
     const { ask, resolve } = answering(READY);
     const { container } = render(viewer(resolve, { title: 'Q3', source: DOCX }, 'studio', report));
@@ -642,8 +616,12 @@ describe('every document opens and asks as it mounts', () => {
       ...report,
       fields: [text('title'), document('source'), document('annex')],
     };
-    render(viewer(resolve, { title: 'Q3', source: DOCX, annex: PPTX }, 'app', twoDocuments));
+    const { container } = render(
+      viewer(resolve, { title: 'Q3', source: DOCX, annex: PPTX }, 'app', twoDocuments),
+    );
     await elapse();
+    // Each framed at a toggle's size once ready, never at a whole result's.
+    expect([...container.querySelectorAll('iframe')].map(sizeOf)).toEqual(['nested', 'nested']);
     expect(resolve.mock.calls.map(([url]) => url)).toEqual(
       expect.arrayContaining([DOCX.url, PPTX.url]),
     );

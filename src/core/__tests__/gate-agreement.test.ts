@@ -873,6 +873,19 @@ describe('gateRunInputs is a public endpoint, so it takes whatever arrives', () 
       expect(verdict.gate.ok).toBe(true);
       if (verdict.gate.ok) expect(verdict.gate.inputs['briefs']).toEqual([]);
     }
+
+    // And an untouched row beside a filled one blocks nothing either, and is
+    // dropped from the payload rather than sent as the shell the bridge built
+    // for it (`{name: ''}`) - the absence readiness called it.
+    const mixed = both({ briefs: [{ name: 'Q3 launch' }, {}] });
+    expect(mixed.button).toBe(true);
+    expect(mixed.gate.ok).toBe(true);
+    if (mixed.gate.ok) {
+      expect(mixed.gate.inputs['briefs']).toEqual({
+        concept: 'demo.Brief',
+        content: [{ name: 'Q3 launch' }],
+      });
+    }
   });
 
   it('refuses a malformed body even when the method demands no input', () => {

@@ -1088,4 +1088,148 @@ describe('pruneEmptyOptionals', () => {
     expect(pruneEmptyOptionals({ a: '' }, undefined)).toEqual({ a: '' });
     expect(pruneEmptyOptionals(null, DATE_CONTENT_SCHEMA)).toBeNull();
   });
+
+  describe('a blank row of a list', () => {
+    /**
+     * A stored-value native's content model since the value may be held in
+     * storage: `text` is optional beside the reference that may replace it,
+     * and nothing is required. A blank row's `text: ''` is therefore pruned,
+     * and the row is left as `{}` - which the runtime refuses, because a text
+     * holds its value or a url to it and never neither.
+     */
+    const STORED_TEXT_SCHEMA = {
+      type: 'object',
+      title: 'native.Text',
+      properties: {
+        text: { anyOf: [{ type: 'string' }, { type: 'null' }], default: null },
+        url: { anyOf: [{ type: 'string' }, { type: 'null' }], default: null },
+        size: { anyOf: [{ type: 'integer' }, { type: 'null' }], default: null },
+        mime_type: { anyOf: [{ type: 'string' }, { type: 'null' }], default: null },
+        preview: { anyOf: [{ type: 'string' }, { type: 'null' }], default: null },
+      },
+    };
+    const TEXTS = { type: 'array', items: STORED_TEXT_SCHEMA };
+
+    it('is dropped from a variable list, so it never reaches the runtime as `{}`', () => {
+      expect(pruneEmptyOptionals([{ text: 'Apple' }, { text: '' }], TEXTS)).toEqual([
+        { text: 'Apple' },
+      ]);
+    });
+
+    it('is kept in a fixed-count list, so the declared count still refuses it', () => {
+      // `Concept[N]` states its count as `minItems`. Dropping the blank row
+      // would turn the input readiness names into a bare count error.
+      const fixed = { ...TEXTS, minItems: 2, maxItems: 2 };
+      expect(pruneEmptyOptionals([{ text: 'Apple' }, { text: '' }], fixed)).toEqual([
+        { text: 'Apple' },
+        {},
+      ]);
+    });
+
+    it('leaves the empty list when every row is blank', () => {
+      expect(pruneEmptyOptionals([{ text: '' }, { text: '' }], TEXTS)).toEqual([]);
+    });
+
+    it('is dropped from a list nested in a structure', () => {
+      const schema = {
+        type: 'object',
+        properties: { title: { type: 'string' }, tags: TEXTS },
+        required: ['title'],
+      };
+      expect(
+        pruneEmptyOptionals({ title: 'Q3', tags: [{ text: '' }, { text: 'launch' }] }, schema),
+      ).toEqual({ title: 'Q3', tags: [{ text: 'launch' }] });
+    });
+
+    it('is dropped when the shell keeps a required child that holds nothing', () => {
+      // The bridge builds an untouched row of `Brief {name, notes}` as
+      // `{name: '', notes: ''}`. The prune keeps the required `name: ''`, so
+      // the row is not `{}` - but nothing in it was put there by anyone.
+      const briefs = { type: 'array', items: FOCUS_SCHEMA };
+      expect(
+        pruneEmptyOptionals(
+          [
+            { audience: 'engineers', notes: '' },
+            { audience: '', notes: '' },
+          ],
+          briefs,
+        ),
+      ).toEqual([{ audience: 'engineers' }]);
+    });
+
+    it('keeps a half-filled row, required blank child and all, so the gate refuses it', () => {
+      const briefs = { type: 'array', items: FOCUS_SCHEMA };
+      expect(pruneEmptyOptionals([{ audience: '', notes: 'a thought' }], briefs)).toEqual([
+        { audience: '', notes: 'a thought' },
+      ]);
+    });
+
+    it('drops an empty string from a list of plain strings, and keeps whitespace', () => {
+      // Whitespace is the readiness predicate's call, not the prune's: the
+      // prune only drops what holds nothing at all.
+      const strings = { type: 'array', items: { type: 'string' } };
+      expect(pruneEmptyOptionals(['a', '', '  '], strings)).toEqual(['a', '  ']);
+    });
+
+    it('keeps a row holding a value the schema does not describe', () => {
+      expect(pruneEmptyOptionals([{ text: '', note: 'kept' }], TEXTS)).toEqual([{ note: 'kept' }]);
+      // Even a `null` there is the caller's, for the validator to judge.
+      expect(pruneEmptyOptionals([{ extra: null }], TEXTS)).toEqual([{ extra: null }]);
+    });
+
+    it('keeps a row the schema nests too deep to judge, rather than throwing', () => {
+      // A self-referencing concept bounds nothing. Its required `label` keeps
+      // every level of the chain through the prune, so the row test meets the
+      // whole depth, stops at its cap and keeps the row it cannot call blank.
+      const tree = {
+        $defs: {
+          Node: {
+            type: 'object',
+            properties: { label: { type: 'string' }, child: { $ref: '#/$defs/Node' } },
+            required: ['label'],
+          },
+        },
+        type: 'array',
+        items: { $ref: '#/$defs/Node' },
+      };
+      let deep: Record<string, unknown> = { label: '' };
+      for (let i = 0; i < 200; i++) deep = { label: '', child: deep };
+      expect(pruneEmptyOptionals([deep], tree)).toHaveLength(1);
+      // A shallow blank chain is judged, and dropped.
+      expect(pruneEmptyOptionals([{ label: '', child: { label: '' } }], tree)).toEqual([]);
+    });
+
+    it('keeps a row holding a value whose schema declares no members', () => {
+      // A JSON value's object is the caller's own data, whatever it holds.
+      const json = {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            json_obj: {
+              anyOf: [{ type: 'object', additionalProperties: true }, { type: 'null' }],
+              default: null,
+            },
+          },
+        },
+      };
+      expect(
+        pruneEmptyOptionals([{ json_obj: { status: null } }, { json_obj: { a: 1 } }], json),
+      ).toEqual([{ json_obj: { status: null } }, { json_obj: { a: 1 } }]);
+    });
+
+    it('leaves a row of the wrong shape for the validator to refuse', () => {
+      expect(pruneEmptyOptionals([{ text: 'Apple' }, [], null, ''], TEXTS)).toEqual([
+        { text: 'Apple' },
+        [],
+        null,
+        '',
+      ]);
+    });
+
+    it('is kept in a list that states only a ceiling, which readiness counts it against', () => {
+      const capped = { type: 'array', items: { type: 'string' }, maxItems: 2 };
+      expect(pruneEmptyOptionals(['a', 'b', ''], capped)).toEqual(['a', 'b', '']);
+    });
+  });
 });

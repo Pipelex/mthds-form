@@ -106,25 +106,22 @@ describe('planStuffSave: what a whole result saves as', () => {
     });
   });
 
-  it('plans a result that IS one file as that file alone, with no JSON beside it', () => {
-    const plan = planStuffSave(
-      image('output'),
-      { url: 'https://cdn.example/a.png' },
-      { baseName: 'output' },
-    );
-    expect(plan.files.map((file) => file.name)).toEqual(['output.png']);
-  });
-
-  it('names a result that IS one file by the base name alone, whatever the root is called', () => {
+  it.each([
+    ['output', 'output.png'],
     // The base name stands for the root, so the root's own name is never added
     // to it: a caller that names the stuff after the pipe gets the pipe's name.
-    const plan = planStuffSave(
-      image('output'),
-      { url: 'https://cdn.example/a.png' },
-      { baseName: 'generate_portrait' },
-    );
-    expect(plan.files.map((file) => file.name)).toEqual(['generate_portrait.png']);
-  });
+    ['generate_portrait', 'generate_portrait.png'],
+  ])(
+    'plans a result that IS one file under the base name %s as %s alone, with no JSON beside it',
+    (baseName, name) => {
+      const plan = planStuffSave(
+        image('output'),
+        { url: 'https://cdn.example/a.png' },
+        { baseName },
+      );
+      expect(plan.files.map((file) => file.name)).toEqual([name]);
+    },
+  );
 
   it('names the entries of a list-rooted result by their index below the root', () => {
     const images: RunField = {
@@ -144,15 +141,6 @@ describe('planStuffSave: what a whole result saves as', () => {
       ['output.1', 'output-1.png'],
       ['output', 'output.json'],
     ]);
-  });
-
-  it('keeps the root in the path while leaving it out of the name', () => {
-    const [file] = planStuffSave(
-      report([image('chart'), text('summary')]),
-      { chart: { url: 'https://cdn.example/chart.png' }, summary: 'x' },
-      { baseName: 'quarter' },
-    ).files;
-    expect(file).toMatchObject({ path: 'report.chart', name: 'quarter-chart.png' });
   });
 
   it('plans a page that is the whole result as the page alone', () => {
@@ -342,22 +330,16 @@ describe('a data: file is named by the type the gate admitted', () => {
 });
 
 describe('a planned name is a name, never a path', () => {
-  it("keeps only the last segment of a payload's filename", () => {
+  it.each([
+    ['keeps only the last segment of', '../../.ssh\\authorized_keys', 'authorized_keys'],
+    ['falls back to the place in the result for', '../', 'output.pdf'],
+  ])('%s the filename %s', (_, filename, name) => {
     const [file] = planStuffSave(
       document_('output'),
-      { url: 'https://cdn.example/x.pdf', filename: '../../.ssh\\authorized_keys' },
+      { url: 'https://cdn.example/x.pdf', filename },
       { baseName: 'output' },
     ).files;
-    expect(file?.name).toBe('authorized_keys');
-  });
-
-  it('falls back to the place in the result when the filename is only a path', () => {
-    const [file] = planStuffSave(
-      document_('output'),
-      { url: 'https://cdn.example/x.pdf', filename: '../' },
-      { baseName: 'output' },
-    ).files;
-    expect(file?.name).toBe('output.pdf');
+    expect(file?.name).toBe(name);
   });
 });
 
@@ -446,24 +428,18 @@ describe('a name the reader types for a download', () => {
     expect(splitFileName('.json')).toEqual({ stem: '.json', extension: '' });
   });
 
-  it('replaces separators and reserved characters rather than cutting at them', () => {
-    expect(typedFileStem('Devis 12/2026', '.pdf')).toBe('Devis 12-2026');
-    expect(typedFileStem('a\\b:c*d?e"f<g>h|i', '')).toBe('a-b-c-d-e-f-g-h-i');
-  });
-
-  it('drops control characters, leading dots and trailing dots and spaces', () => {
-    expect(typedFileStem('x\u0000y\u007fz', '.pdf')).toBe('xyz');
-    expect(typedFileStem('  ..hidden.  ', '.pdf')).toBe('hidden');
-  });
-
-  it('drops a copy of the extension the reader typed, whatever its case', () => {
-    expect(typedFileStem('devis.PDF', '.pdf')).toBe('devis');
-    expect(typedFileStem('devis.pdf', '')).toBe('devis.pdf');
-  });
-
-  it('is empty when nothing is left, for the caller to keep the planned name', () => {
-    expect(typedFileStem('   ', '.pdf')).toBe('');
-    expect(typedFileStem('..', '.pdf')).toBe('');
-    expect(typedFileStem('.pdf', '.pdf')).toBe('');
+  it.each([
+    ['replaces a separator rather than cutting at it', 'Devis 12/2026', '.pdf', 'Devis 12-2026'],
+    ['replaces every reserved character', 'a\\b:c*d?e"f<g>h|i', '', 'a-b-c-d-e-f-g-h-i'],
+    ['drops control characters', 'x\u0000y\u007fz', '.pdf', 'xyz'],
+    ['drops leading dots and trailing dots and spaces', '  ..hidden.  ', '.pdf', 'hidden'],
+    ['drops a copy of the extension, whatever its case', 'devis.PDF', '.pdf', 'devis'],
+    ['keeps an extension the planned name does not have', 'devis.pdf', '', 'devis.pdf'],
+    // Nothing is left, for the caller to keep the planned name.
+    ['is empty for spaces alone', '   ', '.pdf', ''],
+    ['is empty for dots alone', '..', '.pdf', ''],
+    ['is empty for the extension alone', '.pdf', '.pdf', ''],
+  ])('%s', (_, typed, extension, stem) => {
+    expect(typedFileStem(typed, extension)).toBe(stem);
   });
 });

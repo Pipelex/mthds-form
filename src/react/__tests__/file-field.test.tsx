@@ -196,28 +196,18 @@ describe('a stored reference never reaches an end user', () => {
     );
   }
 
-  it("names the format instead, in app, when the filename names one of the slot's formats", () => {
-    const { container } = renderIn('app', { filename: 'contract.pdf', url: STORED });
-    expect(screen.getByText('contract.pdf')).toBeInTheDocument();
-    expect(screen.getByText('PDF')).toBeInTheDocument();
+  // A value read in from a stored example or an earlier run is a reference and
+  // a filename, never a `File`: the chip reads the extension.
+  it.each([
+    ['contract.pdf', 'PDF'],
+    ['contract.docx', 'Word'],
+    ['ledger.xls', 'Excel'],
+    ['rows.csv', 'CSV'],
+  ])('names the format of %s by its family instead, %s, in app', (filename, family) => {
+    const { container } = renderIn('app', { filename, url: STORED });
+    expect(screen.getByText(filename)).toBeInTheDocument();
+    expect(screen.getByText(family)).toBeInTheDocument();
     expect(container.textContent).not.toContain('pipelex-storage');
-  });
-
-  it('names a stored Word file by its family, in app', () => {
-    // A value read in from a stored example or an earlier run is a reference
-    // and a filename, never a `File`: the chip reads the extension.
-    const { container } = renderIn('app', { filename: 'contract.docx', url: STORED });
-    expect(screen.getByText('contract.docx')).toBeInTheDocument();
-    expect(screen.getByText('Word')).toBeInTheDocument();
-    expect(container.textContent).not.toContain('pipelex-storage');
-  });
-
-  it('names the legacy and spreadsheet formats by their family too, in app', () => {
-    const { unmount } = renderIn('app', { filename: 'ledger.xls', url: STORED });
-    expect(screen.getByText('Excel')).toBeInTheDocument();
-    unmount();
-    renderIn('app', { filename: 'rows.csv', url: STORED });
-    expect(screen.getByText('CSV')).toBeInTheDocument();
   });
 
   it('shows nothing under the name, in app, when the filename names none of them', () => {
@@ -810,6 +800,7 @@ describe('a file the slot cannot accept never reaches the host', () => {
     drop(zip());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('archive.zip');
+    expect(alert).toHaveTextContent('That file type is not supported.');
     expect(alert).toHaveTextContent(
       'Accepted formats: PDF, Word, Excel, PowerPoint, CSV, JPG, PNG.',
     );
@@ -878,14 +869,6 @@ describe('a file the slot cannot accept never reaches the host', () => {
     drop(new File(['a,b'], 'rows.csv', { type: 'text/plain' }));
     await waitFor(() => expect(again).toHaveBeenCalledTimes(1));
   });
-
-  it('still refuses a zip archive reported as a zip', async () => {
-    const onDropFile = vi.fn();
-    renderField({ onDropFile });
-    drop(zip());
-    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
-    expect(onDropFile).not.toHaveBeenCalled();
-  });
 });
 
 describe('a batch dropped on a field that takes one file', () => {
@@ -919,14 +902,6 @@ describe('a batch dropped on a field that takes one file', () => {
     dropAll([pdf('a.pdf'), zip()]);
     expect(await screen.findByRole('alert')).toHaveTextContent(DEFAULT_FIELD_STRINGS.oneFileOnly);
     expect(onDropFile).not.toHaveBeenCalled();
-  });
-
-  it('keeps naming a single refused file by its type', async () => {
-    renderField();
-    dropAll([zip()]);
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('archive.zip');
-    expect(alert).toHaveTextContent('That file type is not supported.');
   });
 
   it('takes a single file after a refused batch, and clears the message', async () => {

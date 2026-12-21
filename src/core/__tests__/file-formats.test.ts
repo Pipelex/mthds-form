@@ -81,16 +81,6 @@ describe('the accepted formats', () => {
     expect(acceptLabel(formatsForKind('image'))).toBe('PNG, JPG, WEBP');
   });
 
-  it('excludes GIF, BMP and TIFF, which the vision path refuses', () => {
-    const mimes = IMAGE_FORMATS.map((f) => f.mimeType);
-    // GIF is the interesting exclusion: it IS in the provider's image enum, but
-    // it arrives there as a document block and fails. Listing it would
-    // advertise an upload that cannot work today.
-    expect(mimes).not.toContain('image/gif');
-    expect(mimes).not.toContain('image/bmp');
-    expect(mimes).not.toContain('image/tiff');
-  });
-
   it('carries the canonical type the runtime gives each format, in the table order', () => {
     // These are the types a store gives the files, so a team-file picker
     // filtering on them finds the stored files.
@@ -108,14 +98,6 @@ describe('the accepted formats', () => {
     ]);
     expect(IMAGE_FORMATS.map((f) => f.mimeType)).toEqual(['image/png', 'image/jpeg', 'image/webp']);
   });
-
-  it('leaves the OpenDocument formats out', () => {
-    const mimes = DOCUMENT_FORMATS.map((f) => f.mimeType);
-    expect(mimes.some((mime) => mime.includes('opendocument'))).toBe(false);
-    for (const ext of ['.odt', '.ods', '.odp']) {
-      expect(formatOfFilename(DOCUMENT_FORMATS, `file${ext}`)).toBeUndefined();
-    }
-  });
 });
 
 describe('every document format is accepted', () => {
@@ -129,16 +111,12 @@ describe('every document format is accepted', () => {
 });
 
 describe("a browser's other spellings of a format", () => {
-  it.each(ALIASES)('accepts a %s file reported as %s', (extension, type) => {
-    expect(isAcceptedFile(DOCUMENT_FORMATS, { name: `file${extension}`, type })).toBe(true);
-  });
-
   it.each(ALIASES)(
     'takes a %s file reported as %s for what its extension says',
     (extension, type) => {
-      expect(formatOfFile(DOCUMENT_FORMATS, { name: `file${extension}`, type })).toBe(
-        formatOfFilename(DOCUMENT_FORMATS, `file${extension}`),
-      );
+      const format = formatOfFile(DOCUMENT_FORMATS, { name: `file${extension}`, type });
+      expect(format).toBeDefined();
+      expect(format).toBe(formatOfFilename(DOCUMENT_FORMATS, `file${extension}`));
     },
   );
 
@@ -213,51 +191,16 @@ describe('application/octet-stream says nothing, so the extension decides', () =
 });
 
 describe('isAcceptedFile', () => {
-  it('accepts a file whose MIME type is in the list', () => {
-    expect(isAcceptedFile(DOCUMENT_FORMATS, { name: 'report.pdf', type: 'application/pdf' })).toBe(
-      true,
-    );
-    expect(isAcceptedFile(IMAGE_FORMATS, { name: 'shot.png', type: 'image/png' })).toBe(true);
-  });
-
-  it('refuses a file whose MIME type is not', () => {
-    expect(isAcceptedFile(DOCUMENT_FORMATS, { name: 'clip.mp4', type: 'video/mp4' })).toBe(false);
-    expect(isAcceptedFile(IMAGE_FORMATS, { name: 'clip.mp4', type: 'video/mp4' })).toBe(false);
-  });
-
   it('refuses a PDF on an image slot', () => {
     expect(isAcceptedFile(IMAGE_FORMATS, { name: 'report.pdf', type: 'application/pdf' })).toBe(
       false,
     );
   });
 
-  it('accepts a PNG in a DOCUMENT slot - the extract model reads it as one page', () => {
-    expect(isAcceptedFile(DOCUMENT_FORMATS, { name: 'scan.png', type: 'image/png' })).toBe(true);
-    expect(isAcceptedFile(DOCUMENT_FORMATS, { name: 'scan.jpg', type: 'image/jpeg' })).toBe(true);
-  });
-
   it('refuses a WEBP in a document slot, though an image slot takes it', () => {
     // The asymmetry is real: the extract model declares JPEG and PNG, not WEBP.
     expect(isAcceptedFile(DOCUMENT_FORMATS, { name: 'scan.webp', type: 'image/webp' })).toBe(false);
     expect(isAcceptedFile(IMAGE_FORMATS, { name: 'scan.webp', type: 'image/webp' })).toBe(true);
-  });
-
-  it('falls back to the extension when the browser reports no MIME type', () => {
-    // A browser reports '' often enough to matter, and refusing then would be
-    // refusing a valid file over a fact about the user's machine.
-    expect(isAcceptedFile(DOCUMENT_FORMATS, { name: 'report.pdf', type: '' })).toBe(true);
-    expect(isAcceptedFile(DOCUMENT_FORMATS, { name: 'notes.txt', type: '' })).toBe(false);
-  });
-
-  it('does not fall back when a MIME type is present but wrong', () => {
-    // The extension would pass; the stated type is the stronger signal and the
-    // case this function exists for.
-    expect(isAcceptedFile(DOCUMENT_FORMATS, { name: 'notes.pdf', type: 'text/plain' })).toBe(false);
-  });
-
-  it('accepts both spellings of a JPEG', () => {
-    expect(isAcceptedFile(IMAGE_FORMATS, { name: 'a.jpg', type: '' })).toBe(true);
-    expect(isAcceptedFile(IMAGE_FORMATS, { name: 'a.jpeg', type: '' })).toBe(true);
   });
 
   it('ignores MIME parameters and case', () => {

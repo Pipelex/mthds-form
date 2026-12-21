@@ -43,8 +43,11 @@ import {
 export interface RunInputError {
   /** The JSON Schema keyword that failed (`required`, `format`, `type`, …). */
   name?: string;
-  /** Dotted path into the form data (`.quote_date.date`); for a `required`
-   *  error the missing property name is appended (top-level: no leading dot). */
+  /** Dotted path into the prepared data the validator judged
+   *  (`.quote_date.date`), which is the gate's `preparedData`: a list index
+   *  counts the rows left once blank rows were dropped, not the form's rows.
+   *  For a `required` error the missing property name is appended (top-level:
+   *  no leading dot). */
   property?: string;
   message?: string;
   params?: Record<string, unknown>;
