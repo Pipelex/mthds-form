@@ -486,8 +486,11 @@ function holdsNothing(
   defs: Record<string, Record<string, unknown>>,
   depth = 0,
 ): boolean {
+  // A key the schema does not declare is the caller's, so even its `null` is
+  // something: only a DECLARED member can be absent.
+  if (!rawSchema) return false;
   if (value === null || value === undefined) return true;
-  if (!rawSchema || depth >= MAX_BLANK_DEPTH) return false;
+  if (depth >= MAX_BLANK_DEPTH) return false;
   const schema = resolveSchemaIndirection(rawSchema, defs);
   const type = schemaTypeOf(schema);
   if (typeof value === 'string') return value === '' && type === 'string';

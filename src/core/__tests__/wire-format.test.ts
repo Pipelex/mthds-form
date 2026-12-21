@@ -1173,6 +1173,8 @@ describe('pruneEmptyOptionals', () => {
 
     it('keeps a row holding a value the schema does not describe', () => {
       expect(pruneEmptyOptionals([{ text: '', note: 'kept' }], TEXTS)).toEqual([{ note: 'kept' }]);
+      // Even a `null` there is the caller's, for the validator to judge.
+      expect(pruneEmptyOptionals([{ extra: null }], TEXTS)).toEqual([{ extra: null }]);
     });
 
     it('keeps a row the schema nests too deep to judge, rather than throwing', () => {
