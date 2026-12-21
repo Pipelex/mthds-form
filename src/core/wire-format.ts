@@ -452,39 +452,69 @@ function isEmptyAfterPruning(value: unknown): boolean {
 }
 
 /**
- * How deep `holdsNothing` walks a row before it stops looking. The row is the
- * caller's, and a key its schema does not describe is copied through the prune
- * unwalked, so nothing else bounds its depth. Past the cap the answer is
- * "holds something": the row is kept, which is what happened to every row
- * before blank rows were dropped, and the gate judges it as it came.
+ * How deep `holdsNothing` walks a row before it stops looking. Past the cap
+ * the answer is "holds something": the row is kept, as every row was before
+ * blank rows were dropped, and the gate judges it as it came.
  */
 const MAX_BLANK_DEPTH = 64;
 
 /**
- * Nothing anywhere in this value was put there by anyone: it is `''`, `null`
- * or `undefined`, or a structure or list made only of those.
+ * Nothing in this value was put there by anyone, read against its schema: a
+ * `''` where the schema states a string, an absent (`null` or `undefined`)
+ * member, or a structure or list made only of those.
  *
- * This is the row test, and it is wider than `isEmptyAfterPruning` on purpose.
- * The prune keeps a REQUIRED key whatever it holds, so the shell the value
+ * It walks only what the schema declares, so the judgement is about the form's
+ * own shells and never about a caller's data. A value under a key the schema
+ * does not describe, or under one whose schema declares no members (a JSON
+ * value's `json_obj`, which holds whatever the caller put there), counts as
+ * something whatever it holds: `{json_obj: {status: null}}` is a value. So
+ * does a value of a shape the schema does not state - an array or `''` where
+ * an object is declared - which is left for the validator to refuse rather
+ * than quietly dropped here.
+ *
+ * This is the row test, and it is wider than `isEmptyAfterPruning` on purpose:
+ * the prune keeps a REQUIRED key whatever it holds, so the shell the value
  * bridge builds for an untouched row of `Brief {name, notes}` prunes to
- * `{name: ''}`, not `{}` - and that row is exactly as blank as one whose every
- * child was optional. It is still narrower than `isFilled`: a whitespace-only
- * string is something a person typed, and judging it blank is the readiness
- * predicate's call, not the prune's. So nothing this drops is filled by
- * `isFilled`'s measure, which keeps the one-way rule `docs/run-gate.md` states.
- *
- * `judged` holds the structures already found blank in this walk, so a value
- * that reaches one object along many paths pays for it once.
+ * `{name: ''}`, not `{}`, and that row is as blank as one whose every child
+ * was optional. It is still narrower than `isFilled`: whitespace is something
+ * a person typed, so nothing this drops is filled by `isFilled`'s measure,
+ * which keeps the one-way rule `docs/run-gate.md` states.
  */
-function holdsNothing(value: unknown, depth = 0, judged = new WeakSet<object>()): boolean {
-  if (value === '' || value === null || value === undefined) return true;
-  if (typeof value !== 'object') return false;
-  if (judged.has(value)) return true;
-  if (depth >= MAX_BLANK_DEPTH) return false;
-  const parts = Array.isArray(value) ? value : Object.values(value);
-  if (!parts.every((part) => holdsNothing(part, depth + 1, judged))) return false;
-  judged.add(value);
-  return true;
+function holdsNothing(
+  value: unknown,
+  rawSchema: Record<string, unknown> | undefined,
+  defs: Record<string, Record<string, unknown>>,
+  depth = 0,
+): boolean {
+  if (value === null || value === undefined) return true;
+  if (!rawSchema || depth >= MAX_BLANK_DEPTH) return false;
+  const schema = resolveSchemaIndirection(rawSchema, defs);
+  const type = schemaTypeOf(schema);
+  if (typeof value === 'string') return value === '' && type === 'string';
+  if (Array.isArray(value)) {
+    if (type !== 'array') return false;
+    const items = schema.items as Record<string, unknown> | undefined;
+    return value.every((item) => holdsNothing(item, items, defs, depth + 1));
+  }
+  if (typeof value !== 'object' || type !== 'object') return false;
+  const props = schema.properties as Record<string, Record<string, unknown>> | undefined;
+  if (!props) return false;
+  return Object.entries(value as Record<string, unknown>).every(([key, child]) =>
+    holdsNothing(child, ownProp(props, key), defs, depth + 1),
+  );
+}
+
+/**
+ * A row the prune drops from a list: present, of the shape its item schema
+ * states, and holding nothing. A `null` or missing row is no blank form row
+ * but a malformed one, so it is left for the validator too.
+ */
+function isBlankRow(
+  item: unknown,
+  itemSchema: Record<string, unknown> | undefined,
+  defs: Record<string, Record<string, unknown>>,
+): boolean {
+  return item !== null && item !== undefined && holdsNothing(item, itemSchema, defs);
 }
 
 /**
@@ -510,7 +540,7 @@ function holdsNothing(value: unknown, depth = 0, judged = new WeakSet<object>())
  * STRUCTURE the user never opened, on exactly the same grounds.
  *
  * **A row** of a variable list is dropped when it holds nothing at all
- * (`holdsNothing`), at every depth. Leaving a row empty is how a person says
+ * (`isBlankRow`), at every depth. Leaving a row empty is how a person says
  * there is no item there, and readiness already reads such a row as an
  * absence that blocks nothing - so sending it contradicted the Run button.
  * It also failed runs outright: a stored-value text declares its value key
@@ -521,10 +551,17 @@ function holdsNothing(value: unknown, depth = 0, judged = new WeakSet<object>())
  * refuses it by name. A list left with no row becomes `[]`, the empty form of
  * a plural slot, and is kept like any empty list.
  *
- * A **fixed-count** list (`Concept[N]`, whose schema states `minItems`) keeps
- * its rows. Its count is a contract fact: readiness names the input while a
- * row is blank and the validator refuses it on the count, so dropping the row
- * here would only swap that named refusal for a bare `minItems` error.
+ * A list whose schema states a count keeps its rows: a **fixed-count** list
+ * (`Concept[N]`, `minItems` and `maxItems`), and a list nested in a structure
+ * that states either bound alone. Its count is a contract fact that readiness
+ * reads off every row: it names the input while a row of a fixed list is
+ * blank, and refuses a list holding more rows than its ceiling. Dropping a row
+ * here would swap the first for a bare `minItems` error, and let the gate
+ * accept the second, which the Run button refuses.
+ *
+ * Dropping a row moves the rows after it, so a validator error's `property`
+ * (`.briefs.0.email`) indexes the pruned list, `preparedData`, and not the
+ * form's rows.
  */
 export function pruneEmptyOptionals(
   value: unknown,
@@ -540,8 +577,11 @@ export function pruneEmptyOptionals(
   if (type === 'array' && Array.isArray(value)) {
     const items = schema.items as Record<string, unknown> | undefined;
     const pruned = value.map((item) => pruneEmptyOptionals(item, items, allDefs));
-    if (typeof schema.minItems === 'number') return pruned;
-    return pruned.filter((item) => !holdsNothing(item));
+    // A list that states a count keeps its rows: readiness counts every row
+    // against the bound, so dropping one here would let the gate accept a list
+    // the Run button refuses, or swap a named refusal for a bare count error.
+    if (typeof schema.minItems === 'number' || typeof schema.maxItems === 'number') return pruned;
+    return pruned.filter((item) => !isBlankRow(item, items, allDefs));
   }
   if (type !== 'object' || typeof value !== 'object' || Array.isArray(value)) return value;
 

@@ -1175,15 +1175,59 @@ describe('pruneEmptyOptionals', () => {
       expect(pruneEmptyOptionals([{ text: '', note: 'kept' }], TEXTS)).toEqual([{ note: 'kept' }]);
     });
 
-    it('keeps a row too deep to judge rather than throwing', () => {
-      // The row is the caller's, and a key the schema does not describe is
-      // copied through unwalked by the prune - so its depth is unbounded. Past
-      // the cap the row cannot be called blank, and it travels as it came.
-      let deep: Record<string, unknown> = {};
-      for (let i = 0; i < 10_000; i++) deep = { inner: deep };
-      const pruned = pruneEmptyOptionals([{ text: '', extra: deep }], TEXTS) as unknown[];
-      expect(pruned).toHaveLength(1);
-      expect((pruned[0] as Record<string, unknown>)['extra']).toBe(deep);
+    it('keeps a row the schema nests too deep to judge, rather than throwing', () => {
+      // A self-referencing concept bounds nothing. Its required `label` keeps
+      // every level of the chain through the prune, so the row test meets the
+      // whole depth, stops at its cap and keeps the row it cannot call blank.
+      const tree = {
+        $defs: {
+          Node: {
+            type: 'object',
+            properties: { label: { type: 'string' }, child: { $ref: '#/$defs/Node' } },
+            required: ['label'],
+          },
+        },
+        type: 'array',
+        items: { $ref: '#/$defs/Node' },
+      };
+      let deep: Record<string, unknown> = { label: '' };
+      for (let i = 0; i < 200; i++) deep = { label: '', child: deep };
+      expect(pruneEmptyOptionals([deep], tree)).toHaveLength(1);
+      // A shallow blank chain is judged, and dropped.
+      expect(pruneEmptyOptionals([{ label: '', child: { label: '' } }], tree)).toEqual([]);
+    });
+
+    it('keeps a row holding a value whose schema declares no members', () => {
+      // A JSON value's object is the caller's own data, whatever it holds.
+      const json = {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            json_obj: {
+              anyOf: [{ type: 'object', additionalProperties: true }, { type: 'null' }],
+              default: null,
+            },
+          },
+        },
+      };
+      expect(
+        pruneEmptyOptionals([{ json_obj: { status: null } }, { json_obj: { a: 1 } }], json),
+      ).toEqual([{ json_obj: { status: null } }, { json_obj: { a: 1 } }]);
+    });
+
+    it('leaves a row of the wrong shape for the validator to refuse', () => {
+      expect(pruneEmptyOptionals([{ text: 'Apple' }, [], null, ''], TEXTS)).toEqual([
+        { text: 'Apple' },
+        [],
+        null,
+        '',
+      ]);
+    });
+
+    it('is kept in a list that states only a ceiling, which readiness counts it against', () => {
+      const capped = { type: 'array', items: { type: 'string' }, maxItems: 2 };
+      expect(pruneEmptyOptionals(['a', 'b', ''], capped)).toEqual(['a', 'b', '']);
     });
   });
 });

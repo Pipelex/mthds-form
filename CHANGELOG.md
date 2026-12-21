@@ -4,7 +4,8 @@
 
 ### Changed
 
-- **A wholly blank row of a variable list no longer reaches the wire**: `pruneEmptyOptionals`, and so `prepareRunInputs` and `gateRunInputs`, drop a row that holds nothing at all from a `Concept[]` list, at any depth, where it went out as the shell the form built for it (`{name: ''}`, or `{}`). A half-filled row is kept and still refused, a whitespace-only text is kept, and a fixed-count `Concept[N]` list keeps its rows, so a blank one is still refused on the count. A method therefore receives only the rows a person filled. See [docs/run-gate.md](docs/run-gate.md#what-counts-as-present).
+- **A wholly blank row of a variable list no longer reaches the wire**: `pruneEmptyOptionals`, and so `prepareRunInputs` and `gateRunInputs`, drop a row that holds nothing at all from a list whose schema states no count, at any depth, where it went out as the shell the form built for it (`{name: ''}`, or `{}`). A half-filled row is kept and still refused, a whitespace-only text is kept, a value the schema declares no members for (a JSON object) is kept whatever it holds, a row of the wrong shape is left for the validator to refuse, and a list that states a count (`Concept[N]`, or a nested list with a ceiling) keeps its rows, so a blank one is still refused on the count. A method therefore receives only the rows a person filled, and a validator error's `property` indexes the pruned rows (`preparedData`), not the form's. See [docs/run-gate.md](docs/run-gate.md#what-counts-as-present).
+- **`apiInputsFromRunValues`, and so `MethodForm`'s `inputs`, are repaired as the gate repairs them**: each input's content goes through `pruneEmptyOptionals`, so an optional member left empty and a blank row of a variable list are left out, and a host that runs `form.inputs` directly sends what `gateRunInputs` would send for the same values.
 
 ### Fixed
 
