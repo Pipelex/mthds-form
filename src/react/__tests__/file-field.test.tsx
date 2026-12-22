@@ -39,7 +39,7 @@ const photoField: FileRunField = {
 };
 
 const fileInput = () => screen.getByLabelText('cv') as HTMLInputElement;
-const urlToggle = () => screen.getByRole('button', { name: /paste a link instead/i });
+const urlToggle = () => screen.getByRole('button', { name: /paste a link/i });
 const previewButton = () => screen.queryByRole('button', { name: /^preview$/i });
 
 function renderField(props: Partial<Parameters<typeof DocumentField>[0]> = {}) {
@@ -405,6 +405,7 @@ describe('the default strings name no storage scheme', () => {
     const argumentsFor: Partial<Record<string, unknown[]>> = {
       downloadIncomplete: [['x']],
       otherAudioFormats: [['x']],
+      dropZoneLine: [{ kind: 'document', many: false }],
     };
     const texts = Object.entries(DEFAULT_FIELD_STRINGS).map(([key, entry]) =>
       typeof entry === 'function'

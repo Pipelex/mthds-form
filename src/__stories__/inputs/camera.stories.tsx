@@ -122,7 +122,7 @@ export const EmptyOnATouchScreen: Story = {
         await expect(box.width).toBe(zone?.getBoundingClientRect().width);
       });
     }
-    await expect(within(canvasElement).getAllByText(S.dropOrBrowse)).toHaveLength(2);
+    await expect(zoneHeadlines(canvasElement, 'Drop a file or browse')).toHaveLength(2);
   },
 };
 
@@ -139,7 +139,7 @@ export const EmptyOnADesktop: Story = {
     const hidden = [...canvasElement.querySelectorAll('[data-take-photo]')];
     await expect(hidden).toHaveLength(2);
     for (const button of hidden) await expect(button).not.toBeVisible();
-    await expect(within(canvasElement).getAllByText(S.dropOrBrowse)).toHaveLength(2);
+    await expect(zoneHeadlines(canvasElement, 'Drop a file or browse')).toHaveLength(2);
   },
 };
 
@@ -338,3 +338,10 @@ export const InFrench: Story = {
     await userEvent.keyboard('{Escape}');
   },
 };
+
+/** The drop zones' headlines reading `text`, the browse link in them included. */
+function zoneHeadlines(root: HTMLElement, text: string): Element[] {
+  return [...root.querySelectorAll('[data-drop-zone] b')].filter(
+    (headline) => headline.textContent === text,
+  );
+}

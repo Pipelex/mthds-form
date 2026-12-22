@@ -342,7 +342,7 @@ export const LinksOnDocumentsOnly: Story = {
 /**
  * **An app list of files takes an address beside its drop area**, where the
  * host offers the link on its item's kind: with `allowUrl: ['document']` the
- * list of documents offers "Paste a link instead" under its drop zone, and
+ * list of documents offers "or paste a link" inside its drop zone, and
  * the gallery beside it, a list of pictures, does not. The address typed
  * there becomes a file of the list with "Add link" or Enter.
  */
@@ -350,8 +350,8 @@ export const ListOfFilesTakesALink: Story = {
   args: { pipeCode: 'many_files', allowUrl: ['document'], presentation: 'app' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // One toggle per pane, the documents'.
-    const toggles = canvas.getAllByRole('button', { name: 'Paste a link instead' });
+    // One toggle per pane, the documents', inside its empty drop zone.
+    const toggles = canvas.getAllByRole('button', { name: 'or paste a link' });
     await expect(toggles).toHaveLength(2);
     await userEvent.click(toggles[0]!);
     const link = canvas.getByRole('textbox', { name: /^Link to a file to add to / });

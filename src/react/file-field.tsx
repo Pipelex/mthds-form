@@ -27,6 +27,8 @@ import {
   X,
 } from 'lucide-react';
 import { AudioPlayer } from './audio-player';
+import { DropZoneLine } from './drop-zone-line';
+import { ZoneLink } from './zone-link';
 import { fileSizeOf, InputFillContext, ListRowContext, useChosenFileSizes } from './field-context';
 import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large';
 import {
@@ -1252,6 +1254,12 @@ function FileField({
   // is on the page: not while it is folded, nor while a held file's card or
   // the camera's pages stand in its place.
   const zoneShown = canUpload && !zoneFolded && !(hasFile && !uploading) && !photos.held;
+  // Whether an app's drop zone holds the way in by address: "or paste a link"
+  // under its formats, where the host takes links, in place of the toggle
+  // under the zone. Only the big zone of an empty field, never a list's row or
+  // a web page's link-first field, and only until the link input is open.
+  const linkInZone =
+    isApp && allowUrl && !linkFirst && !inRow && !linkOpen && zoneShown && !uploading;
   // Whether the link input is the control the field's label names: when there
   // is no file input, or, on a web page, whenever the drop zone is not shown.
   const linkNamed = !canUpload || (webpage && !zoneShown);
@@ -1853,11 +1861,11 @@ function FileField({
               </span>
               <span className="flex min-w-0 flex-col items-center gap-[3px] pt-1">
                 <b className="text-[15px] leading-[21px] font-semibold text-foreground">
-                  {isDragActive
-                    ? s.dropToUpload
-                    : isAudio
-                      ? s.dropRecordingOrBrowse
-                      : s.dropOrBrowse}
+                  {isDragActive ? (
+                    s.dropToUpload
+                  ) : (
+                    <DropZoneLine what={{ kind: category, many: false }} />
+                  )}
                 </b>
                 {zoneHint && (
                   <span className="text-[13px] leading-[18px] text-muted-foreground">
@@ -1865,6 +1873,10 @@ function FileField({
                   </span>
                 )}
               </span>
+              {/* "or paste a link", under the formats and before the team's
+                  files, where the host takes links: it opens the field's link
+                  input, under the zone, as "Paste a link instead" does. */}
+              {linkInZone && <ZoneLink disabled={!!busy} onOpen={() => setShowUrl(true)} />}
               {fileSource && !photos.held && (
                 <span className="pt-1.5">
                   <FilePickerEntry
@@ -1919,7 +1931,7 @@ function FileField({
           )}
           {!uploadFolded && cameraBits}
           {alerts}
-          {!linkFirst && linkBits}
+          {!linkFirst && !linkInZone && linkBits}
           {/* With no upload, the team's files are a row of their own. */}
           {fileSource && !hasFile && !photos.held && !canUpload && (
             <FilePickerEntry

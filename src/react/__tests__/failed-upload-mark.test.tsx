@@ -164,7 +164,7 @@ describe('a file put in place of a failed upload ends its failure in the form', 
     const { container } = render(<Harness {...ONE_DOCUMENT} uploadFile={rejected} />);
     await failTheUpload(user, container);
 
-    await user.click(screen.getByRole('button', { name: S.pasteUrlInstead }));
+    await user.click(screen.getByRole('button', { name: /paste a link/i }));
     await user.type(screen.getByRole('textbox'), 'https://example.com/brief.pdf');
     expect(state().values.attachment).toEqual({ url: 'https://example.com/brief.pdf' });
     expect(failed()).toEqual([]);
@@ -263,7 +263,7 @@ describe('a write that leaves the failed file’s place as it was keeps the fail
     const user = userEvent.setup();
     const { container } = render(<Harness {...ONE_DOCUMENT} uploadFile={rejected} />);
     await failTheUpload(user, container);
-    await user.click(screen.getByRole('button', { name: S.pasteUrlInstead }));
+    await user.click(screen.getByRole('button', { name: /paste a link/i }));
     await user.type(screen.getByRole('textbox'), 'h');
     await user.clear(screen.getByRole('textbox'));
     expect(failed()).toEqual([]);

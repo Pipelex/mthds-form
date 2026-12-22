@@ -39,6 +39,7 @@ import {
 } from './field-context';
 import { appIconButtonClass } from './field-styles';
 import { PasteJsonEditor, PasteJsonSwitch } from './paste-json';
+import { ZoneLink } from './zone-link';
 import { FileTooLarge, type OversizedFile } from './file-too-large';
 import { TakePhotoButton } from './photo-camera';
 import { takesPhotos } from '../core/photo-file';
@@ -409,6 +410,14 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // list would otherwise shut the run without a word.
   const takesNothing = itemTakesNoFile && !linkOffered;
   const linkRoom = linkOffered ? roomForDroppedFiles(items, field.maxItemCount, isFreeRow) : 0;
+  // An empty list's big drop zone holds that link's toggle, "or paste a link"
+  // under its formats, as a single file field's zone does; once the list holds
+  // a file, the toggle waits under the files. The input, opened from either,
+  // stays open under the zone, and keeps what it holds, until the list
+  // unmounts, as a single field's does.
+  const [linkOpened, setLinkOpened] = useState(false);
+  const linkInZone =
+    isApp && linkOffered && dropOffered && items.length === 0 && !json && !linkOpened;
   // The address that fills the list shuts the link input that held focus, so
   // focus lands on the row it went into, as a pick that fills it does.
   const linkRef = useRef<HTMLDivElement>(null);
@@ -620,6 +629,12 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
               report={dropReport}
               uploadRef={uploadRef}
               pickerEntry={pickEntry}
+              kind={fileList.kind}
+              link={
+                linkInZone && (
+                  <ZoneLink disabled={!!env?.disabled} onOpen={() => setLinkOpened(true)} />
+                )
+              }
               fill={fill}
             />
           </div>
@@ -785,12 +800,17 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         optional={shownAsOptional(field)}
         description={description}
         aside={
-          <PasteJsonSwitch
-            label={label}
-            json={json}
-            onChange={setJson}
-            disabled={env?.disabled || busy}
-          />
+          // In an app, a list of files is one file input that takes several,
+          // as the canvas draws it: Paste JSON is for structures and other
+          // lists, a list of web pages' rows of addresses included.
+          !(isApp && fileList !== null) && (
+            <PasteJsonSwitch
+              label={label}
+              json={json}
+              onChange={setJson}
+              disabled={env?.disabled || busy}
+            />
+          )
         }
       />
     ) : label.trim() !== '' ? (
@@ -811,11 +831,13 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         {header}
         {itemDescription && <FieldDescription>{itemDescription}</FieldDescription>}
         {body}
-        {linkOffered && !json && (
+        {linkOffered && !json && !linkInZone && (
           <div ref={linkRef}>
             <ListLink
               label={label}
               only={!dropOffered}
+              open={linkOpened}
+              onOpen={() => setLinkOpened(true)}
               disabled={!!env?.disabled || linkRoom === 0}
               onAdd={addLink}
             />
