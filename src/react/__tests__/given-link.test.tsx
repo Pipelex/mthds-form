@@ -257,3 +257,27 @@ describe('a link draft open when a drop is refused', () => {
     expect(await screen.findByDisplayValue('https://deals')).toBeTruthy();
   });
 });
+
+describe('a link draft open when a file over the limit is dropped', () => {
+  it('stays, since the file was refused', async () => {
+    render(
+      <FieldPresentationProvider presentation="app">
+        <FieldRenderer
+          field={nda}
+          id="nda"
+          value={undefined}
+          onChange={() => {}}
+          env={{ onDropFile: () => {}, maxFileBytes: 2 }}
+        />
+      </FieldPresentationProvider>,
+    );
+    await open();
+    await userEvent.type(linkInput(), 'https://deals');
+    const fileInput = zone().querySelector<HTMLInputElement>('input[type=file]')!;
+    await userEvent.upload(
+      fileInput,
+      new File(['%PDF-big'], 'nda.pdf', { type: 'application/pdf' }),
+    );
+    expect(screen.getByDisplayValue('https://deals')).toBeTruthy();
+  });
+});

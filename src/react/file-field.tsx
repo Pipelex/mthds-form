@@ -660,6 +660,10 @@ function FileField({
       setTooLarge(null);
       setRejected(null);
       setDismissedUploadError(null);
+      // A file taken shuts an app's link row: its draft is not left to come
+      // back, with its focus, once the file is removed. A refused file, by
+      // the dropzone or by the checks above, keeps what the person typed.
+      setLinkDraft(null);
       // The host gets the file under the type the form accepted it as, which
       // is the type the runtime judges it by.
       const accepted = withAcceptedType(formats, file);
@@ -857,10 +861,6 @@ function FileField({
       }
       const file = accepted[0];
       if (file) {
-        // A file arriving shuts an app's link row: its draft is not left to
-        // come back, with its focus, once the file is removed. A refused drop
-        // keeps what the person typed.
-        setLinkDraft(null);
         handleFile(file);
         return;
       }
