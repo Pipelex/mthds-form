@@ -842,9 +842,6 @@ function FileField({
     // refused file.
     onDrop: (accepted, rejections) => {
       setPasteNote(null);
-      // A file arriving shuts an app's link row: its draft is not left to come
-      // back, with its focus, once the file is removed.
-      setLinkDraft(null);
       // Every pick replaces the last one's answer, a refusal for its size
       // included: `storeFile` sets it again when this pick is over the limit.
       setTooLarge(null);
@@ -860,6 +857,10 @@ function FileField({
       }
       const file = accepted[0];
       if (file) {
+        // A file arriving shuts an app's link row: its draft is not left to
+        // come back, with its focus, once the file is removed. A refused drop
+        // keeps what the person typed.
+        setLinkDraft(null);
         handleFile(file);
         return;
       }

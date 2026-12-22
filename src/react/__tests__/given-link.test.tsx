@@ -239,3 +239,21 @@ describe('a link draft left open when a file arrives', () => {
     expect(screen.queryByDisplayValue('foo')).toBeNull();
   });
 });
+
+describe('a link draft open when a drop is refused', () => {
+  it('stays, since no file arrived', async () => {
+    render(<Host />);
+    await open();
+    await userEvent.type(linkInput(), 'https://deals');
+    fireEvent.drop(zone(), {
+      dataTransfer: {
+        files: [
+          new File(['a'], 'a.pdf', { type: 'application/pdf' }),
+          new File(['b'], 'b.pdf', { type: 'application/pdf' }),
+        ],
+        types: ['Files'],
+      },
+    });
+    expect(await screen.findByDisplayValue('https://deals')).toBeTruthy();
+  });
+});

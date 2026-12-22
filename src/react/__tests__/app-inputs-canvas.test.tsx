@@ -13,6 +13,7 @@ import { AUDIO_FORMATS, DOCUMENT_FORMATS } from '../../core/file-formats';
 import { FieldPresentationProvider, type FieldPresentation } from '../field-presentation';
 import { FieldRenderer } from '../field-renderer';
 import { ListField } from '../list-field';
+import { ObjectField } from '../object-field';
 import { RefusedStructureContext } from '../object-field';
 
 const dateMember: DateRunField = { kind: 'date', name: 'date', required: true, datetime: false };
@@ -293,6 +294,40 @@ describe('a list of bare choices in an app', () => {
           value={['low']}
           onChange={() => {}}
           id="levels"
+        />
+      </FieldPresentationProvider>,
+    );
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+});
+
+describe('a list of bare choices inside a structure in an app', () => {
+  it('keeps each row a row of buttons, as the same list at the top does', () => {
+    render(
+      <FieldPresentationProvider presentation="app">
+        <ObjectField
+          field={{
+            kind: 'object',
+            name: 'survey',
+            required: true,
+            fields: [
+              {
+                kind: 'list',
+                name: 'levels',
+                required: true,
+                item: {
+                  kind: 'enum',
+                  name: 'level',
+                  required: true,
+                  options: ['low', 'medium', 'high'],
+                },
+              },
+            ],
+          }}
+          value={{ levels: ['low'] }}
+          onChange={() => {}}
+          id="survey"
         />
       </FieldPresentationProvider>,
     );

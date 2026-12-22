@@ -1,5 +1,6 @@
 'use client';
 
+import { use } from 'react';
 import { shownAsOptional } from '../core/readiness';
 import { Check } from 'lucide-react';
 import {
@@ -9,7 +10,7 @@ import {
   selectedStateBorderClass,
 } from './role-tokens';
 import { appControlHeight, appLineWidthClass } from './field-styles';
-import { useCompactControl, useStructureDepth } from './field-context';
+import { ListRowContext, useCompactControl, useStructureDepth } from './field-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 import type { EnumRunField } from '../core';
@@ -84,7 +85,10 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
   // In an app a choice in a structure's row is always a select, as the
   // canvas's InputNested and InputOptional draw it; a list's row of bare
   // choices keeps the rule every card follows.
-  const inStructureRow = useStructureDepth() > 0;
+  // A structure resets the list-row context for its own fields, so a list's
+  // row inside a structure still reads as a list's row here.
+  const inListRow = use(ListRowContext);
+  const inStructureRow = useStructureDepth() > 0 && !inListRow;
   const isSegmented =
     !(isApp && inStructureRow) &&
     !described &&
