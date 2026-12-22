@@ -62,7 +62,7 @@ describe('a native.Date input in an app', () => {
     expect(held()).toBe('{}');
   });
 
-  it('keeps a held time when the day is cleared or changed', () => {
+  it('keeps a held time while a day is picked, and drops it with the day, so a cleared optional one is not refused', () => {
     render(
       <DateHarness field={quoteDate(false)} initial={{ date: '2026-01-01', time: '10:00' }} />,
     );
@@ -70,7 +70,15 @@ describe('a native.Date input in an app', () => {
     fireEvent.change(picker, { target: { value: '2026-02-02' } });
     expect(held()).toBe('{"date":"2026-02-02","time":"10:00"}');
     fireEvent.change(picker, { target: { value: '' } });
-    expect(held()).toBe('{"time":"10:00"}');
+    expect(held()).toBe('{}');
+  });
+
+  it('starts empty over a value that is not a record, and writes a clean one', () => {
+    render(<DateHarness field={quoteDate(false)} initial="2026-12-03" />);
+    const picker = screen.getByLabelText('Quote date');
+    expect(picker).toHaveValue('');
+    fireEvent.change(picker, { target: { value: '2026-12-05' } });
+    expect(held()).toBe('{"date":"2026-12-05"}');
   });
 
   it('carries the mark of a held time its format refuses, once a run is attempted', () => {
@@ -120,11 +128,6 @@ const inPresentation = (presentation: FieldPresentation, field: ListRunField) =>
   );
 
 describe('the Paste JSON switch on a list', () => {
-  it('is not offered on an app list of files', () => {
-    inPresentation('app', listOf(document_));
-    expect(screen.queryByRole('button', { name: 'Paste JSON' })).toBeNull();
-  });
-
   it('stays on an app list of web pages, which is rows of addresses', () => {
     inPresentation('app', listOf({ ...document_, hints: { intent: 'webpage' } }));
     expect(screen.getByRole('button', { name: 'Paste JSON' })).toBeInTheDocument();

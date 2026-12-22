@@ -21,6 +21,11 @@ interface ListLinkProps {
    * the input shows at once and takes focus, with no toggle of its own.
    */
   open?: boolean;
+  /**
+   * Called when the toggle opens the input, so the list keeps it open, and
+   * mounted with what it holds, when its last file is removed.
+   */
+  onOpen?: () => void;
   /** Shut: the form is disabled, or the list has no room left. */
   disabled: boolean;
   /**
@@ -44,7 +49,7 @@ interface ListLinkProps {
  * row. With no upload it is the list's way in, open from the start. See
  * docs/upload-seam.md, "A list of files in `app`".
  */
-export function ListLink({ label, only, open = false, disabled, onAdd }: ListLinkProps) {
+export function ListLink({ label, only, open = false, disabled, onAdd, onOpen }: ListLinkProps) {
   const s = useFieldStrings();
   const [opened, setOpened] = useState(open);
   const [text, setText] = useState('');
@@ -70,7 +75,10 @@ export function ListLink({ label, only, open = false, disabled, onAdd }: ListLin
       <button
         type="button"
         disabled={disabled}
-        onClick={() => setOpened(true)}
+        onClick={() => {
+          setOpened(true);
+          onOpen?.();
+        }}
         className={cn(focusOutlineClass, quietToggleClass(true))}
       >
         <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

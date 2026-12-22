@@ -34,7 +34,7 @@ export function nativeDateMember(field: ObjectRunField): DateRunField | undefine
  * content model projects as (a date beside an optional time, with the model's
  * ISO help under it). The node is still an `object` on the wire and its value
  * keeps the model's shape: the picker writes `{date}`, keeps a `time` the value
- * already holds, and keeps the structure open, `{}`, when the day is cleared. The renderer
+ * already holds while a day is picked, and empties the input, `{}`, when the day is cleared. The renderer
  * picks it by the concept the descriptor states (`isNativeDateNode`), the way
  * the result view reads a date. See docs/method-form.md, "What the component renders".
  */
@@ -47,8 +47,11 @@ export function NativeDateField({
   error,
   disabled,
 }: NativeDateFieldProps & { member: DateRunField }) {
-  const day = typeof value?.date === 'string' ? value.date : undefined;
-  const time = value?.time;
+  // A value that is not a record, an ISO string a host wrote raw above all,
+  // holds no `date` member the picker could read or keep: it starts empty.
+  const held =
+    value !== null && typeof value === 'object' && !Array.isArray(value) ? value : undefined;
+  const day = typeof held?.date === 'string' ? held.date : undefined;
   const s = useFieldStrings();
   const presentation = useFieldPresentation();
   // A member the picker does not draw can still be refused, a held `time` its
@@ -62,7 +65,7 @@ export function NativeDateField({
       const { refusal, located } = attemptRefusal(
         child,
         `${id}.${child.name}`,
-        ownProp(value ?? {}, child.name),
+        ownProp(held ?? {}, child.name),
         child.required,
         breaches,
       );
@@ -90,19 +93,12 @@ export function NativeDateField({
         defaultValue: field.defaultValue,
       }}
       value={day}
-      // Clearing the day keeps the structure open, `{}`, and a `time` it
-      // holds: `undefined` would close an optional input and fold it away
-      // under the person's cursor. An open structure holding nothing is still
-      // absent on the wire.
-      onChange={(next) =>
-        onChange(
-          next !== undefined
-            ? { ...value, date: next }
-            : time !== undefined && time !== null
-              ? { time }
-              : {},
-        )
-      }
+      // Clearing the day empties the input and keeps it open, `{}`:
+      // `undefined` would close an optional input and fold it away under the
+      // person's cursor, and a held `time` kept without its day would leave
+      // an input that looks empty refused as incomplete, with no control to
+      // clear it. An open structure holding nothing is absent on the wire.
+      onChange={(next) => onChange(next !== undefined ? { ...held, date: next } : {})}
       id={id}
       error={error ?? memberError()}
       disabled={disabled}

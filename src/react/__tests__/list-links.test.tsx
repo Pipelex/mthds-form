@@ -113,6 +113,21 @@ describe('an app list of files takes an address beside its drop area', () => {
     expect(screen.getByText('https://example.org/b.pdf')).toBeTruthy();
   });
 
+  it('keeps the open input and what it holds when the last file is removed', async () => {
+    render(
+      <Host
+        field={listOf(cv)}
+        initial={[{ url: 'pipelex-storage://a', filename: 'a.pdf' }]}
+        allowUrl={['document']}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    await userEvent.type(listLink(), 'https://example.org/half');
+    await userEvent.click(screen.getByRole('button', { name: /remove/i }));
+    expect(valueOf()).toEqual([]);
+    expect(listLink()).toHaveProperty('value', 'https://example.org/half');
+  });
+
   it('fills a free row before it adds one', async () => {
     render(<Host field={listOf(cv)} initial={[undefined]} allowUrl={['document']} />);
     const toggles = screen.getAllByRole('button', { name: /paste a link/i });

@@ -411,9 +411,10 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   const takesNothing = itemTakesNoFile && !linkOffered;
   const linkRoom = linkOffered ? roomForDroppedFiles(items, field.maxItemCount, isFreeRow) : 0;
   // An empty list's big drop zone holds that link's toggle, "or paste a link"
-  // under its formats, as a single file field's zone does, until it opens the
-  // input under the zone; once the list holds a file, the toggle waits under
-  // the files.
+  // under its formats, as a single file field's zone does; once the list holds
+  // a file, the toggle waits under the files. The input, opened from either,
+  // stays open under the zone, and keeps what it holds, until the list
+  // unmounts, as a single field's does.
   const [linkOpened, setLinkOpened] = useState(false);
   const linkInZone =
     isApp && linkOffered && dropOffered && items.length === 0 && !json && !linkOpened;
@@ -836,6 +837,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
               label={label}
               only={!dropOffered}
               open={linkOpened}
+              onOpen={() => setLinkOpened(true)}
               disabled={!!env?.disabled || linkRoom === 0}
               onAdd={addLink}
             />
