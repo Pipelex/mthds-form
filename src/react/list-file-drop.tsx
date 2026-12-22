@@ -16,7 +16,8 @@ import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large'
 // barrel reaches the gate and the gate reaches its validator. See docs/dependency-budget.md.
 import { acceptLabel, acceptMap, isAcceptedFile, type FileFormat } from '../core/file-formats';
 import { useFieldPresentation } from './field-presentation';
-import { useFieldStrings } from './field-strings';
+import { useFieldStrings, type DropZoneWhat } from './field-strings';
+import { DropZoneLine } from './drop-zone-line';
 import { smallPrintClass } from './field-styles';
 import {
   borderStrongClass,
@@ -59,6 +60,13 @@ interface ListFileDropProps {
   variant?: 'zone' | 'add';
   /** "Pick from your team's files", drawn inside the zone. */
   pickerEntry?: ReactNode;
+  /**
+   * The way in by address, drawn inside the zone under its formats and before
+   * `pickerEntry`, where the host takes links on the list's kind (`ZoneLink`).
+   */
+  link?: ReactNode;
+  /** The list's file kind, which the zone's headline names: "Drop images or browse". */
+  kind?: DropZoneWhat['kind'];
   /** The `add` button opens the team's files instead of the file dialog, when the host has them. */
   onPick?: () => void;
   /**
@@ -139,6 +147,8 @@ export function ListFileDrop({
   upgradeHref,
   variant,
   pickerEntry,
+  link,
+  kind,
   onPick,
   images,
   cellSpan,
@@ -278,12 +288,19 @@ export function ListFileDrop({
           </span>
           <span className="flex min-w-0 flex-col items-center gap-[3px] pt-1">
             <b className="text-[15px] leading-[21px] font-semibold text-foreground">
-              {isDragActive ? s.dropFilesToAdd : s.dropFilesOrBrowse}
+              {isDragActive ? (
+                s.dropFilesToAdd
+              ) : (
+                <DropZoneLine
+                  what={{ kind: kind ?? (images ? 'image' : 'document'), many: true }}
+                />
+              )}
             </b>
             <span className="text-[13px] leading-[18px] text-muted-foreground">
               {hint ? `${hint} · ${s.asManyAsYouLike}` : s.asManyAsYouLike}
             </span>
           </span>
+          {link}
           {pickerEntry && <span className="pt-1.5">{pickerEntry}</span>}
         </div>
         {notices}

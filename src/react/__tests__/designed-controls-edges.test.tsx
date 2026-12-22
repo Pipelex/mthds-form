@@ -484,7 +484,7 @@ describe('a pasted screenshot', () => {
       render(<Controlled field={screenshot} />);
       await userEvent.click(screen.getByRole('button', { name: 'Paste a screenshot' }));
       expect(await screen.findByText('The clipboard holds no picture.')).toBeTruthy();
-      await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+      await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
       await userEvent.type(screen.getByRole('textbox'), 'https://example.org/a.png');
       expect(screen.queryByText('The clipboard holds no picture.')).toBeNull();
     });

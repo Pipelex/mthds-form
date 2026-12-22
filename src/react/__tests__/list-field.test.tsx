@@ -441,8 +441,21 @@ describe('Paste JSON in an app', () => {
   });
 
   it('is shut while a file inside the list is uploading', () => {
-    inApp(listOf(docItem), [{}], new Set(['cvs.0']));
+    const withFile: ListRunField['item'] = {
+      kind: 'object',
+      name: 'application',
+      conceptRef: 'hr.Application',
+      required: true,
+      fields: [docItem],
+    };
+    inApp(listOf(withFile), [{}], new Set(['cvs.0.cv']));
     expect(screen.getByRole('button', { name: 'Paste JSON' })).toBeDisabled();
+  });
+
+  it('is not offered on a list of files, which is one file input that takes several', () => {
+    inApp(listOf(docItem), []);
+    expect(screen.queryByRole('button', { name: 'Paste JSON' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Form' })).not.toBeInTheDocument();
   });
 });
 

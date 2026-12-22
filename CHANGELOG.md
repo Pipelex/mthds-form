@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **A `native.Date` input is one date picker in `app`**, as the Studio canvas's Input · Date board draws a date, where it was its content model's structure: a "Date" row with its ISO help and the time behind "1 optional field". Its value keeps the model's shape, `{date}`, and a `time` the value already holds is kept; `studio` keeps the structure. See [docs/method-form.md](docs/method-form.md#what-the-component-renders).
+- **A list of files has no Form / Paste JSON switch in `app`**: a list of images, documents or recordings is one file input that takes several. Structures and other lists keep the switch. See [docs/upload-seam.md](docs/upload-seam.md#a-list-of-files-in-app).
+- **An app drop zone says "Drop … or browse", browse underlined in the accent**, naming what the input takes, one or several of its kind: "Drop an image or browse", "Drop files or browse". See [docs/upload-seam.md](docs/upload-seam.md#a-link-inside-the-drop-zone).
+- **"or paste a link" is inside an app's empty drop zone**, under its formats, where the host takes links on the input's kind, on a single file input and on an empty list of files. It takes the place of "Paste a link instead" under the zone and opens the same link input, under the zone, which takes focus. A file input that holds a file, and a list that holds files, keep "Paste a link instead" under them. See [docs/upload-seam.md](docs/upload-seam.md#a-link-inside-the-drop-zone).
+- **`FieldStrings` has new keys (Breaking)**: `dropZoneLine(what)`, the drop zone's headline split around its browse link, and `orPasteALink`, in English and French. A host that builds a whole `FieldStrings` without spreading one of the package's packs must add them; a host that words its drop zone itself must word `dropZoneLine` too, since `dropOrBrowse`, `dropFilesOrBrowse` and `dropRecordingOrBrowse` now word only the inputs' accessible names and the `studio` zone. `DropZoneWhat` and `DropZoneLine` are exported from `./react`.
+
 ## [v0.57.0] - 2026-12-22
 
 ### Changed

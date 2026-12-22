@@ -22,7 +22,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const OneEmpty: Story = { args: { only: ['nda'] } };
+export const OneEmpty: Story = {
+  args: { only: ['nda'] },
+  play: async ({ canvasElement }) => {
+    for (const zone of canvasElement.querySelectorAll<HTMLElement>('[data-drop-zone]')) {
+      await expect(zone).toHaveTextContent('Drop a file or browse');
+      await expect(zone.querySelector('u')).toHaveTextContent('browse');
+    }
+  },
+};
 
 /** With the team's files: Pick from your team's files sits inside the zone. */
 export const OneEmptyWithTeamFiles: Story = {
@@ -102,7 +110,17 @@ export const Uploading: Story = {
   },
 };
 
-export const SeveralEmpty: Story = { args: { only: ['data_room'] } };
+/** Several files: "Drop files or browse", and no Form | Paste JSON switch on a list of files. */
+export const SeveralEmpty: Story = {
+  args: { only: ['data_room'] },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryAllByRole('button', { name: 'Paste JSON' }),
+    ).toHaveLength(0);
+    for (const zone of canvasElement.querySelectorAll<HTMLElement>('[data-list-file-drop]'))
+      await expect(zone).toHaveTextContent('Drop files or browse');
+  },
+};
 
 /** Five files: four lines, then "+ 1 more · 5 files in all", then Add more files. */
 export const SeveralGiven: Story = {

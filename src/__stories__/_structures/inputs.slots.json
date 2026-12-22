@@ -33,6 +33,10 @@
       "slots": [{ "name": "appointment", "concept": "Appointment" }]
     },
     {
+      "code": "native_date_inputs",
+      "slots": [{ "name": "quote_date", "concept": "Date" }]
+    },
+    {
       "code": "document_inputs",
       "slots": [
         { "name": "nda", "concept": "Nda" },

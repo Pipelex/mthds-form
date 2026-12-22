@@ -241,7 +241,7 @@ describe('the file intents', () => {
         expect(link.id).not.toBe('');
         expect(container.querySelector(`label[for="${link.id}"]`)).not.toBeNull();
         expect(container.querySelector('input[type="file"]')).toBeNull();
-        expect(screen.queryByRole('button', { name: 'Paste a link instead' })).toBeNull();
+        expect(screen.queryByRole('button', { name: /paste a link/i })).toBeNull();
 
         await userEvent.click(screen.getByRole('button', { name: 'Upload a file instead' }));
         const zone = container.querySelector('input[type="file"]')!;
@@ -400,7 +400,7 @@ describe('the file intents', () => {
         },
       } as unknown as RunField;
       const { container } = render(<Controlled field={list} initial={[{}]} />);
-      await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+      await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
       const link = screen.getByRole('textbox');
       await userEvent.type(link, 'https://example.org/take.mp3');
       expect(valueOf()).toEqual([{ clip: { url: 'https://example.org/take.mp3' } }]);
@@ -420,7 +420,7 @@ describe('the file intents', () => {
       );
       // The row's own toggle; the list's, under its drop area, adds a new row.
       const row = container.querySelector<HTMLElement>('[data-list-row]')!;
-      await userEvent.click(within(row).getByRole('button', { name: 'Paste a link instead' }));
+      await userEvent.click(within(row).getByRole('button', { name: /paste a link/i }));
       const link = within(row).getByRole('textbox');
       await userEvent.type(link, 'https://example.org/take.mp3');
       expect(valueOf()).toEqual([{ url: 'https://example.org/take.mp3' }]);
@@ -439,7 +439,7 @@ describe('the file intents', () => {
     it('keeps the link folded without the word', () => {
       const { container } = render(<Controlled field={file('document', 'scan')} />);
       expect(screen.queryByRole('textbox')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Paste a link instead' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /paste a link/i })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Upload a file instead' })).toBeNull();
       expect(container.querySelector('input[type="file"]')).not.toBeNull();
     });
@@ -454,7 +454,7 @@ describe('the file intents', () => {
     it('changes nothing on an image, which the word does not apply to', () => {
       const { container } = render(<Controlled field={picture('webpage')} />);
       expect(screen.queryByRole('textbox')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Paste a link instead' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /paste a link/i })).toBeTruthy();
       expect(container.querySelector('input[type="file"]')).not.toBeNull();
     });
   });
@@ -478,7 +478,7 @@ describe('the link input', () => {
     'writes a typed address trimmed, with its scheme in lower case (%s)',
     async (presentation) => {
       render(<Controlled field={doc} presentation={presentation} />);
-      await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+      await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
       const link = screen.getByRole('textbox');
       await userEvent.type(link, '  Https://example.org/Brief.pdf ');
       expect(valueOf()).toEqual({ url: 'https://example.org/Brief.pdf' });
@@ -489,7 +489,7 @@ describe('the link input', () => {
 
   it('writes a pasted address trimmed', async () => {
     render(<Controlled field={doc} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: '\thttps://example.org/brief.pdf\n' },
     });
@@ -498,14 +498,14 @@ describe('the link input', () => {
 
   it('writes nothing for spaces alone', async () => {
     render(<Controlled field={doc} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
     await userEvent.type(screen.getByRole('textbox'), '   ');
     expect(valueOf()).toBeNull();
   });
 
   it('is an address a phone neither capitalizes nor corrects', async () => {
     render(<Controlled field={doc} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
     const link = screen.getByRole('textbox');
     expect(link.getAttribute('inputmode')).toBe('url');
     expect(link.getAttribute('autocapitalize')).toBe('none');
@@ -515,7 +515,7 @@ describe('the link input', () => {
 
   it('paints a typed picture address once the typing pauses, never on each keystroke', async () => {
     const { container } = render(<Controlled field={photo} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: 'https://example.org/p' },
     });
@@ -533,7 +533,7 @@ describe('the link input', () => {
 
   it('shows a picture on its way, not a broken one, while the typing pauses', async () => {
     const { container } = render(<Controlled field={photo} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: 'https://example.org/photo.png' },
     });
@@ -544,7 +544,7 @@ describe('the link input', () => {
 
   it('waits again for an address typed back to one that had been painted', async () => {
     const { container } = render(<Controlled field={photo} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Paste a link instead' }));
+    await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
     const link = screen.getByRole('textbox');
     fireEvent.change(link, { target: { value: 'https://example.org/a.png' } });
     await waitFor(() => expect(container.querySelector('img')).not.toBeNull());
