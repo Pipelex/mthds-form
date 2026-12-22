@@ -273,3 +273,30 @@ describe('a list of recordings in an app (InputAudio, "Several")', () => {
     expect(container.textContent).not.toContain('FLAC');
   });
 });
+
+describe('a list of bare choices in an app', () => {
+  it('keeps each row a row of buttons: only a structure’s row draws a select', () => {
+    render(
+      <FieldPresentationProvider presentation="app">
+        <ListField
+          field={{
+            kind: 'list',
+            name: 'levels',
+            required: true,
+            item: {
+              kind: 'enum',
+              name: 'level',
+              required: true,
+              options: ['low', 'medium', 'high'],
+            },
+          }}
+          value={['low']}
+          onChange={() => {}}
+          id="levels"
+        />
+      </FieldPresentationProvider>,
+    );
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+});

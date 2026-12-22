@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, type SyntheticEvent } from 'react';
+import { useId, type Ref, type SyntheticEvent } from 'react';
 import { X } from 'lucide-react';
 import { givenLink } from './file-link';
 import { useFieldStrings } from './field-strings';
@@ -36,6 +36,8 @@ interface LinkEntryProps {
   autoFocus?: boolean;
   /** Centred under a drop zone's formats, as the canvas draws it there; otherwise from the left. */
   centered?: boolean;
+  /** The address input, for a field that sends focus back to it after an add. */
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 /**
@@ -58,6 +60,7 @@ export function LinkEntry({
   disabled,
   autoFocus = false,
   centered = false,
+  inputRef,
 }: LinkEntryProps) {
   const s = useFieldStrings();
   const errorId = useId();
@@ -81,6 +84,7 @@ export function LinkEntry({
     >
       <div className="flex items-center gap-1.5">
         <input
+          ref={inputRef}
           type="text"
           autoFocus={autoFocus}
           value={draft.text}

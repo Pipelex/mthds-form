@@ -176,7 +176,11 @@ async function expectEveryFocusOutlined(canvasElement: HTMLElement) {
   const all = blocks(canvasElement);
   await expect(all.length, 'style blocks').toBeGreaterThan(0);
   for (const block of all) {
-    const pill = block.querySelector<HTMLElement>('[role="radiogroup"] [role="radio"]');
+    // A choice in a structure's row is a select in an app, so the enum's
+    // control is its select's trigger where it is not a row of pills.
+    const pill = block.querySelector<HTMLElement>(
+      '[role="radiogroup"] [role="radio"], [role="combobox"]',
+    );
     const toggle = block.querySelector<HTMLElement>('[role="switch"]');
     // The camera's input is out of the tab order: its "Take photo" button draws its focus.
     const fileInputs = [

@@ -841,10 +841,9 @@ const OPTIONAL_TOKENS = new Map([
     },
   ],
   ['--panel-edge-width', { literal: LENGTH, shape: 'a length' }],
-  // The canvas's own colours where no contract token stands for them: an app
-  // switch's thumb and a given file's extension badge. Each falls back to the
-  // colour the canvas paints, light or dark alike.
-  ['--switch-thumb', { literal: COLOR, shape: 'a colour' }],
+  // The canvas's own colours where no contract token stands for them: a
+  // given file's extension badge. Each falls back to the colour the canvas
+  // paints, light or dark alike.
   ['--file-pdf', { literal: COLOR, shape: 'a colour' }],
   ['--file-word', { literal: COLOR, shape: 'a colour' }],
   ['--file-excel', { literal: COLOR, shape: 'a colour' }],

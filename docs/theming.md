@@ -70,7 +70,6 @@ The app presentation draws each input as the Pipelex Studio canvas does, and eve
 | --- | --- | --- |
 | `--border-strong` | The stronger hairline the canvas draws where a bare `--border` would vanish: the dashed edge of a file input's drop zone and of a list's "Add more images" cell, and the edge a segmented choice's option shows under the pointer | `--border` |
 | `--success` | The dot of "Valid JSON" under a pasted value that reads as the input's shape | `--foreground` |
-| `--switch-thumb` | The thumb of an app's yes-or-no switch, white in both themes as the canvas draws it; its track at rest reads `--border-strong` | `#fff` |
 | `--file-pdf` | The extension badge of a given PDF on a file input's line | `#c0362c`, the canvas's PDF red |
 | `--file-word` | The extension badge of a given Word file (`DOC`, `DOCX`) | `#2b5bd7`, the canvas's Word blue |
 | `--file-excel` | The extension badge of a given spreadsheet (`XLS`, `XLSX`, `CSV`) | `#16794c`, the canvas's Excel green |

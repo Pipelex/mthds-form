@@ -445,6 +445,16 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     refocusPasteLink.current = false;
     pasteLinkRef.current?.focus();
   });
+  // Set by an address a list that takes links alone added: its input stays
+  // open, emptied for the next, and takes focus back from the Add button the
+  // empty input disables.
+  const linkInputRef = useRef<HTMLInputElement>(null);
+  const refocusLinkInput = useRef(false);
+  useEffect(() => {
+    if (!refocusLinkInput.current) return;
+    refocusLinkInput.current = false;
+    linkInputRef.current?.focus();
+  });
   const addLink = (url: string): boolean => {
     const placement = placeDroppedFiles(items, 1, field.maxItemCount, isFreeRow);
     const target = placement.targets[0];
@@ -459,6 +469,8 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
       setShowAll(true);
     } else if (!linkOnly) {
       refocusPasteLink.current = true;
+    } else {
+      refocusLinkInput.current = true;
     }
     return true;
   };
@@ -490,6 +502,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
       // would pull focus into the form on page load.
       autoFocus={!linkOnly}
       centered={centered}
+      inputRef={linkInputRef}
     />
   );
 

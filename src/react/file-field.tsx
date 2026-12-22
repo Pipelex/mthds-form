@@ -842,6 +842,9 @@ function FileField({
     // refused file.
     onDrop: (accepted, rejections) => {
       setPasteNote(null);
+      // A file arriving shuts an app's link row: its draft is not left to come
+      // back, with its focus, once the file is removed.
+      setLinkDraft(null);
       // Every pick replaces the last one's answer, a refusal for its size
       // included: `storeFile` sets it again when this pick is over the limit.
       setTooLarge(null);
@@ -880,6 +883,7 @@ function FileField({
     setRejected(null);
     setTooLarge(null);
     dismissUploadError();
+    setLinkDraft(null);
     onChange(undefined);
   }, [discardPhotos, setLocal, onChange, dismissUploadError]);
 
@@ -914,6 +918,7 @@ function FileField({
       setRejected(null);
       setTooLarge(null);
       dismissUploadError();
+      setLinkDraft(null);
       keepSizes([file]);
       onChange(sourceFileValue(file, formats));
     },

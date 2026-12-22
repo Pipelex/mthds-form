@@ -228,3 +228,14 @@ describe('the facts of a given link', () => {
     expect(linkFacts('https://user:s3cret@files.example.com')?.name).toBe('files.example.com');
   });
 });
+
+describe('a link draft left open when a file arrives', () => {
+  it('is dropped with the file, so it never comes back once the file goes', async () => {
+    render(<Host />);
+    await open();
+    await userEvent.type(linkInput(), 'foo');
+    const fileInput = zone().querySelector<HTMLInputElement>('input[type=file]')!;
+    await userEvent.upload(fileInput, new File(['%PDF'], 'nda.pdf', { type: 'application/pdf' }));
+    expect(screen.queryByDisplayValue('foo')).toBeNull();
+  });
+});

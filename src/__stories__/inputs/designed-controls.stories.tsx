@@ -42,17 +42,17 @@ export const AmountInEuros: Story = {
   },
 };
 
-/** A share in percent, between its bounds: a slider beside the input, `%` after it. */
+/** A share in percent, between its bounds: in the studio a slider beside the input, `%` after it (an app draws the stepper). */
 export const ShareInPercent: Story = {
-  args: { pipeCode: 'share_in_percent' },
+  args: { pipeCode: 'share_in_percent', presentation: 'studio' },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelectorAll('[data-number-slider]')).toHaveLength(BOTH_THEMES);
   },
 };
 
-/** A rating from 1 to 5: a row of steps, one per value. */
+/** A rating from 1 to 5: in the studio a row of steps, one per value (an app draws the stepper). */
 export const RatingScale: Story = {
-  args: { pipeCode: 'rating_scale' },
+  args: { pipeCode: 'rating_scale', presentation: 'studio' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvasElement.querySelectorAll('[data-rating-scale]')).toHaveLength(BOTH_THEMES);

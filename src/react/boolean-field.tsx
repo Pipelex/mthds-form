@@ -40,16 +40,16 @@ export function BooleanField({ field, value, onChange, id, disabled }: BooleanFi
       checked={value ?? false}
       onCheckedChange={onChange}
       disabled={disabled}
-      // An app's switch is the canvas's: 40 by 24, its track at rest the
-      // stronger hairline, its thumb white with a soft shadow.
-      className={cn(
-        'shrink-0',
-        isApp &&
-          'h-6 w-10 data-[state=unchecked]:bg-[var(--border-strong,var(--border,hsl(240_5.9%_90%)))]',
-      )}
+      // An app's switch is the canvas's size, 40 by 24, its thumb with a soft
+      // shadow. Its track at rest and its thumb keep the contract's colours,
+      // which a style must show at 3:1 (the canvas's paler hairline track and
+      // fixed white thumb would not in every style),
+      // and on a phone its invisible touch area widens by 4 pixels a side to
+      // stay 44 wide.
+      className={cn('shrink-0', isApp && 'h-6 w-10 max-sm:after:-inset-x-1')}
       thumbClassName={
         isApp
-          ? 'size-[18px] bg-[var(--switch-thumb,#fff)] shadow-[0_1px_2px_rgba(0,0,0,0.3)] data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-px'
+          ? 'size-[18px] shadow-[0_1px_2px_rgba(0,0,0,0.3)] data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-px'
           : undefined
       }
     />

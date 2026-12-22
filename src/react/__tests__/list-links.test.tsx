@@ -355,3 +355,14 @@ describe('a filled file in an app list row of structures keeps its actions', () 
     expect(row.getByRole('button', { name: 'Remove a.pdf' })).toBeTruthy();
   });
 });
+
+describe('an app list of files that takes links alone', () => {
+  it('sends focus back to its emptied input after Add, ready for the next address', async () => {
+    render(<Host field={listOf(cv)} initial={[]} allowUrl={['document']} upload={false} />);
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, 'https://example.com/a.pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(valueOf()).toEqual([{ url: 'https://example.com/a.pdf' }]);
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+  });
+});

@@ -9,7 +9,7 @@ import {
   selectedStateBorderClass,
 } from './role-tokens';
 import { appControlHeight, appLineWidthClass } from './field-styles';
-import { useCompactControl } from './field-context';
+import { useCompactControl, useStructureDepth } from './field-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 import type { EnumRunField } from '../core';
@@ -18,6 +18,7 @@ import { useFieldStrings } from './field-strings';
 import { useFieldDomId } from './field-dom-id';
 import { enumLabeler, fieldLabel, useFieldPresentation } from './field-presentation';
 import { cn } from './utils';
+import { focusOutlineClass } from './role-tokens';
 import { hasOptionDescriptions, hasTones, optionDetail, optionTone } from '../core/hints';
 import { ToneDot } from './tone-badge';
 
@@ -81,9 +82,11 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
   const isApp = presentation === 'app';
   const compact = useCompactControl();
   // In an app a choice in a structure's row is always a select, as the
-  // canvas's InputNested and InputOptional draw it.
+  // canvas's InputNested and InputOptional draw it; a list's row of bare
+  // choices keeps the rule every card follows.
+  const inStructureRow = useStructureDepth() > 0;
   const isSegmented =
-    !(isApp && compact) &&
+    !(isApp && inStructureRow) &&
     !described &&
     field.options.length <= 4 &&
     field.options.every((o) => labelOf(o).length <= 16);
@@ -209,7 +212,10 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
             className={
               isApp
                 ? cn(
-                    'rounded-lg border-transparent text-[14px] focus:ring-[3px] focus:ring-ring/20',
+                    // Focus is the kernel's outline, as on every app control,
+                    // never a ring.
+                    'rounded-lg border-transparent text-[14px]',
+                    focusOutlineClass,
                     appControlHeight(compact),
                     !compact && appLineWidthClass,
                   )
