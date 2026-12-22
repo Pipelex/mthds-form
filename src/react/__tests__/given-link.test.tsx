@@ -15,6 +15,7 @@ import type { FileRunField } from '../../core';
 import { formatsForKind } from '../../core/file-formats';
 import { FieldPresentationProvider } from '../field-presentation';
 import { FieldRenderer } from '../field-renderer';
+import { linkFacts } from '../file-link';
 import { DEFAULT_FIELD_STRINGS as S } from '../field-strings';
 
 const nda: FileRunField = {
@@ -216,5 +217,14 @@ describe('a studio', () => {
     await userEvent.type(screen.getByRole('textbox'), 'http://deals.example/nda.pdf');
     expect(valueOf()).toEqual({ url: 'http://deals.example/nda.pdf' });
     expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
+  });
+});
+
+describe('the facts of a given link', () => {
+  it('never shows a user and password written into the address', () => {
+    const facts = linkFacts('https://user:s3cret@files.example.com:8443/a.pdf');
+    expect(facts?.host).toBe('files.example.com:8443');
+    expect(facts?.name).toBe('a.pdf');
+    expect(linkFacts('https://user:s3cret@files.example.com')?.name).toBe('files.example.com');
   });
 });

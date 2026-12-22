@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FileRunField, ListRunField, ObjectRunField } from '../../core';
-import { DOCUMENT_FORMATS, IMAGE_FORMATS } from '../../core/file-formats';
+import { AUDIO_FORMATS, DOCUMENT_FORMATS, IMAGE_FORMATS } from '../../core/file-formats';
 import type { FieldEnv } from '../field-renderer';
 import { FieldPresentationProvider } from '../field-presentation';
 import { ListField } from '../list-field';
@@ -124,6 +124,21 @@ describe('a batch dropped on a list of files', () => {
     await waitFor(() => expect(onDropFile).toHaveBeenCalledTimes(2));
     expect(heldValue()).toHaveLength(2);
     expect(screen.getByRole('status')).toHaveTextContent('2 files added');
+  });
+
+  it('names every format a list of recordings takes when it refuses a file, though its zone says them short', async () => {
+    const recording: FileRunField = {
+      kind: 'audio',
+      name: 'note',
+      conceptRef: 'native.Audio',
+      required: true,
+      formats: AUDIO_FORMATS,
+    };
+    render(<Harness field={listOf(recording)} env={{ onDropFile: vi.fn() }} />);
+    dropOnZone([zip('archive.zip')]);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('FLAC');
+    expect(alert).not.toHaveTextContent('other audio files');
   });
 
   it('places the accepted files of a mixed drop and names the refused ones, calling no host for them', async () => {

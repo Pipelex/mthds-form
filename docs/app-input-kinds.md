@@ -17,7 +17,7 @@ Four things a board shows cannot come from a method, and the stories do not fake
 - **Label and description stack above a full-width well.** A card's label is the input's name in words, its description under it, and the control under both. The two-column row (label on the left, control on the right) is only for a structure's fields, and it stacks too once the card is narrower than 520 pixels.
 - **The description shows only when it says more than the label.** A description that repeats the label ("The city." under "City") is hidden. The kernel stems the words and also counts the words the control itself says, so it hides a little more than the board does.
 - **"Optional" sits beside the label** of an input the run can go without. An optional input with a default is pre-filled and carries no badge.
-- **Paste JSON is offered on a structure and on a list of anything but files.** A list of files is one file input that takes several, and it has no switch.
+- **Paste JSON is offered on a structure and on a list of anything but files.** A list of files is one file input that takes several, and it has no switch. It counts nothing beside its label, except "N of M" for a list of an exact number of files, and its zone says "as many as you like" only where the list has no maximum.
 - **A hint never changes the drawing.** `intent = rating`, `quantity`, `label` and the rest steer the studio's designed controls; in an app every number has its steppers and every text its well.
 
 ## The kinds
@@ -68,7 +68,7 @@ The range line shows only on an input's own card: a structure's row says what it
 | --- | --- | --- |
 | Empty | The browser's own date picker, themed, 240 pixels wide, its pattern muted | `App inputs/InputDate/Empty` |
 | Filled | The picker holding the day; a filled optional date stays where it stands and opens no "Hide optional inputs" | `App inputs/InputDate/Filled` |
-| Date with time | The same day picker: a date with time asks for the day only and stores it at midnight UTC | `App inputs/InputDate/Date with time` |
+| Date with time | The same day picker: a date with time asks for the day only and stores it at midnight UTC; a time the value already holds is kept, with its offset, when another day is picked | `App inputs/InputDate/Date with time` |
 
 A `native.Date` is a structure on the wire (its day and an optional time), but an app draws it as one picker, never as a structure: it takes a small input's room on the grid, an optional one stands with the other inputs rather than folding as a closed structure, and a list of dates numbers pickers rather than structures. A text with `format: date-time` is drawn the same way in an app; the studio keeps its date-time picker.
 

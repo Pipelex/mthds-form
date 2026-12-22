@@ -69,10 +69,11 @@ const ENUM_CODE = /^\p{L}[\p{L}\p{N}_-]*$/u;
 
 /**
  * A code that opens with a count, `30_days` or `2_weeks`: a number, an
- * underscore, then words. The underscore is what makes it a code rather than
- * authored words, which `18-24` is.
+ * underscore, then words in lower case. The underscore is what makes it a code
+ * rather than authored words, which `18-24` is. A capital keeps it as written:
+ * `2024_Q1` is a quarter, and lower-cased it would read "2024 q1".
  */
-const COUNTED_CODE = /^\p{N}+_(?=[\p{L}\p{N}_]*\p{L})[\p{L}\p{N}_]+$/u;
+const COUNTED_CODE = /^\p{N}+_(?=[\p{Ll}\p{N}_]*\p{Ll})[\p{Ll}\p{N}_]+$/u;
 
 /** What joins the words of a code. A space never reaches it: no code holds one. */
 const CODE_SEPARATOR = /[_-]/;

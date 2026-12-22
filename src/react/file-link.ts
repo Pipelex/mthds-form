@@ -34,7 +34,7 @@ export function looksLikeLink(text: string): boolean {
 export interface LinkFacts {
   /** The address's last path segment, decoded, or its host when the path has none. */
   name: string;
-  /** The address's host: the bucket or the area, for a `pipelex-storage://` one. */
+  /** The address's host, without any `user:password@`: the bucket or the area, for a `pipelex-storage://` one. */
   host: string;
   /** A `pipelex-storage://` address, which the run reads from storage rather than fetches. */
   storage: boolean;
@@ -44,7 +44,10 @@ export interface LinkFacts {
 export function linkFacts(url: string): LinkFacts | null {
   const match = GIVEN_LINK_RE.exec(url.trim());
   if (!match) return null;
-  const host = match[2]!;
+  // The authority without its userinfo: a `user:password@` written into an
+  // address is never printed on the file's line.
+  const authority = match[2]!;
+  const host = authority.slice(authority.lastIndexOf('@') + 1);
   const segments = (match[3] ?? '').split('/').filter(Boolean);
   let last = segments[segments.length - 1] ?? '';
   try {

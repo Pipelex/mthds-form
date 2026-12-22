@@ -81,6 +81,8 @@ interface ListFileDropProps {
   kind?: DropZoneWhat['kind'];
   /** True when the method states the list's formats: an audio list then names them all, as a single recording does. */
   statedFormats?: boolean;
+  /** True when the list takes at most some number of files: its zone then does not say "as many as you like". */
+  bounded?: boolean;
   /** The `add` button opens the team's files instead of the file dialog, when the host has them. */
   onPick?: () => void;
   /**
@@ -166,6 +168,7 @@ export function ListFileDrop({
   onPaste,
   kind,
   statedFormats,
+  bounded = false,
   onPick,
   images,
   cellSpan,
@@ -177,9 +180,12 @@ export function ListFileDrop({
 }: ListFileDropProps) {
   const s = useFieldStrings();
   const isApp = useFieldPresentation() === 'app';
-  const hint =
+  // A refusal names every format the list takes; only the zone's small print
+  // shortens a long audio list, as a single recording's zone does.
+  const hint = formatsLine(formats, s.numberLocale);
+  const zoneHint =
     statedFormats || kind !== 'audio'
-      ? formatsLine(formats, s.numberLocale)
+      ? hint
       : audioZoneHint(formats, s.numberLocale, s.otherAudioFormats);
   const accept = useMemo(() => acceptMap(formats), [formats]);
   // Counted so that a second batch of the same size is announced again: the
@@ -317,7 +323,11 @@ export function ListFileDrop({
               )}
             </b>
             <span className="text-[13px] leading-[18px] text-muted-foreground">
-              {hint ? `${hint} · ${s.asManyAsYouLike}` : s.asManyAsYouLike}
+              {bounded
+                ? zoneHint
+                : zoneHint
+                  ? `${zoneHint} · ${s.asManyAsYouLike}`
+                  : s.asManyAsYouLike}
             </span>
           </span>
           {link}
@@ -403,7 +413,7 @@ export function ListFileDrop({
         <p className="text-[13px] text-foreground">
           {isDragActive ? s.dropFilesToAdd : s.dropFilesOrBrowse}
         </p>
-        {hint && <p className={smallPrintClass(isApp)}>{hint}</p>}
+        {zoneHint && <p className={smallPrintClass(isApp)}>{zoneHint}</p>}
       </div>
       {notices}
     </div>

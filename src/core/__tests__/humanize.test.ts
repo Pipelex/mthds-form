@@ -71,6 +71,7 @@ describe('humanizeEnumValue', () => {
     expect(humanizeEnumValue('30_days')).toBe('30 days');
     expect(humanizeEnumValue('2_weeks_notice')).toBe('2 weeks notice');
     expect(humanizeEnumValue('2024_10')).toBe('2024_10');
+    expect(humanizeEnumValue('2024_Q1')).toBe('2024_Q1');
   });
 
   it('shows a value that is not a code verbatim', () => {

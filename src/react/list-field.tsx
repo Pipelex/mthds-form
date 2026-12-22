@@ -700,6 +700,7 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
               pickerEntry={pickEntry}
               kind={fileList.kind}
               statedFormats={fileList.statedFormats !== undefined}
+              bounded={field.maxItemCount !== undefined}
               link={
                 linkInZone &&
                 (linkDraft !== null ? (
@@ -881,8 +882,9 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         label={label}
         // A file input that takes several counts nothing beside its label, as
         // the canvas's InputImage, InputDocument and InputAudio draw it: its
-        // files are there to be seen.
-        count={fileList !== null ? undefined : count}
+        // files are there to be seen. A list of an exact number of files
+        // keeps "N of M", the one place that number is said.
+        count={fileList !== null && exactCount === undefined ? undefined : count}
         optional={shownAsOptional(field)}
         description={description}
         aside={

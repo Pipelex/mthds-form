@@ -157,12 +157,19 @@ describe('a date with time in an app (InputDate, "Date with time")', () => {
   const closing = { kind: 'text', name: 'closing', required: true, format: 'date-time' } as const;
 
   it('asks for the day alone and stores it at midnight UTC', () => {
-    render(<Single field={closing} initial="2026-12-15T09:30:00Z" />);
+    render(<Single field={closing} />);
     const picker = screen.getByLabelText('Closing');
     expect(picker).toHaveAttribute('type', 'date');
-    expect(picker).toHaveValue('2026-12-15');
     fireEvent.change(picker, { target: { value: '2027-01-04' } });
     expect(held()).toBe('"2027-01-04T00:00:00Z"');
+  });
+
+  it('keeps a time the value already holds, with its offset, when another day is picked', () => {
+    render(<Single field={closing} initial="2026-07-06T14:30:00+02:00" />);
+    const picker = screen.getByLabelText('Closing');
+    expect(picker).toHaveValue('2026-07-06');
+    fireEvent.change(picker, { target: { value: '2026-07-07' } });
+    expect(held()).toBe('"2026-07-07T14:30:00+02:00"');
   });
 
   it('keeps the date-time picker in a studio', () => {
@@ -222,6 +229,22 @@ describe('a list of files in an app (InputDocument, "Several, given")', () => {
       </FieldPresentationProvider>,
     );
     expect(screen.queryByText('1 item')).toBeNull();
+  });
+
+  it('keeps "N of M" for a list of an exact number of files, and offers no "as many as you like"', () => {
+    const { container } = render(
+      <FieldPresentationProvider presentation="app">
+        <ListField
+          field={{ ...listOf(document_), itemCount: 3, maxItemCount: 3 }}
+          value={[]}
+          onChange={() => {}}
+          id="files"
+          env={{ onDropFile: () => {} }}
+        />
+      </FieldPresentationProvider>,
+    );
+    expect(container.textContent).toMatch(/0 of 3/);
+    expect(container.textContent).not.toMatch(/as many as you like/i);
   });
 });
 

@@ -378,8 +378,13 @@ export function TextField({
     );
   } else if (field.format === 'date-time' && isApp) {
     // An app asks a date with time for its day alone, on the short themed
-    // picker InputDate draws, and stores it at midnight UTC.
+    // picker InputDate draws, and stores it at midnight UTC. A time the value
+    // already holds, from a default, an example or a past run, is kept with
+    // its offset when another day is picked, as a native date keeps its time:
+    // the picker never drops a time it does not show.
     const day = toDateInputValue(value);
+    const heldTime =
+      typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) ? value.slice(10) : null;
     control = (
       <input
         id={domId}
@@ -388,7 +393,10 @@ export function TextField({
         disabled={disabled}
         aria-invalid={!!error}
         data-empty={asCalendarDate(day) === null ? '' : undefined}
-        onChange={(e) => onChange(toStoredDateValue(e.target.value, true))}
+        onChange={(e) => {
+          const picked = e.target.value;
+          onChange(picked && heldTime ? `${picked}${heldTime}` : toStoredDateValue(picked, true));
+        }}
         className={cn(
           controlClass(true),
           'px-3 tabular-nums data-empty:text-muted-foreground dark:scheme-dark',
