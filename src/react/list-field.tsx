@@ -799,9 +799,10 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         optional={shownAsOptional(field)}
         description={description}
         aside={
-          // A list of files is one file input that takes several, as the
-          // canvas draws it: Paste JSON is for structures and other lists.
-          fileItem === null && (
+          // In an app, a list of files is one file input that takes several,
+          // as the canvas draws it: Paste JSON is for structures and other
+          // lists, a list of web pages' rows of addresses included.
+          !(isApp && fileList !== null) && (
             <PasteJsonSwitch
               label={label}
               json={json}
