@@ -55,6 +55,8 @@ The gallery pins an image model explicitly (`options = { model = "$gen-image-tes
 
 ### The verdicts corpus
 
+`src/__stories__/_structures/boards.mthds` is the case for the **App inputs** stories: one carrier pipe per input board of the Studio canvas, its slots carrying each board's own labels, descriptions, options and bounds, so `App inputs/<Board>/<State>` draws a board's labelled state with the board's data. `src/__stories__/app-inputs/canvas-board.tsx` draws each state alone, in a card of the board's width and Pipelex's palette set on the kernel's tokens. [app-input-kinds.md](app-input-kinds.md) lists every state and its story.
+
 `src/__stories__/_structures/verdicts.mthds` is the case for a result that is a verdict rather than a record: a yes or no, a rating on a scale of described levels and one option of a declared set, each the output of a `PipeJudge` carrier that states its own prompt, its question, and its criteria, levels or options. A judge writes its measures beside its answer (the probability of yes, a confidence, a distribution), and only a real run says which it writes, so the payloads are captured like every other. The stories are `Outputs/Verdicts`, which render each verdict in `app`, the yes or no again in French, and the rating in `studio`. The carriers name the deck's judgment model, `@default-judgment`, so the descriptor pass needs a `PIPELEX_HOME` whose deck knows it; the sibling `../pipelex` checkout's own `.pipelex` directory does. See [result-view.md](result-view.md) § "A verdict".
 
 ### The search corpus

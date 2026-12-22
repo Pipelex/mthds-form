@@ -80,8 +80,13 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
   const described = hasOptionDescriptions(field);
   const isApp = presentation === 'app';
   const compact = useCompactControl();
+  // In an app a choice in a structure's row is always a select, as the
+  // canvas's InputNested and InputOptional draw it.
   const isSegmented =
-    !described && field.options.length <= 4 && field.options.every((o) => labelOf(o).length <= 16);
+    !(isApp && compact) &&
+    !described &&
+    field.options.length <= 4 &&
+    field.options.every((o) => labelOf(o).length <= 16);
   const domId = useFieldDomId(id);
   const groupLabel = fieldLabel(field.title, field.name, presentation);
   const chosenKey = keyOfValue(field.options, value);

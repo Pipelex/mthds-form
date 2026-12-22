@@ -25,7 +25,7 @@ import { atWidth, pinnedTo } from '../touch-target';
 
 /**
  * The two host seams beside the upload: a team's files, which every empty file
- * field offers under "Choose from your team's files" and which a host's own
+ * field offers under "Pick from your team's files" and which a host's own
  * picker lists (the kernel draws none; `../story-file-picker.tsx` stands in for
  * a host's), and a method's examples, which the form offers as "Fill with an
  * example". Each story names the one state it shows.
@@ -199,7 +199,7 @@ async function openExamples(canvasElement: HTMLElement) {
 
 /**
  * **A file field with the team's files.** Under the dropzone and the link,
- * "Choose from your team's files" is a full-width row. Without a file source
+ * "Pick from your team's files" is a full-width row. Without a file source
  * the row is not there at all: `Inputs/Files/Document` is the same field
  * without one.
  */

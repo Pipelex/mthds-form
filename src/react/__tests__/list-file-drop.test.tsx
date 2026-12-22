@@ -132,7 +132,7 @@ describe('a batch dropped on a list of files', () => {
     dropOnZone([png('a.png'), zip('archive.zip'), png('b.png')]);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('archive.zip');
-    expect(alert).toHaveTextContent('Accepted formats: PNG, JPG, WEBP.');
+    expect(alert).toHaveTextContent('Accepted formats: PNG, JPG or WEBP.');
     expect(onDropFile.mock.calls.map(([id, file]) => [id, (file as File).name])).toEqual([
       ['receipts.0', 'a.png'],
       ['receipts.1', 'b.png'],
@@ -277,7 +277,7 @@ describe('where the drop area is offered', () => {
     expect(zone()).not.toBeNull();
     expect(screen.queryByText(S.noItemsYet)).toBeNull();
     expect(screen.getByText(S.dropFilesOrBrowse)).toBeInTheDocument();
-    expect(screen.getByText('PNG, JPG, WEBP')).toBeInTheDocument();
+    expect(screen.getByText('PNG, JPG or WEBP')).toBeInTheDocument();
   });
 
   it('sits under the rows and above Add', () => {

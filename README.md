@@ -96,6 +96,7 @@ The controls carry Tailwind classes over the standard shadcn/ui semantic tokens 
 | [docs/theming.md](docs/theming.md) | the token contract and host setup |
 | [docs/wire-correspondence.md](docs/wire-correspondence.md) | the name-for-name wire ↔ `RunField` mapping |
 | [docs/method-form.md](docs/method-form.md) | the whole form of one method: `useMethodForm` and `MethodForm`, what they cover and what stays the host's |
+| [docs/app-input-kinds.md](docs/app-input-kinds.md) | the `app` presentation, kind by kind: the canvas board each input follows, its states, its rules and the story of each state |
 | [docs/upload-seam.md](docs/upload-seam.md) | what a file control and its host owe each other: accepted formats and narrowing them, write-back paths, previews, the file card |
 | [docs/camera.md](docs/camera.md) | the file control's camera on a touch screen: which inputs take photos, the page strip, how the pages become one PDF, when it is stored |
 | [docs/stored-values.md](docs/stored-values.md) | a `Text`, `Markdown`, `Html` or `JSON` value kept in the run's storage: read by concept, loaded through the host's `loadText`, shown by its start until then, kept as its reference in the form |

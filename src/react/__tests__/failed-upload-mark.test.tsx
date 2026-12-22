@@ -159,18 +159,18 @@ describe('a file put in place of a failed upload ends its failure in the form', 
     expect(screen.queryByText(S.uploadFailed)).toBeNull();
   });
 
-  it('ends it when a link is typed instead', async () => {
+  it('ends it when a link is given instead', async () => {
     const user = userEvent.setup();
     const { container } = render(<Harness {...ONE_DOCUMENT} uploadFile={rejected} />);
     await failTheUpload(user, container);
 
     await user.click(screen.getByRole('button', { name: /paste a link/i }));
-    await user.type(screen.getByRole('textbox'), 'https://example.com/brief.pdf');
+    await user.type(screen.getByRole('textbox'), 'https://example.com/brief.pdf{Enter}');
     expect(state().values.attachment).toEqual({ url: 'https://example.com/brief.pdf' });
     expect(failed()).toEqual([]);
 
     await mountAgain(user);
-    expect(screen.getByText('https://example.com/brief.pdf')).toBeInTheDocument();
+    expect(screen.getByText('brief.pdf')).toHaveAttribute('title', 'https://example.com/brief.pdf');
     expect(screen.queryByText(S.uploadFailed)).toBeNull();
   });
 
@@ -261,7 +261,11 @@ describe('a write that leaves the failed file’s place as it was keeps the fail
 
   it('marks it again when the next file dropped there fails too', async () => {
     const user = userEvent.setup();
-    const { container } = render(<Harness {...ONE_DOCUMENT} uploadFile={rejected} />);
+    // A studio's link input writes as it is typed, so a typed and cleared
+    // address is a write that leaves the place empty; an app's writes on Add.
+    const { container } = render(
+      <Harness {...ONE_DOCUMENT} uploadFile={rejected} presentation="studio" />,
+    );
     await failTheUpload(user, container);
     await user.click(screen.getByRole('button', { name: /paste a link/i }));
     await user.type(screen.getByRole('textbox'), 'h');

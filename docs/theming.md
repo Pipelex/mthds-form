@@ -70,6 +70,10 @@ The app presentation draws each input as the Pipelex Studio canvas does, and eve
 | --- | --- | --- |
 | `--border-strong` | The stronger hairline the canvas draws where a bare `--border` would vanish: the dashed edge of a file input's drop zone and of a list's "Add more images" cell, and the edge a segmented choice's option shows under the pointer | `--border` |
 | `--success` | The dot of "Valid JSON" under a pasted value that reads as the input's shape | `--foreground` |
+| `--switch-thumb` | The thumb of an app's yes-or-no switch, white in both themes as the canvas draws it; its track at rest reads `--border-strong` | `#fff` |
+| `--file-pdf` | The extension badge of a given PDF on a file input's line | `#c0362c`, the canvas's PDF red |
+| `--file-word` | The extension badge of a given Word file (`DOC`, `DOCX`) | `#2b5bd7`, the canvas's Word blue |
+| `--file-excel` | The extension badge of a given spreadsheet (`XLS`, `XLSX`, `CSV`) | `#16794c`, the canvas's Excel green |
 
 The accent reaches an input in five more ways, each a mix of `--link` spelled in `src/react/role-tokens.ts`, so a team's accent colours them all: the drop zone's icon square is `--link` at 12% under `--link` ink, a drop zone under the pointer or under a dragged file takes a `--link` edge, a quiet accent button ("Add item", "Add more files") a `--link` wash at 8% under the pointer, a chosen option of a segmented choice the `--selected` fill with a `--link` edge, and the sheen over a card being filled is a band of `--link` at 22%, or a still tint of it at 8% under reduced motion. A host that defines neither new token renders the hairline and the dot in the colours it already gives `--border` and `--foreground`.
 
