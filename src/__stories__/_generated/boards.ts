@@ -10,6 +10,9 @@ import type { InputForm, OutputForm, PipeIOContracts } from 'mthds/protocol';
 
 /** Every pipe_ref this case projects, in sorted order. */
 export const PIPE_REFS = [
+  'boards.app_clauses',
+  'boards.app_speech',
+  'boards.app_supplier',
   'boards.input_audio',
   'boards.input_audio_many',
   'boards.input_choice',
@@ -28,6 +31,777 @@ export const PIPE_REFS = [
 ] as const;
 
 export const CONTRACTS: PipeIOContracts = {
+  'boards.app_clauses': {
+    inputs: {
+      contract: {
+        concept_ref: 'native.Document',
+        item_count: null,
+        json_schema: {
+          description: 'A document',
+          properties: {
+            filename: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The original filename of the document',
+              title: 'Filename',
+            },
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the document',
+              title: 'Mime Type',
+            },
+            public_url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The public HTTPS URL of the document',
+              title: 'Public Url',
+            },
+            snippet: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'A text snippet or excerpt from the document',
+              title: 'Snippet',
+            },
+            title: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The title of the document or source',
+              title: 'Title',
+            },
+            url: {
+              description: 'The document URL: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+              type: 'string',
+            },
+          },
+          required: ['url'],
+          title: 'native.Document',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'plain',
+      },
+    },
+    output: {
+      concept_ref: 'native.Text',
+      item_count: null,
+      json_schema: {
+        description: 'A text',
+        properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
+          text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The text',
+            title: 'Text',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
+          },
+        },
+        title: 'native.Text',
+        type: 'object',
+      },
+      multiplicity: 'single',
+      optional: false,
+    },
+  },
+  'boards.app_speech': {
+    inputs: {
+      the_document: {
+        concept_ref: 'native.Document',
+        item_count: null,
+        json_schema: {
+          description: 'A document',
+          properties: {
+            filename: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The original filename of the document',
+              title: 'Filename',
+            },
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the document',
+              title: 'Mime Type',
+            },
+            public_url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The public HTTPS URL of the document',
+              title: 'Public Url',
+            },
+            snippet: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'A text snippet or excerpt from the document',
+              title: 'Snippet',
+            },
+            title: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The title of the document or source',
+              title: 'Title',
+            },
+            url: {
+              description: 'The document URL: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+              type: 'string',
+            },
+          },
+          required: ['url'],
+          title: 'native.Document',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'plain',
+      },
+    },
+    output: {
+      concept_ref: 'native.Text',
+      item_count: null,
+      json_schema: {
+        description: 'A text',
+        properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
+          text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The text',
+            title: 'Text',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
+          },
+        },
+        title: 'native.Text',
+        type: 'object',
+      },
+      multiplicity: 'single',
+      optional: false,
+    },
+  },
+  'boards.app_supplier': {
+    inputs: {
+      company: {
+        concept_ref: 'native.Text',
+        item_count: null,
+        json_schema: {
+          description: 'A text',
+          properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
+            text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The text',
+              title: 'Text',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+            },
+          },
+          title: 'native.Text',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'plain',
+      },
+      data_room: {
+        concept_ref: 'native.Document',
+        item_count: null,
+        json_schema: {
+          items: {
+            description: 'A document',
+            properties: {
+              filename: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'The original filename of the document',
+                title: 'Filename',
+              },
+              mime_type: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'The MIME type of the document',
+                title: 'Mime Type',
+              },
+              public_url: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'The public HTTPS URL of the document',
+                title: 'Public Url',
+              },
+              snippet: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'A text snippet or excerpt from the document',
+                title: 'Snippet',
+              },
+              title: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'The title of the document or source',
+                title: 'Title',
+              },
+              url: {
+                description:
+                  'The document URL: a storage URI, an HTTP(S) URL, or a base64 data URL',
+                title: 'Url',
+                type: 'string',
+              },
+            },
+            required: ['url'],
+            title: 'native.Document',
+            type: 'object',
+          },
+          type: 'array',
+        },
+        multiplicity: 'variable',
+        presence: 'plain',
+      },
+      deep_check: {
+        concept_ref: 'native.YesNo',
+        item_count: null,
+        json_schema: {
+          description: 'The answer to a yes/no question',
+          properties: {
+            yes_no: {
+              description: 'Whether the answer is yes (true) or no (false).',
+              title: 'Yes No',
+              type: 'boolean',
+            },
+          },
+          required: ['yes_no'],
+          title: 'native.YesNo',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'plain',
+      },
+      filings: {
+        concept_ref: 'native.Document',
+        item_count: null,
+        json_schema: {
+          description: 'A document',
+          properties: {
+            filename: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The original filename of the document',
+              title: 'Filename',
+            },
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the document',
+              title: 'Mime Type',
+            },
+            public_url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The public HTTPS URL of the document',
+              title: 'Public Url',
+            },
+            snippet: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'A text snippet or excerpt from the document',
+              title: 'Snippet',
+            },
+            title: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The title of the document or source',
+              title: 'Title',
+            },
+            url: {
+              description: 'The document URL: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+              type: 'string',
+            },
+          },
+          required: ['url'],
+          title: 'native.Document',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'optional',
+      },
+      registration_number: {
+        concept_ref: 'native.Text',
+        item_count: null,
+        json_schema: {
+          description: 'A text',
+          properties: {
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored text: text/plain or text/markdown',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The first few hundred characters of the stored text, always its true start',
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The length of the stored text, in bytes as stored',
+              title: 'Size',
+            },
+            text: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The text',
+              title: 'Text',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+            },
+          },
+          title: 'native.Text',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'optional',
+      },
+    },
+    output: {
+      concept_ref: 'native.Text',
+      item_count: null,
+      json_schema: {
+        description: 'A text',
+        properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
+          text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The text',
+            title: 'Text',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
+          },
+        },
+        title: 'native.Text',
+        type: 'object',
+      },
+      multiplicity: 'single',
+      optional: false,
+    },
+  },
   'boards.input_audio': {
     inputs: {
       the_recording: {
@@ -4107,22 +4881,6 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'The answer to a yes/no question',
           properties: {
-            probability: {
-              anyOf: [
-                {
-                  maximum: 1,
-                  minimum: 0,
-                  type: 'number',
-                },
-                {
-                  type: 'null',
-                },
-              ],
-              default: null,
-              description:
-                'The probability that the answer is yes, from 0 to 1, when the producer reports one.',
-              title: 'Probability',
-            },
             yes_no: {
               description: 'Whether the answer is yes (true) or no (false).',
               title: 'Yes No',
@@ -4142,22 +4900,6 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'The answer to a yes/no question',
           properties: {
-            probability: {
-              anyOf: [
-                {
-                  maximum: 1,
-                  minimum: 0,
-                  type: 'number',
-                },
-                {
-                  type: 'null',
-                },
-              ],
-              default: null,
-              description:
-                'The probability that the answer is yes, from 0 to 1, when the producer reports one.',
-              title: 'Probability',
-            },
             yes_no: {
               description: 'Whether the answer is yes (true) or no (false).',
               title: 'Yes No',
@@ -4256,6 +4998,97 @@ export const CONTRACTS: PipeIOContracts = {
 };
 
 export const INPUT_FORM: InputForm = {
+  'boards.app_clauses': {
+    fields: [
+      {
+        concept_ref: 'native.Document',
+        description: 'A document',
+        file_formats: ['pdf', 'docx', 'xlsx'],
+        gating: true,
+        kind: 'document',
+        name: 'contract',
+        presence: 'plain',
+        required: true,
+      },
+    ],
+  },
+  'boards.app_speech': {
+    fields: [
+      {
+        concept_ref: 'native.Document',
+        description: 'What you would like to hear about.',
+        file_formats: ['pdf', 'docx', 'xlsx'],
+        gating: true,
+        kind: 'document',
+        name: 'the_document',
+        presence: 'plain',
+        required: true,
+      },
+    ],
+  },
+  'boards.app_supplier': {
+    fields: [
+      {
+        concept_ref: 'native.Document',
+        description: 'Accounts, statutes, contracts, anything relevant.',
+        gating: false,
+        item: {
+          concept_ref: 'native.Document',
+          description: 'Accounts, statutes, contracts, anything relevant.',
+          file_formats: ['pdf', 'docx', 'xlsx'],
+          kind: 'document',
+          required: true,
+        },
+        kind: 'list',
+        name: 'data_room',
+        presence: 'plain',
+        required: true,
+      },
+      {
+        concept_ref: 'native.Text',
+        description: 'Its registered name, as on its statutes.',
+        gating: true,
+        hints: {
+          intent: 'label',
+        },
+        kind: 'text',
+        name: 'company',
+        presence: 'plain',
+        required: true,
+      },
+      {
+        concept_ref: 'native.YesNo',
+        description: 'Takes longer and costs more.',
+        gating: true,
+        kind: 'boolean',
+        name: 'deep_check',
+        presence: 'plain',
+        required: true,
+      },
+      {
+        concept_ref: 'native.Text',
+        description: 'Speeds up the register look-up.',
+        gating: false,
+        hints: {
+          intent: 'label',
+        },
+        kind: 'text',
+        name: 'registration_number',
+        presence: 'optional',
+        required: false,
+      },
+      {
+        concept_ref: 'native.Document',
+        description: 'Its last filed accounts.',
+        file_formats: ['pdf', 'docx', 'xlsx'],
+        gating: false,
+        kind: 'document',
+        name: 'filings',
+        presence: 'optional',
+        required: false,
+      },
+    ],
+  },
   'boards.input_audio': {
     fields: [
       {
@@ -5106,6 +5939,33 @@ export const INPUT_FORM: InputForm = {
  * standard puts it, beside the input schemas.
  */
 export const OUTPUT_FORM: OutputForm = {
+  'boards.app_clauses': {
+    field: {
+      concept_ref: 'native.Text',
+      description: 'A text',
+      kind: 'prose',
+      name: 'output',
+      required: true,
+    },
+  },
+  'boards.app_speech': {
+    field: {
+      concept_ref: 'native.Text',
+      description: 'A text',
+      kind: 'prose',
+      name: 'output',
+      required: true,
+    },
+  },
+  'boards.app_supplier': {
+    field: {
+      concept_ref: 'native.Text',
+      description: 'A text',
+      kind: 'prose',
+      name: 'output',
+      required: true,
+    },
+  },
   'boards.input_audio': {
     field: {
       concept_ref: 'native.Transcript',
@@ -5396,6 +6256,11 @@ export const OUTPUT_FORM: OutputForm = {
  * every entry is the synthesized carrier's line, and the hero states its own.
  */
 export const PIPE_DESCRIPTIONS: Record<string, string> = {
+  'boards.app_clauses':
+    'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
+  'boards.app_speech': 'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
+  'boards.app_supplier':
+    'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'boards.input_audio':
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'boards.input_audio_many':
