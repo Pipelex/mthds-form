@@ -19,7 +19,8 @@ import type {
 import { formatsForKind } from '../../core/file-formats';
 import { DEFAULT_FIELD_STRINGS as s } from '../field-strings';
 import { FormattedHtml, holdsHtml } from '../formatted-html';
-import { ResultField } from '../result-field';
+import { ResultField, resultHeadsItself } from '../result-field';
+import { FieldPresentationProvider } from '../field-presentation';
 import { ResultEnvProvider } from '../result-env';
 import { StuffViewer } from '../stuff-viewer';
 
@@ -269,5 +270,53 @@ describe('a structure', () => {
     expect(lines.getAttribute('tabindex')).toBe('0');
     // And says which side hides more.
     expect(lines.parentElement!.querySelector('[data-scroll-shadow="end"]')).toBeTruthy();
+  });
+});
+
+const page = (name: string): ObjectRunField => ({
+  kind: 'object',
+  name,
+  conceptRef: 'native.Page',
+  required: true,
+  fields: [],
+});
+
+describe('pages', () => {
+  it('an empty list of them offers no toggle, since there is nothing to show as JSON', () => {
+    render(<ResultField field={list('pages', page('item'))} value={[]} />);
+    expect(screen.queryByRole('button', { name: s.showJson })).toBeNull();
+    expect(document.querySelector('[data-empty-list]')).toBeTruthy();
+  });
+
+  it('a page with nothing in it reads as one dash', () => {
+    const { container } = render(
+      <ResultField field={page('page')} value={{ text_and_images: { images: [] } }} hideLabel />,
+    );
+    expect(screen.queryByText(s.textAndImages)).toBeNull();
+    expect(screen.queryByText(s.pageImages)).toBeNull();
+    expect(container.querySelector('[data-empty-list]')).toBeNull();
+  });
+});
+
+describe('a text holding HTML that opens on its own heading', () => {
+  const summary = '<h2>Executive summary</h2><p>Revenue grew.</p>';
+
+  it('in app, says its label rather than drawing it over the heading', () => {
+    render(
+      <FieldPresentationProvider presentation="app">
+        <ResultField field={text('executive_summary')} value={summary} />
+      </FieldPresentationProvider>,
+    );
+    // Drawn once, by the heading; the label is said to a screen reader only.
+    const drawn = screen.getAllByText('Executive summary').filter((el) => !el.closest('.sr-only'));
+    expect(drawn.map((el) => el.tagName)).toEqual(['H2']);
+    expect(screen.getByRole('heading', { name: 'Executive summary' })).toBeTruthy();
+    expect(resultHeadsItself(text('executive_summary'), summary, 'app')).toBe(true);
+  });
+
+  it('in studio, keeps its label, which is the identifier there', () => {
+    render(<ResultField field={text('executive_summary')} value={summary} />);
+    expect(screen.getByText('executive_summary')).toBeTruthy();
+    expect(resultHeadsItself(text('executive_summary'), summary, 'studio')).toBe(false);
   });
 });

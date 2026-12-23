@@ -337,6 +337,9 @@ function MthdsResult({ props }: BaseComponentProps<{ path: string; hideLabel?: b
   // would root the location at its own node's name, and every entry of a
   // repeat would save as `image.png`.
   const place = [scope.result.name, ...(segmentsUnder(RESULT_ROOT, path) ?? [])];
+  // Mounted at depth 0, the default: the part is a result of its own, so a
+  // picture, a formatted text or pages carry their view's toggle here as on a
+  // panel (docs/result-view.md, "A view and its source").
   return (
     <ResultRoot baseName={scope.result.name} path={place}>
       <ResultField field={field} value={value} hideLabel={props.hideLabel ?? false} />

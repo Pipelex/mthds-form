@@ -17,12 +17,16 @@ import { ResultView } from '../result-view';
  *
  * - **a picture** shows the picture, sized to the column and at most about
  *   520px tall, with its caption and a muted line of its format and size, and
- *   "Show JSON" over it, which reads "Show picture" to come back;
+ *   the `{}` toggle over it ("Show JSON"), which turns into the picture's icon
+ *   ("Show picture") to come back;
  * - **a text holding HTML** (a document reader's part of a page) is formatted,
- *   its tables drawn as tables, with "Show source", then "Show formatted";
+ *   its tables drawn as tables, with the `</>` toggle ("Show source"), pressed
+ *   in while the source shows ("Show formatted"); in `app`, one that opens on
+ *   its own heading draws no label over it;
  * - **a list of them** shows each under "Text 1", "Text 2"…, one toggle for all;
  * - **pages** show each page's picture of itself on the right and its text and
- *   images on the left, with "Show JSON", then "Show pages";
+ *   images on the left, with `{}`, then the pages' icon ("Show pages"); an
+ *   empty list of pages offers no toggle, and an empty page reads as one dash;
  * - **a structure** sizes its label column to its labels, reads an empty list as
  *   a dash and a muted "0 items" on its label's line, and draws its list of
  *   records as a table that scrolls sideways, never breaking a word, with a
@@ -119,6 +123,25 @@ export const HtmlText: Story = {
   },
 };
 
+/**
+ * The same text in a panel its host names: the text opens on its own heading,
+ * so in `app` the heading is its title and the host's name is not drawn over it.
+ */
+export const HtmlTextHeadsItself: Story = {
+  name: 'A text holding HTML → its own heading',
+  args: { pipeCode: 'plain_text_result', value: { text: MARKUP }, name: 'Invoice summary' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole('heading', { name: /^Invoice INV/ })).toHaveLength(
+      BOTH_THEMES,
+    );
+    const drawn = canvas
+      .queryAllByText('Invoice summary')
+      .filter((element) => !element.closest('.sr-only'));
+    await expect(drawn).toHaveLength(0);
+  },
+};
+
 /** The same text with "Show source" pressed: the markup as written, "Show formatted" to come back. */
 export const HtmlTextSource: Story = {
   name: 'A text holding HTML → its source',
@@ -173,6 +196,31 @@ export const Pages: Story = {
     await expect(view.getBoundingClientRect().left).toBeGreaterThan(
       text.getBoundingClientRect().right,
     );
+  },
+};
+
+/** An empty list of pages: one line, a dash and "0 items", and no toggle over nothing. */
+export const NoPages: Story = {
+  name: 'Pages → none',
+  args: { pipeCode: 'page_result', value: { items: [] } },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('[data-empty-list]')).toHaveLength(BOTH_THEMES);
+    await expect(canvasElement.querySelectorAll('[data-view-toggle]')).toHaveLength(0);
+  },
+};
+
+/** A page with nothing in it (the run's page emptied): one dash under its number. */
+export const EmptyPage: Story = {
+  name: 'Pages → an empty page',
+  args: { pipeCode: 'page_result', value: { items: [{ text_and_images: { images: [] } }] } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole('article', { name: S.pageNumber(1) })).toHaveLength(
+      BOTH_THEMES,
+    );
+    await expect(canvas.queryAllByText(S.textAndImages)).toHaveLength(0);
+    await expect(canvas.queryAllByText(S.pageImages)).toHaveLength(0);
+    await expect(canvasElement.querySelectorAll('[data-empty-list]')).toHaveLength(0);
   },
 };
 
