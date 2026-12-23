@@ -2,8 +2,16 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Every result toggle is a square icon with no word**: `{}` shows a picture's or the pages' JSON and the picture's or the pages' icon comes back from it; `</>` shows a text's source and, drawn pressed in, comes back to the text formatted. The full name of what a press shows ("Show JSON", "Show picture", "Show pages", "Show source", "Show formatted", the existing `FieldStrings` keys) is its tooltip; `{}` and its way back carry it as their accessible name too, while `</>` keeps the name "Show source" with `aria-pressed` true while the source shows. See [docs/result-view.md](docs/result-view.md#a-view-and-its-source).
+- **A part a generative layout's `MthdsResult` binds is a result of its own and keeps its view toggle**, now the stated rule: every node a host mounts (`depth` 0, the default) carries it, every node the view draws inside another none. See [docs/result-view.md](docs/result-view.md#a-view-and-its-source).
+
 ### Fixed
 
+- **An empty list of pages or of formatted texts offers no view toggle**, which did nothing over its one line.
+- **A page with nothing in it reads as one dash**, where it showed "Text and images", a dash, then "Images" and "0 items".
+- **In `app`, a text holding HTML that opens on its own heading draws no label over it**, as a Markdown text opening on `#` already did, and a panel its host names draws no title over it. See [docs/result-view.md](docs/result-view.md#a-long-text-value).
 - **A picture's button is 44px square at the least on a phone, before its picture arrives too**: a lone picture the run gives no size was as wide as its border, 2px, while it loaded, so its button could not be tapped and a phone story measuring it failed at random; it now stands in a 160px square with its spinner, never wider than its column, and every picture's button keeps a 44 by 44 hit area below `sm`. See [docs/result-view.md](docs/result-view.md).
 
 ## [v0.60.0] - 2026-12-23
