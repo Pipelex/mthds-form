@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **A recording given as a link is the link's line in `app`**, as the Studio canvas draws a file given as a link: an audio input or a list of recordings holding an `https://` or `pipelex-storage://` address with no filename shows the link mark, the link's last segment or its host, and "‹host› · fetched when the run starts" or "Pipelex storage · read when the run starts", with Replace and Remove or the list's cross, and no player. It showed "Uploaded file" with a player that played the address before the run. Such a recording is no longer resolved, measured or sized before the run (`loadFileSize` is not asked for it); a recording that carries a filename keeps its card and player. A recording input already offers "or paste a link" in its drop zone, takes a link pasted on it, and refuses any address but `https://` and `pipelex-storage://`, wherever the host's `allowUrl` offers the link on `audio`. See [docs/upload-seam.md](docs/upload-seam.md#a-link-inside-the-drop-zone).
+
 ## [v0.59.0] - 2026-12-23
 
 ### Changed
