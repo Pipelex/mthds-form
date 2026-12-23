@@ -44,6 +44,17 @@ export function holdsHtml(text: string): boolean {
 }
 
 /**
+ * Whether a text holding HTML (`holdsHtml`) opens on a heading of its own, an
+ * `<h1>` to `<h6>` past whitespace and comments: the HTML twin of a Markdown
+ * text opening on `#`, read by the result view to let a label give way to the
+ * heading that already names the text. A regular expression, so a server reads
+ * it as the browser does.
+ */
+export function opensWithHtmlHeading(text: string): boolean {
+  return /^\s*(?:<!--[\s\S]*?-->\s*)*<h[1-6](?=[\s/>])/i.test(text);
+}
+
+/**
  * Whether a text writes Markdown outside its elements: a line of its top-level
  * text that opens a Markdown block (a heading, a list item, a quote, a fence,
  * a pipe table's row) or holds a strong span. Only the text no element holds

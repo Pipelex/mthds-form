@@ -132,7 +132,7 @@ import { fieldLabel, useFieldPresentation, type FieldPresentation } from './fiel
 import { focusOutlineClass, focusOutlineInsetClass } from './role-tokens';
 import { cn } from './utils';
 import { Absent, JsonView, stringifyValue } from './json-view';
-import { FormattedHtml, holdsHtml } from './formatted-html';
+import { FormattedHtml, holdsHtml, opensWithHtmlHeading } from './formatted-html';
 import { ScrollEdgeShadows, useScrollEdges } from './scroll-edges';
 import { ViewControls } from './view-toggle';
 
@@ -1691,11 +1691,14 @@ function ImageValue({
           aria-haspopup="dialog"
           className={cn(
             // BLOCK when the picture fills its column. A table cell's
-            // thumbnail sizes itself, and is 44px square at the least below
-            // `sm`, where it is tapped.
-            compact
-              ? 'inline-flex items-center justify-center align-top max-sm:min-h-11 max-sm:min-w-11'
-              : 'block w-full',
+            // thumbnail sizes itself. Every picture's button is 44px square at
+            // the least below `sm`, where it is tapped, whatever the picture
+            // measures and whether or not it has arrived: a lone picture's
+            // button is as wide as its picture, which is nothing until it
+            // loads, so without the floor its hit area was the 2px of the
+            // picture's border while the picture was on its way.
+            compact ? 'inline-flex items-center justify-center align-top' : 'block w-full',
+            'max-sm:min-h-11 max-sm:min-w-11',
             'cursor-zoom-in',
             // On its own, the button is as wide as the picture it holds, so
             // its focus ring draws round the picture, not across the column.
@@ -2125,7 +2128,12 @@ function LoadingImage({
         }}
         className={cn(
           className,
-          state === 'loading' && (reserved ? 'opacity-0' : 'min-h-40 opacity-0'),
+          // A picture whose box nothing reserves stands in a 160px square
+          // while it loads, never wider than its column, so the spinner has a
+          // frame to turn in and the button holding it a width to be tapped:
+          // at its own `width: auto` an unloaded picture is as wide as its
+          // border.
+          state === 'loading' && (reserved ? 'opacity-0' : 'min-h-40 w-40 max-w-full opacity-0'),
         )}
       />
     </span>
@@ -3998,6 +4006,9 @@ function PageValue({ field, value }: { field: RunField; value: unknown }) {
   );
   if (!content) return <Absent />;
   const showView = content.pageView !== undefined;
+  // A page with nothing in it, no text, no picture of itself and no images,
+  // reads as one dash, never as a heading over a dash over "Images, 0 items".
+  if (!hasText && !rawPage && content.images.length === 0 && !showView) return <Absent />;
   // The descriptor's own node for the page view, so `studio` names it as the
   // method names it.
   const viewField =
@@ -4040,7 +4051,6 @@ function PageValue({ field, value }: { field: RunField; value: unknown }) {
               fontSrc={RAW_PAGE_SOURCES}
             />
           )}
-          {!hasText && !rawPage && content.images.length === 0 && !showView && <Absent />}
           <div className="space-y-2">
             {content.images.length > 0 ? (
               <>
@@ -4330,13 +4340,17 @@ function typesetText(field: RunField, value: unknown, isApp: boolean): string | 
 }
 
 /**
- * Whether a text names itself, in `app`: the view typesets it as Markdown
- * (`typesetText`) and it opens with a heading of its own. `value` is the
+ * Whether a text names itself, in `app`: it opens with a heading of its own,
+ * an HTML heading when it holds HTML (`htmlTextOf`, drawn formatted) and a
+ * Markdown one when the view typesets it as Markdown (`typesetText`). `value` is the
  * node's value as unwrapped by its content key.
  */
 function namesItself(field: RunField, value: unknown, isApp: boolean): boolean {
+  if (!isApp) return false;
+  const html = htmlTextOf(field, value);
+  if (html !== undefined) return opensWithHtmlHeading(html);
   const typeset = typesetText(field, value, isApp);
-  return isApp && typeset !== undefined && opensWithHeading(typeset);
+  return typeset !== undefined && opensWithHeading(typeset);
 }
 
 /**
@@ -4364,7 +4378,13 @@ export function resultHeadsItself(
 export interface ResultFieldProps {
   field: RunField;
   value: unknown;
-  /** Nesting depth, used only for indentation. */
+  /**
+   * Nesting depth. `0`, the default, is a node a host mounts: a panel's
+   * result, a host's row, a generative layout's `MthdsResult` hatch. Such a
+   * node is a result of its own and carries its view's toggle (a picture's
+   * data, a formatted text's source, pages' data). The view draws every node
+   * inside another at `depth + 1`, which carries none. A host leaves it unset.
+   */
   depth?: number;
   /**
    * Suppress the field's own label. Set on a LIST ITEM, where the index already
@@ -4471,14 +4491,16 @@ function ResultNode({
   const isApp = useFieldPresentation() === 'app';
   // The result's own view and what it is made of (docs/result-view.md, "A
   // view and its source"): a picture and its data, a text holding HTML and its
-  // source, pages and their data. Offered on the result itself, at depth 0,
-  // where the reader asked for it, and not on every value inside a structure.
+  // source, pages and their data. Offered on every node a host mounts (depth
+  // 0: a panel, a host's row, a generative layout's hatch, each a result of
+  // its own), and never on a value the view draws inside another.
   const [raw, setRaw] = useState(false);
   // The picture that failed to load, by its address: a new address (a host
   // re-signing an expired link, another run's picture) is tried again rather
   // than left on its data.
   const [failedPicture, setFailedPicture] = useState<string | undefined>(undefined);
   const resolvePicture = useResolveUrl();
+  // A node a host mounted, rather than one drawn inside another: see `depth`.
   const toggles = depth === 0;
   const flip = () => setRaw((shown) => !shown);
 
@@ -4605,9 +4627,7 @@ function ResultNode({
     return (
       <div className="space-y-2">
         {header}
-        {toggles && (
-          <ViewControls toggle={{ label: raw ? s.showPages : s.showJson, onToggle: flip }} />
-        )}
+        {toggles && <ViewControls toggle={{ shows: raw ? 'pages' : 'json', onToggle: flip }} />}
         {toggles && raw ? (
           <JsonView value={unwrapped} />
         ) : (
@@ -4910,17 +4930,18 @@ function ResultNode({
         (field.item.kind === 'text' || field.item.kind === 'prose') &&
         items.length > 0 &&
         items.some((item) => htmlTextOf(field.item, unwrap(field.item, item)) !== undefined);
-      // The toggle over the list's own view, where the list offers one.
+      // The toggle over the list's own view, where the list offers one: never
+      // over an empty list, which draws its one line whichever view is chosen.
       const listToggle =
-        toggles && (asPages || asHtmlTexts)
+        toggles && items.length > 0 && (asPages || asHtmlTexts)
           ? {
-              label: asPages
+              shows: asPages
                 ? raw
-                  ? s.showPages
-                  : s.showJson
+                  ? ('pages' as const)
+                  : ('json' as const)
                 : raw
-                  ? s.showFormatted
-                  : s.showSource,
+                  ? ('formatted' as const)
+                  : ('source' as const),
               onToggle: flip,
             }
           : undefined;
@@ -5153,12 +5174,15 @@ function ResultNode({
       // control writes the source, as it does for every text.
       const html = htmlTextOf(field, unwrapped);
       if (html !== undefined) {
+        // One that opens on its own heading names itself in `app`, as a
+        // Markdown text does: its label is said, not drawn over the heading.
+        const htmlHeaded = !hideLabel && namesItself(field, unwrapped, isApp);
         return (
           <div className="space-y-2">
-            {header}
+            {htmlHeaded ? <Label field={field} describe unseen /> : header}
             <ViewControls
               {...(toggles
-                ? { toggle: { label: raw ? s.showFormatted : s.showSource, onToggle: flip } }
+                ? { toggle: { shows: raw ? 'formatted' : 'source', onToggle: flip } }
                 : {})}
             >
               <CopyButton value={html} label={s.copyText} />
@@ -5184,7 +5208,7 @@ function ResultNode({
                 {s.imageNotShown}
               </p>
             ) : (
-              <ViewControls toggle={{ label: raw ? s.showPicture : s.showJson, onToggle: flip }} />
+              <ViewControls toggle={{ shows: raw ? 'picture' : 'json', onToggle: flip }} />
             )}
             {raw || pictureFailed ? (
               <JsonView value={unwrapped} />

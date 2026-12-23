@@ -267,6 +267,24 @@ describe('the files a result hatch shows', () => {
       ).toBeInTheDocument();
     }
   });
+
+  it('each carry their own view toggle, since a part a hatch mounts is a result of its own', () => {
+    render(
+      <GenerativePage
+        spec={SPEC}
+        store={createStateStore({
+          result: {
+            figures: [
+              { image: { url: 'https://cdn.example/a.png' } },
+              { image: { url: 'https://cdn.example/b.png' } },
+            ],
+          },
+        })}
+        scope={{ result: RESULT }}
+      />,
+    );
+    expect(screen.getAllByRole('button', { name: DEFAULT_FIELD_STRINGS.showJson })).toHaveLength(2);
+  });
 });
 
 /**

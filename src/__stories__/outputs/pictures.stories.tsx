@@ -6,7 +6,7 @@ import { CONTRACTS as RESULTS, OUTPUT_FORM as RESULTS_FORM } from '../_generated
 import { PAYLOADS as RESULT_RUNS } from '../_generated/results.payloads';
 import { DEFAULT_FIELD_STRINGS as S, type ResolveRendition, type ResolveUrl } from '../../react';
 import { ResultView, itemsOf } from '../result-view';
-import { expectTouchTarget } from '../touch-target';
+import { atWidth, expectTouchTarget, pinnedTo } from '../touch-target';
 
 /**
  * A result's pictures, and the viewer a picture opens.
@@ -105,6 +105,75 @@ export const LonePicture: Story = {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(within(canvasElement).queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(picture).toHaveFocus());
+  },
+};
+
+/** Where the held story's picture is asked for: a path the test run leaves unanswered. */
+const HELD = '/held/figure_1.jpg';
+
+/**
+ * The browser commands, when the stories run as tests (`frameCommands` in
+ * `vitest.config.ts`); absent in the Storybook UI.
+ */
+async function browserCommands() {
+  try {
+    return (await import('vitest/browser')).commands;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * **A lone picture on its way, on a phone.** The run states no width or
+ * height, so nothing reserves the picture's box, and until the picture
+ * arrives it has no size of its own. It stands in a 160px square with the
+ * spinner turning inside, and its button keeps the 44 by 44 a finger is given
+ * below `sm`: it used to be as wide as the unloaded picture's border, 2px,
+ * which a phone story measuring the page before its picture had landed caught
+ * at random. The test run leaves the picture's request unanswered
+ * (`holdRequests`), so the story measures that state every time; in the
+ * Storybook UI, which has no such command, the picture loads as usual.
+ */
+export const LonePictureOnItsWay: Story = {
+  name: 'A lone picture on its way, on a phone',
+  ...pinnedTo('phone'),
+  args: {
+    contracts: RESULTS,
+    outputForm: RESULTS_FORM,
+    domain: 'results',
+    pipeCode: 'image_result',
+    value: LONE,
+  },
+  loaders: [
+    async () => {
+      const commands = await browserCommands();
+      if (!commands) return { held: false };
+      await commands.holdRequests(`**${HELD}`);
+      return { held: true };
+    },
+  ],
+  render: (args, { loaded }) => (
+    <ResultView
+      {...args}
+      resolveUrl={loaded.held ? (url) => (url === LONE.url ? HELD : undefined) : resolveUrl}
+    />
+  ),
+  play: async ({ canvasElement, loaded }) => {
+    if (!loaded.held) return;
+    await atWidth('phone');
+    const buttons = within(canvasElement).getAllByRole('button', {
+      name: S.viewImage(HELD.split('/').pop()!),
+    });
+    await expect(buttons).toHaveLength(BOTH_THEMES);
+    for (const button of buttons) {
+      const picture = button.querySelector('img')!;
+      await expect(picture.complete).toBe(false);
+      await expect(within(button).getByRole('status')).toBeInTheDocument();
+      await expectTouchTarget(button);
+      const frame = picture.getBoundingClientRect();
+      await expect(frame.width).toBeGreaterThanOrEqual(160);
+      await expect(frame.height).toBeGreaterThanOrEqual(160);
+    }
   },
 };
 
