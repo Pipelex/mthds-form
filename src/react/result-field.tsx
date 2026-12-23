@@ -2350,9 +2350,11 @@ interface StackClasses {
  * style's radius reaches it and a panel's larger corner still encloses it.
  * A table inside an open row is inside the outer table, not the host's panel,
  * so it keeps its own box (the row opens under `framed: false`), which is what
- * sets it apart from the rows around it. The name is on the DOM as
- * `data-table-box` (`box` or `framed`), for a host's stylesheet and for tests,
- * which cannot read an edge from its classes.
+ * sets it apart from the rows around it, and so does a table among a
+ * structure's members, which is inside the structure (it carries
+ * `data-in-structure`). The name is on the DOM as `data-table-box` (`box` or
+ * `framed`), for a host's stylesheet and for tests, which cannot read an edge
+ * from its classes.
  */
 function useTableBox(): { name: 'box' | 'framed'; className: string } {
   return useResultFramed()
@@ -2844,6 +2846,7 @@ function ObjectTable({
           aria-label={label}
           {...(fits && !overflows ? {} : { tabIndex: 0 })}
           data-table-box={box.name}
+          {...(inStructure ? { 'data-in-structure': '' } : {})}
           className={cn(
             'overflow-x-auto',
             box.className,
