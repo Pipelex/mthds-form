@@ -109,12 +109,31 @@ describe('the number control', () => {
     unmount();
     const percent = render(<Controlled field={number({ unit: 'percent', min: 0, max: 100 })} />);
     expect(percent.container.querySelector('[data-unit-affix="after"]')?.textContent).toBe('%');
-    expect(percent.container.querySelector('[data-number-slider]')).not.toBeNull();
+    // An app draws every number with its steppers, as the canvas's InputNumber does.
+    expect(percent.container.querySelector('[data-number-slider]')).toBeNull();
+    percent.unmount();
+    const studio = render(
+      <Controlled field={number({ unit: 'percent', min: 0, max: 100 })} presentation="studio" />,
+    );
+    expect(studio.container.querySelector('[data-number-slider]')).not.toBeNull();
   });
 
-  it('draws a rating as one step per value, and a step picks it', async () => {
+  it('draws a rating in an app as any bounded number: steppers and its range', async () => {
     render(<Controlled field={number({ min: 1, max: 5, hints: { intent: 'rating' } })} />);
-    const group = screen.getByRole('radiogroup', { name: 'Amount' });
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.getByText('1 – 5')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /increase|more/i }));
+    expect(valueOf()).toBe(1);
+  });
+
+  it('draws a rating in a studio as one step per value, and a step picks it', async () => {
+    render(
+      <Controlled
+        field={number({ min: 1, max: 5, hints: { intent: 'rating' } })}
+        presentation="studio"
+      />,
+    );
+    const group = screen.getByRole('radiogroup', { name: /amount/i });
     expect(within(group).getAllByRole('radio')).toHaveLength(5);
     await userEvent.click(screen.getByRole('radio', { name: '4 out of 5' }));
     expect(valueOf()).toBe(4);
@@ -385,7 +404,7 @@ describe('the file intents', () => {
       expect(container.querySelectorAll('input[type="file"]').length).toBeGreaterThan(1);
     });
 
-    it('keeps a recording row’s link input, and its card, while an address is typed', async () => {
+    it('gives a recording row’s link on Add, and draws its card', async () => {
       const list = {
         kind: 'list',
         name: 'recordings',
@@ -401,14 +420,15 @@ describe('the file intents', () => {
       } as unknown as RunField;
       const { container } = render(<Controlled field={list} initial={[{}]} />);
       await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
-      const link = screen.getByRole('textbox');
-      await userEvent.type(link, 'https://example.org/take.mp3');
+      await userEvent.type(screen.getByRole('textbox'), 'https://example.org/take.mp3');
+      // Nothing is written while the address is typed.
+      expect(valueOf()).toEqual([{}]);
+      await userEvent.click(screen.getByRole('button', { name: 'Add' }));
       expect(valueOf()).toEqual([{ clip: { url: 'https://example.org/take.mp3' } }]);
-      expect(screen.getByRole('textbox')).toBe(link);
       expect(container.querySelector('[data-recording]')).not.toBeNull();
     });
 
-    it('keeps a list of recordings’ row link input while an address is typed', async () => {
+    it('gives a list of recordings’ row its link on Add, in the row', async () => {
       const list = {
         kind: 'list',
         name: 'recordings',
@@ -421,10 +441,10 @@ describe('the file intents', () => {
       // The row's own toggle; the list's, under its drop area, adds a new row.
       const row = container.querySelector<HTMLElement>('[data-list-row]')!;
       await userEvent.click(within(row).getByRole('button', { name: /paste a link/i }));
-      const link = within(row).getByRole('textbox');
-      await userEvent.type(link, 'https://example.org/take.mp3');
+      await userEvent.type(within(row).getByRole('textbox'), 'https://example.org/take.mp3');
+      expect(valueOf()).toEqual([{}]);
+      await userEvent.click(within(row).getByRole('button', { name: 'Add' }));
       expect(valueOf()).toEqual([{ url: 'https://example.org/take.mp3' }]);
-      expect(within(row).getByRole('textbox')).toBe(link);
     });
 
     it('takes a typed https address as the value’s url', async () => {
@@ -474,18 +494,27 @@ describe('the link input', () => {
     formats: formatsForKind('image'),
   };
 
-  it.each(['app', 'studio'] as const)(
-    'writes a typed address trimmed, with its scheme in lower case (%s)',
-    async (presentation) => {
-      render(<Controlled field={doc} presentation={presentation} />);
-      await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
-      const link = screen.getByRole('textbox');
-      await userEvent.type(link, '  Https://example.org/Brief.pdf ');
-      expect(valueOf()).toEqual({ url: 'https://example.org/Brief.pdf' });
-      // The input keeps the text as typed, so the caret stays where it was put.
-      expect((link as HTMLInputElement).value).toBe('  Https://example.org/Brief.pdf ');
-    },
-  );
+  it('writes a typed address trimmed, with its scheme in lower case (studio)', async () => {
+    render(<Controlled field={doc} presentation="studio" />);
+    await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
+    const link = screen.getByRole('textbox');
+    await userEvent.type(link, '  Https://example.org/Brief.pdf ');
+    expect(valueOf()).toEqual({ url: 'https://example.org/Brief.pdf' });
+    // The input keeps the text as typed, so the caret stays where it was put.
+    expect((link as HTMLInputElement).value).toBe('  Https://example.org/Brief.pdf ');
+  });
+
+  it('gives a typed address on Add, trimmed, with its scheme in lower case (app)', async () => {
+    render(<Controlled field={doc} presentation="app" />);
+    await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
+    const link = screen.getByRole('textbox');
+    await userEvent.type(link, '  Https://example.org/Brief.pdf ');
+    expect(valueOf()).toBeNull();
+    // The input keeps the text as typed, so the caret stays where it was put.
+    expect((link as HTMLInputElement).value).toBe('  Https://example.org/Brief.pdf ');
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(valueOf()).toEqual({ url: 'https://example.org/Brief.pdf' });
+  });
 
   it('writes a pasted address trimmed', async () => {
     render(<Controlled field={doc} />);
@@ -493,6 +522,7 @@ describe('the link input', () => {
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: '\thttps://example.org/brief.pdf\n' },
     });
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(valueOf()).toEqual({ url: 'https://example.org/brief.pdf' });
   });
 
@@ -514,7 +544,8 @@ describe('the link input', () => {
   });
 
   it('paints a typed picture address once the typing pauses, never on each keystroke', async () => {
-    const { container } = render(<Controlled field={photo} />);
+    // A studio's link input writes as it is typed; an app's writes on Add.
+    const { container } = render(<Controlled field={photo} presentation="studio" />);
     await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: 'https://example.org/p' },
@@ -532,7 +563,8 @@ describe('the link input', () => {
   });
 
   it('shows a picture on its way, not a broken one, while the typing pauses', async () => {
-    const { container } = render(<Controlled field={photo} />);
+    // A studio's link input writes as it is typed; an app's writes on Add.
+    const { container } = render(<Controlled field={photo} presentation="studio" />);
     await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: 'https://example.org/photo.png' },
@@ -543,7 +575,8 @@ describe('the link input', () => {
   });
 
   it('waits again for an address typed back to one that had been painted', async () => {
-    const { container } = render(<Controlled field={photo} />);
+    // A studio's link input writes as it is typed; an app's writes on Add.
+    const { container } = render(<Controlled field={photo} presentation="studio" />);
     await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
     const link = screen.getByRole('textbox');
     fireEvent.change(link, { target: { value: 'https://example.org/a.png' } });

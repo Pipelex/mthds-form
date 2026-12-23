@@ -1,0 +1,114 @@
+domain      = "boards"
+description = "The Pipelex Studio canvas's input gallery boards, one carrier pipe per board, with each board's own labels, descriptions, options, bounds and values, so a story and its board compare one to one. A field the board draws with no description carries its label as its description, which the form hides because it only repeats the label."
+
+# Input · List
+
+[concept.Bid]
+description = "One supplier's bid."
+
+[concept.Bid.structure]
+supplier = "Supplier"
+price    = { type = "number", description = "Price", required = true }
+
+[concept.ClauseToFind]
+description = "One clause type to look for."
+
+[concept.ClauseToFind.structure]
+clause_type     = "Clause type"
+must_have       = { type = "boolean", description = "Must have", required = true }
+what_to_look_for = { type = "text", description = "What to look for" }
+
+# Input · Structure
+
+[concept.Contact]
+description = "Who the quote goes to."
+
+[concept.Contact.structure]
+name  = "Name"
+email = "Email"
+phone = { type = "text", description = "Phone" }
+
+# Input · Nested structures
+
+[concept.Address]
+description = "Address"
+
+[concept.Address.structure]
+street   = "Street"
+postcode = "Postcode"
+city     = "City"
+
+[concept.Room]
+description = "Room"
+
+[concept.Room.structure]
+room     = "Room"
+surface  = { type = "number", description = "Surface", required = true }
+features = { type = "text", description = "Features" }
+
+[concept.Property]
+description = "What the visit taught you."
+
+[concept.Property.structure]
+address       = { type = "concept", concept_ref = "boards.Address", description = "Address", required = true }
+surface       = { type = "number", description = "In square metres.", required = true }
+price         = { type = "number", description = "Price", required = true }
+energy_rating = { type = "text", description = "Energy rating", required = true, choices = ["A", "B", "C", "D", "E", "F", "G"] }
+lift          = { type = "boolean", description = "Lift", required = true }
+rooms         = { type = "list", item_type = "concept", item_concept_ref = "boards.Room", description = "Rooms", required = true }
+
+[concept.Policy]
+description = "Policy"
+
+[concept.Policy.structure]
+holder        = "Holder"
+policy_number = "Policy number"
+cover         = { type = "text", description = "Cover", required = true, choices = ["third_party", "third_party_fire_theft", "comprehensive"] }
+
+[concept.Party]
+description = "Parties"
+
+[concept.Party.structure]
+name    = "Name"
+role    = { type = "text", description = "Role", required = true, choices = ["policyholder", "third_party", "witness"] }
+insurer = { type = "text", description = "Insurer" }
+plate   = { type = "text", description = "Plate" }
+
+[concept.Incident]
+description = "Incident"
+
+[concept.Incident.structure]
+date    = { type = "date", description = "Date", required = true }
+time    = { type = "time", description = "As the driver remembers it." }
+place   = "Place"
+parties = { type = "list", item_type = "concept", item_concept_ref = "boards.Party", description = "Parties", required = true }
+
+[concept.DamagedItem]
+description = "Damaged item"
+
+[concept.DamagedItem.structure]
+part   = "Part"
+damage = "Damage"
+quoted = { type = "number", description = "The repairer's quote, in euros.", required = true }
+
+[concept.ClaimRecord]
+description = "The claim as your claims system holds it."
+
+[concept.ClaimRecord.structure]
+claim_number        = "Claim number"
+policy              = { type = "concept", concept_ref = "boards.Policy", description = "Policy", required = true }
+incident            = { type = "concept", concept_ref = "boards.Incident", description = "Incident", required = true }
+damaged_items       = { type = "list", item_type = "concept", item_concept_ref = "boards.DamagedItem", description = "Damaged items", required = true }
+police_report_filed = { type = "boolean", description = "Police report filed", required = true }
+adjuster_notes      = { type = "text", description = "Adjuster notes" }
+extra_data          = { type = "dict", key_type = "text", value_type = "text", description = "A dict: any keys the claims system adds." }
+
+# Input · Required and optional
+
+[concept.Terms]
+description = "Terms"
+
+[concept.Terms.structure]
+payment_terms = { type = "text", description = "Payment terms", default_value = "30_days", choices = ["30_days", "45_days", "60_days"] }
+discount      = { type = "number", description = "Percent off the total." }
+po_reference  = { type = "text", description = "PO reference" }

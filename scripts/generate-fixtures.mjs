@@ -216,6 +216,7 @@ const SLOT_FACT_KEYS = [
   'format',
   'unit',
   'examples',
+  'file_formats',
 ];
 const SLOT_KEYS = new Set([
   'name',

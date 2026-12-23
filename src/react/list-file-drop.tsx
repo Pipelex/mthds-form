@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  type ClipboardEventHandler,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -14,8 +15,9 @@ import { Plus, Upload } from 'lucide-react';
 import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large';
 // Value imports come from the specific module, never the `../core` barrel - the
 // barrel reaches the gate and the gate reaches its validator. See docs/dependency-budget.md.
-import { acceptLabel, acceptMap, isAcceptedFile, type FileFormat } from '../core/file-formats';
+import { acceptMap, isAcceptedFile, type FileFormat } from '../core/file-formats';
 import { useFieldPresentation } from './field-presentation';
+import { audioZoneHint, formatsLine } from './formats-line';
 import { useFieldStrings, type DropZoneWhat } from './field-strings';
 import { DropZoneLine } from './drop-zone-line';
 import { smallPrintClass } from './field-styles';
@@ -65,8 +67,22 @@ interface ListFileDropProps {
    * `pickerEntry`, where the host takes links on the list's kind (`ZoneLink`).
    */
   link?: ReactNode;
+  /**
+   * Drawn beside the `add` button of a list of files, as the canvas draws
+   * "Paste a link" beside "Add more files", where the host takes links.
+   */
+  aside?: ReactNode;
+  /**
+   * A paste on the area: an app's list takes a link pasted on its zone or its
+   * "Add more" row (docs/upload-seam.md, "A list of files in `app`").
+   */
+  onPaste?: ClipboardEventHandler;
   /** The list's file kind, which the zone's headline names: "Drop images or browse". */
   kind?: DropZoneWhat['kind'];
+  /** True when the method states the list's formats: an audio list then names them all, as a single recording does. */
+  statedFormats?: boolean;
+  /** True when the list takes at most some number of files: its zone then does not say "as many as you like". */
+  bounded?: boolean;
   /** The `add` button opens the team's files instead of the file dialog, when the host has them. */
   onPick?: () => void;
   /**
@@ -148,7 +164,11 @@ export function ListFileDrop({
   variant,
   pickerEntry,
   link,
+  aside,
+  onPaste,
   kind,
+  statedFormats,
+  bounded = false,
   onPick,
   images,
   cellSpan,
@@ -160,7 +180,13 @@ export function ListFileDrop({
 }: ListFileDropProps) {
   const s = useFieldStrings();
   const isApp = useFieldPresentation() === 'app';
-  const hint = acceptLabel(formats);
+  // A refusal names every format the list takes; only the zone's small print
+  // shortens a long audio list, as a single recording's zone does.
+  const hint = formatsLine(formats, s.numberLocale);
+  const zoneHint =
+    statedFormats || kind !== 'audio'
+      ? hint
+      : audioZoneHint(formats, s.numberLocale, s.otherAudioFormats);
   const accept = useMemo(() => acceptMap(formats), [formats]);
   // Counted so that a second batch of the same size is announced again: the
   // status's text would not change, and a live region speaks only a change.
@@ -255,7 +281,7 @@ export function ListFileDrop({
     return (
       <div className="flex flex-1 flex-col gap-3">
         <div
-          {...getRootProps()}
+          {...getRootProps({ onPaste })}
           data-list-file-drop
           data-over-limit={tooLarge ? '' : undefined}
           className={cn(
@@ -297,7 +323,11 @@ export function ListFileDrop({
               )}
             </b>
             <span className="text-[13px] leading-[18px] text-muted-foreground">
-              {hint ? `${hint} · ${s.asManyAsYouLike}` : s.asManyAsYouLike}
+              {bounded
+                ? zoneHint
+                : zoneHint
+                  ? `${zoneHint} · ${s.asManyAsYouLike}`
+                  : s.asManyAsYouLike}
             </span>
           </span>
           {link}
@@ -339,9 +369,9 @@ export function ListFileDrop({
     return (
       <>
         <div
-          {...getRootProps()}
+          {...getRootProps({ onPaste })}
           data-list-file-drop
-          className={images ? 'min-h-[78px]' : 'self-start'}
+          className={images ? 'min-h-[78px]' : 'flex flex-wrap items-center gap-1 self-start'}
           style={images && cellSpan ? { gridColumn: `span ${cellSpan}` } : undefined}
         >
           <input
@@ -350,6 +380,7 @@ export function ListFileDrop({
             aria-label={s.addFilesAria(label)}
           />
           {button}
+          {!images && aside}
         </div>
         {/* In the pictures' grid the notices are its items: the status is
             visually hidden and takes no cell, and a message spans the row. */}
@@ -382,7 +413,7 @@ export function ListFileDrop({
         <p className="text-[13px] text-foreground">
           {isDragActive ? s.dropFilesToAdd : s.dropFilesOrBrowse}
         </p>
-        {hint && <p className={smallPrintClass(isApp)}>{hint}</p>}
+        {zoneHint && <p className={smallPrintClass(isApp)}>{zoneHint}</p>}
       </div>
       {notices}
     </div>

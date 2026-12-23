@@ -939,8 +939,15 @@ describe('a composer input holding a value its facts refuse', () => {
       inputs[1]!,
     ] as RunField[];
     const store = createStateStore({ inputs: { budget: 8000 } });
+    // A slider beside its input is the studio's bounded number; an app draws
+    // the stepper.
     const { container } = render(
-      <GenerativePage spec={spec} store={store} scope={{ inputs: sliding }} presentation="app" />,
+      <GenerativePage
+        spec={spec}
+        store={store}
+        scope={{ inputs: sliding }}
+        presentation="studio"
+      />,
     );
     const slider = container.querySelector<HTMLInputElement>('[data-number-slider]')!;
     await userEvent.click(slider);

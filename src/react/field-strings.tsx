@@ -613,7 +613,10 @@ export interface FieldStrings {
    * the list as a file of its own.
    */
   listUrlAria: (label: string) => string;
-  /** The button beside that input which adds the address typed there to the list. */
+  /**
+   * The button beside an app's link input that gives the address typed there:
+   * to a list as a file of its own, or to a single file input as its file.
+   */
   addLink: string;
   /**
    * The headline of an app's drop zone, in three parts: the words before the
@@ -629,6 +632,21 @@ export interface FieldStrings {
    * opens the input's link input, where the host takes links: "or paste a link".
    */
   orPasteALink: string;
+  /**
+   * The placeholder of an app's link input, opened by "or paste a link" or
+   * "Paste a link": the two kinds of address it takes.
+   */
+  givenLinkPlaceholder: string;
+  /** Under that input, when Add is given an address of any other kind. */
+  linkRefused: string;
+  /** The accessible name of the quiet cross beside that input's Add, which shuts it. */
+  cancelLink: string;
+  /** An app list of files' second way in, beside "Add more files": it opens the link input. */
+  pasteALink: string;
+  /** Under the name of a file given as an `https://` link, given the link's host. */
+  linkFetchedAtRun: (host: string) => string;
+  /** Under the name of a file given as a `pipelex-storage://` link. */
+  linkReadFromStorage: string;
   /** A result table's total row; before the number's name where a list is drawn as cards. */
   aggregateSum: string;
   /** A result table's average row. */

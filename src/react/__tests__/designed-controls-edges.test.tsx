@@ -37,10 +37,18 @@ import {
 } from '../../__stories__/_generated/scalars';
 import { CONTRACTS as LISTS, INPUT_FORM as LISTS_FORM } from '../../__stories__/_generated/lists';
 
-function Controlled({ field, initial }: { field: RunField; initial?: unknown }) {
+function Controlled({
+  field,
+  initial,
+  presentation = 'app',
+}: {
+  field: RunField;
+  initial?: unknown;
+  presentation?: 'app' | 'studio';
+}) {
   const [value, setValue] = useState<unknown>(initial);
   return (
-    <FieldPresentationProvider presentation="app">
+    <FieldPresentationProvider presentation={presentation}>
       <FieldRenderer
         field={field}
         id={field.name}
@@ -77,9 +85,18 @@ interface FormProps {
   errors?: Record<string, string>;
   initialValues?: MethodFormValues;
   framed?: boolean;
+  presentation?: 'app' | 'studio';
 }
 
-function Form({ domain, code, prepare, errors, initialValues, framed }: FormProps) {
+function Form({
+  domain,
+  code,
+  prepare,
+  errors,
+  initialValues,
+  framed,
+  presentation = 'app',
+}: FormProps) {
   const [contracts, inputForm] =
     domain === 'scalars' ? [SCALARS, SCALARS_FORM] : [LISTS, LISTS_FORM];
   const contract = getPipeIOContract(contracts, domain, code)!;
@@ -93,7 +110,7 @@ function Form({ domain, code, prepare, errors, initialValues, framed }: FormProp
   });
   return (
     <>
-      <MethodForm form={form} presentation="app" errors={errors} framed={framed} />
+      <MethodForm form={form} presentation={presentation} errors={errors} framed={framed} />
       <button type="button" onClick={() => form.attempt()}>
         Run
       </button>
@@ -220,8 +237,16 @@ describe('an optional structure stating a setting role', () => {
       return field;
     });
 
+  // In a studio: an app draws a native date as one picker, never a structure.
   it('keeps the optional disclosure that opens it seeded and closes it', async () => {
-    render(<Form domain="scalars" code="number_kinds" prepare={withOptionalSetting} />);
+    render(
+      <Form
+        domain="scalars"
+        code="number_kinds"
+        prepare={withOptionalSetting}
+        presentation="studio"
+      />,
+    );
     expect(showGroup()).toBeNull();
     const toggle = screen.getByRole('button', { name: '1 optional input' });
     await userEvent.click(toggle);
@@ -261,7 +286,9 @@ describe('a list holding a refused item', () => {
 
 describe('the slider', () => {
   it('reads as unset until it is moved, and its minimum can be picked', () => {
-    const { container } = render(<Controlled field={number({ min: 0, max: 100 })} />);
+    const { container } = render(
+      <Controlled presentation="studio" field={number({ min: 0, max: 100 })} />,
+    );
     const slider = container.querySelector<HTMLInputElement>('[data-number-slider]')!;
     expect(slider.hasAttribute('data-unset')).toBe(true);
     expect(slider.getAttribute('aria-valuetext')).toBe('Not set');
@@ -272,7 +299,9 @@ describe('the slider', () => {
   });
 
   it('is not answered by tabbing onto it, only by a key that moves it', () => {
-    const { container } = render(<Controlled field={number({ min: 0, max: 100 })} />);
+    const { container } = render(
+      <Controlled presentation="studio" field={number({ min: 0, max: 100 })} />,
+    );
     const slider = container.querySelector<HTMLInputElement>('[data-number-slider]')!;
     fireEvent.keyUp(slider, { key: 'Tab' });
     fireEvent.keyUp(slider, { key: 'Tab', shiftKey: true });
@@ -296,7 +325,11 @@ describe('the slider', () => {
 describe('a rating holding a value between its steps', () => {
   it('shows that value as the selected step', () => {
     render(
-      <Controlled field={number({ min: 1, max: 5, hints: { intent: 'rating' } })} initial={3.5} />,
+      <Controlled
+        presentation="studio"
+        field={number({ min: 1, max: 5, hints: { intent: 'rating' } })}
+        initial={3.5}
+      />,
     );
     const chosen = screen.getByRole('radio', { checked: true });
     expect(chosen.textContent).toBe('3.5');
@@ -306,7 +339,11 @@ describe('a rating holding a value between its steps', () => {
 describe('a rating the run needs', () => {
   it('keeps its step when the chosen one is pressed again', async () => {
     render(
-      <Controlled field={number({ min: 1, max: 5, hints: { intent: 'rating' } })} initial={4} />,
+      <Controlled
+        presentation="studio"
+        field={number({ min: 1, max: 5, hints: { intent: 'rating' } })}
+        initial={4}
+      />,
     );
     await userEvent.click(screen.getByRole('radio', { checked: true }));
     expect(valueOf()).toBe(4);
@@ -315,6 +352,7 @@ describe('a rating the run needs', () => {
   it('clears when it is optional', async () => {
     render(
       <Controlled
+        presentation="studio"
         field={number({ min: 1, max: 5, required: false, hints: { intent: 'rating' } })}
         initial={4}
       />,
@@ -479,13 +517,13 @@ describe('a pasted screenshot', () => {
       expect(getType).toHaveBeenCalledWith('image/png');
     });
 
-    it('goes once a link is typed', async () => {
+    it('goes once a link is given', async () => {
       read.mockResolvedValue([]);
       render(<Controlled field={screenshot} />);
       await userEvent.click(screen.getByRole('button', { name: 'Paste a screenshot' }));
       expect(await screen.findByText('The clipboard holds no picture.')).toBeTruthy();
       await userEvent.click(screen.getByRole('button', { name: /paste a link/i }));
-      await userEvent.type(screen.getByRole('textbox'), 'https://example.org/a.png');
+      await userEvent.type(screen.getByRole('textbox'), 'https://example.org/a.png{Enter}');
       expect(screen.queryByText('The clipboard holds no picture.')).toBeNull();
     });
 
@@ -558,7 +596,9 @@ describe('the date-time control around time zones', () => {
 
   it('names the skipped time on the field', () => {
     process.env.TZ = 'Europe/Paris';
-    const { container } = render(<Controlled field={text({ format: 'date-time' })} />);
+    const { container } = render(
+      <Controlled presentation="studio" field={text({ format: 'date-time' })} />,
+    );
     const input = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
     fireEvent.change(input, { target: { value: '2026-03-29T02:30' } });
     expect(screen.getByText(/does not exist/i)).toBeTruthy();
@@ -568,7 +608,10 @@ describe('the date-time control around time zones', () => {
   it('lets the skipped-time problem go when a value arrives from elsewhere', async () => {
     process.env.TZ = 'Europe/Paris';
     const { container } = render(
-      <Controlled field={text({ format: 'date-time', examples: ['2026-03-29T03:30:00+02:00'] })} />,
+      <Controlled
+        presentation="studio"
+        field={text({ format: 'date-time', examples: ['2026-03-29T03:30:00+02:00'] })}
+      />,
     );
     const input = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
     fireEvent.change(input, { target: { value: '2026-03-29T02:30' } });
@@ -701,7 +744,7 @@ describe('a skipped local time in the form', () => {
     const [answer, setAnswer] = useState<boolean | null>(null);
     return (
       <>
-        <MethodForm form={form} presentation="app" foldOptional={false} />
+        <MethodForm form={form} presentation="studio" foldOptional={false} />
         <button type="button" onClick={() => setAnswer(form.attempt())}>
           Run
         </button>

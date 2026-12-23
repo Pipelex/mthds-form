@@ -112,7 +112,9 @@ export function NumberField({ field, value, onChange, id, error, disabled }: Num
   // Inside a structure the range has no line of its own under the control:
   // a structure's row says only what its label and description say.
   const inStructure = useStructureDepth() > 0;
-  const entry = numberEntry(field);
+  // An app draws every number as the canvas's InputNumber does: the input
+  // with its two steppers and the range under it, whatever the method's hint.
+  const entry = isApp ? 'stepper' : numberEntry(field);
   const currency = isCurrencyUnit(field.unit) ? field.unit : undefined;
   const step = numberStep(field);
   const write = (n: number) => formatFieldNumber(field, n, s.numberLocale);

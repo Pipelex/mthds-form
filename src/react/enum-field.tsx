@@ -1,5 +1,6 @@
 'use client';
 
+import { use } from 'react';
 import { shownAsOptional } from '../core/readiness';
 import { Check } from 'lucide-react';
 import {
@@ -9,7 +10,7 @@ import {
   selectedStateBorderClass,
 } from './role-tokens';
 import { appControlHeight, appLineWidthClass } from './field-styles';
-import { useCompactControl } from './field-context';
+import { ListRowContext, useCompactControl, useStructureDepth } from './field-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 import type { EnumRunField } from '../core';
@@ -18,6 +19,7 @@ import { useFieldStrings } from './field-strings';
 import { useFieldDomId } from './field-dom-id';
 import { enumLabeler, fieldLabel, useFieldPresentation } from './field-presentation';
 import { cn } from './utils';
+import { focusOutlineClass } from './role-tokens';
 import { hasOptionDescriptions, hasTones, optionDetail, optionTone } from '../core/hints';
 import { ToneDot } from './tone-badge';
 
@@ -80,8 +82,18 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
   const described = hasOptionDescriptions(field);
   const isApp = presentation === 'app';
   const compact = useCompactControl();
+  // In an app a choice in a structure's row is always a select, as the
+  // canvas's InputNested and InputOptional draw it; a list's row of bare
+  // choices keeps the rule every card follows.
+  // A structure resets the list-row context for its own fields, so a list's
+  // row inside a structure still reads as a list's row here.
+  const inListRow = use(ListRowContext);
+  const inStructureRow = useStructureDepth() > 0 && !inListRow;
   const isSegmented =
-    !described && field.options.length <= 4 && field.options.every((o) => labelOf(o).length <= 16);
+    !(isApp && inStructureRow) &&
+    !described &&
+    field.options.length <= 4 &&
+    field.options.every((o) => labelOf(o).length <= 16);
   const domId = useFieldDomId(id);
   const groupLabel = fieldLabel(field.title, field.name, presentation);
   const chosenKey = keyOfValue(field.options, value);
@@ -204,7 +216,10 @@ export function EnumField({ field, value, onChange, id, error, disabled }: EnumF
             className={
               isApp
                 ? cn(
-                    'rounded-lg border-transparent text-[14px] focus:ring-[3px] focus:ring-ring/20',
+                    // Focus is the kernel's outline, as on every app control,
+                    // never a ring.
+                    'rounded-lg border-transparent text-[14px]',
+                    focusOutlineClass,
                     appControlHeight(compact),
                     !compact && appLineWidthClass,
                   )
