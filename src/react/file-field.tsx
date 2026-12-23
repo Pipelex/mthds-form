@@ -1225,8 +1225,9 @@ function FileField({
     pagesFailedFor !== pdfSource.key;
   // A held PDF's pages, counted for the line under its name in an app, once
   // it has landed: the worker that draws its pages reads how many there are.
+  // A PDF whose pages were refused or failed is not asked for again.
   const pageCount = usePdfPageCount(
-    isApp && isPdf && !uploading && hasPdfWorker(pdfWorker) ? pdfSource : undefined,
+    isApp && !uploading && drawPages ? pdfSource : undefined,
     pdfWorker,
   );
   // What a PDF's card says over its line: the dropped file's format and
