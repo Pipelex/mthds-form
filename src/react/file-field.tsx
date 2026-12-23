@@ -29,6 +29,8 @@ import {
 import { AudioPlayer } from './audio-player';
 import { DropZoneLine } from './drop-zone-line';
 import { ZoneLink } from './zone-link';
+import { EMPTY_LINK_DRAFT, LinkEntry, type LinkDraft } from './link-entry';
+import { givenLink, linkFacts, looksLikeLink } from './file-link';
 import { fileSizeOf, InputFillContext, ListRowContext, useChosenFileSizes } from './field-context';
 import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large';
 import {
@@ -44,13 +46,7 @@ import { cn, isThenable, storedUrlOf } from './utils';
 import type { FileRunField } from '../core';
 // Value imports come from the specific module, never the `../core` barrel - the
 // barrel reaches the gate and the gate reaches its validator. See docs/dependency-budget.md.
-import {
-  acceptLabel,
-  acceptMap,
-  formatOfFilename,
-  isAcceptedFile,
-  type FileFormat,
-} from '../core/file-formats';
+import { acceptMap, formatOfFilename, isAcceptedFile, type FileFormat } from '../core/file-formats';
 import { readDataUrl, stripUrlWhitespace, viewableUrl } from '../core/native-content';
 import { withAcceptedType } from './accepted-file';
 import { takesPhotos } from '../core/photo-file';
@@ -58,6 +54,7 @@ import { sourceFileValue } from '../core/sources';
 import { FieldShell } from './field-shell';
 import { encodedFileSummary } from './encoded-file';
 import { fieldLabel, useFieldPresentation, type FieldPresentation } from './field-presentation';
+import { audioZoneHint, formatsLine } from './formats-line';
 import { useFieldStrings, type FieldStrings } from './field-strings';
 import {
   appMiniButtonClass,
@@ -107,6 +104,8 @@ export interface FileValue {
    * another type its format answers to (`sourceFileValue`).
    */
   mime_type?: string;
+  /** The stored file's size in bytes, when the value carries it, as a stored reference does. */
+  size?: number;
 }
 
 /** What a host's upload resolves to: the stored file's URL, or its URL and name. */
@@ -425,6 +424,10 @@ function FileField({
   const isApp = presentation === 'app';
   const domId = useFieldDomId(id);
   const [showUrl, setShowUrl] = useState(false);
+  // An app's link input beside an upload (`linkEntryMode`): what it holds
+  // while it is open, and `null` while it is shut. It gives its address on
+  // Add or Enter only.
+  const [linkDraft, setLinkDraft] = useState<LinkDraft | null>(null);
   // Whether the person opened the upload a web page field folds behind its
   // link input. See `linkFirst`.
   const [showUpload, setShowUpload] = useState(false);
@@ -562,13 +565,19 @@ function FileField({
   // A site the host's narrowing left with no format to upload still takes a
   // link, which the runtime judges against the method's own list: the hint
   // names that list, what the link must point to.
-  const hint = acceptLabel(takesNoFile && field.statedFormats ? field.statedFormats : formats);
+  const hint = formatsLine(
+    takesNoFile && field.statedFormats ? field.statedFormats : formats,
+    s.numberLocale,
+  );
   // What a drop zone says it takes. An audio input names the formats a person
   // knows first, where its whole list would run to a paragraph; a refusal
   // still names the whole list.
   // A site whose method stated its formats names them all: they are at most the
   // standard's four, and "other audio files" would promise any recording.
-  const zoneHint = category === 'audio' && !field.statedFormats ? audioZoneHint(formats, s) : hint;
+  const zoneHint =
+    category === 'audio' && !field.statedFormats
+      ? audioZoneHint(formats, s.numberLocale, s.otherAudioFormats)
+      : hint;
   const accept = useMemo(() => acceptMap(formats), [formats]);
 
   // The two ways into the value, each offered exactly when the host can honour
@@ -651,6 +660,10 @@ function FileField({
       setTooLarge(null);
       setRejected(null);
       setDismissedUploadError(null);
+      // A file taken shuts an app's link row: its draft is not left to come
+      // back, with its focus, once the file is removed. A refused file, by
+      // the dropzone or by the checks above, keeps what the person typed.
+      setLinkDraft(null);
       // The host gets the file under the type the form accepted it as, which
       // is the type the runtime judges it by.
       const accepted = withAcceptedType(formats, file);
@@ -871,8 +884,28 @@ function FileField({
     setRejected(null);
     setTooLarge(null);
     dismissUploadError();
+    setLinkDraft(null);
     onChange(undefined);
   }, [discardPhotos, setLocal, onChange, dismissUploadError]);
+
+  // A link given in an app's link input, or pasted on its drop zone: written
+  // as the field's file, `{ url }`, leaving any earlier upload behind as a
+  // chosen file does, and shutting the input.
+  const giveLink = useCallback(
+    (url: string) => {
+      forgetPhotoRefusal();
+      setPasteNote(null);
+      setLocal(null);
+      setResolved(null);
+      setRejected(null);
+      setTooLarge(null);
+      dismissUploadError();
+      setTypedUrl(null);
+      setLinkDraft(null);
+      onChange({ url });
+    },
+    [forgetPhotoRefusal, setPasteNote, setLocal, onChange, dismissUploadError],
+  );
 
   // A file chosen from the host's files is written as an upload's result is,
   // and like a typed link it leaves any earlier upload behind: the preview of a
@@ -886,6 +919,7 @@ function FileField({
       setRejected(null);
       setTooLarge(null);
       dismissUploadError();
+      setLinkDraft(null);
       keepSizes([file]);
       onChange(sourceFileValue(file, formats));
     },
@@ -1238,7 +1272,14 @@ function FileField({
   // Open from the start when a link is the only way in, or the first one, on a
   // web page; behind the toggle when it is the second way beside an upload;
   // never when the host switched it off.
-  const linkOpen = allowUrl && (!canUpload || showUrl || webpage);
+  // In an app beside an upload, the link is given in a link input of its
+  // own, with Add (`LinkEntry`), opened by "or paste a link" inside the drop
+  // zone or "Paste a link instead" under a file held: its address is written
+  // on Add only, and only an `https://` or `pipelex-storage://` one. A link
+  // that is the only way in, a web page's, and every studio input keep the
+  // input that writes as it is typed.
+  const linkEntryMode = isApp && allowUrl && canUpload && !webpage;
+  const linkOpen = allowUrl && (!canUpload || webpage || (showUrl && !linkEntryMode));
   // A web page field beside an upload: the link input leads, and the upload -
   // the drop zone, the camera and the team's files it holds - waits behind
   // "Upload a file instead" until the person opens it, the mirror of "Paste a
@@ -1260,6 +1301,34 @@ function FileField({
   // a web page's link-first field, and only until the link input is open.
   const linkInZone =
     isApp && allowUrl && !linkFirst && !inRow && !linkOpen && zoneShown && !uploading;
+  // The link input, open, as `LinkEntry` draws it: inside the zone when the
+  // zone holds the link, under the field otherwise.
+  const linkEntry = linkEntryMode && linkDraft !== null && (
+    <LinkEntry
+      ariaLabel={s.fileUrlAria(fieldLabel(field.title, field.name, presentation))}
+      draft={linkDraft}
+      onDraft={setLinkDraft}
+      onAdd={giveLink}
+      onCancel={() => setLinkDraft(null)}
+      disabled={!!busy}
+      autoFocus
+      centered={linkInZone}
+    />
+  );
+  // A link pasted on an app's drop zone is given at once, as Add gives it; an
+  // address of another kind opens the link input holding it, with the
+  // refusal. Text that is not an address, and a picture, are left to the
+  // zone's own paste.
+  const onZonePaste = (event: React.ClipboardEvent) => {
+    onPaste(event);
+    if (event.defaultPrevented || !linkEntryMode || busy) return;
+    const text = event.clipboardData.getData('text');
+    if (!looksLikeLink(text)) return;
+    event.preventDefault();
+    const url = givenLink(text);
+    if (url === null) setLinkDraft({ text: text.trim(), refused: true });
+    else giveLink(url);
+  };
   // Whether the link input is the control the field's label names: when there
   // is no file input, or, on a web page, whenever the drop zone is not shown.
   const linkNamed = !canUpload || (webpage && !zoneShown);
@@ -1405,12 +1474,14 @@ function FileField({
             isApp ? 'h-11 px-3' : 'h-9 px-3 font-mono text-[12px]',
           )}
         />
+      ) : linkEntry && !linkInZone ? (
+        linkEntry
       ) : (
         allowUrl && (
           <button
             type="button"
             disabled={busy}
-            onClick={() => setShowUrl(true)}
+            onClick={() => (linkEntryMode ? setLinkDraft(EMPTY_LINK_DRAFT) : setShowUrl(true))}
             className={quietToggle}
           >
             <Link2 className={quietToggleIconClass} aria-hidden="true" />
@@ -1495,9 +1566,14 @@ function FileField({
       value?.filename ??
       (unpaintedPicture && directSrc ? addressName(directSrc) : undefined) ??
       s.uploadedFile;
+    // A stored file says its size, as the canvas's file lines do.
+    const storedSize =
+      typeof value?.size === 'number' && Number.isFinite(value.size) ? value.size : undefined;
     const subtitle = local
       ? s.fileSize(local.file.size)
-      : fileChipSubtitle(value?.url, value?.filename, formats, presentation, s);
+      : storedSize !== undefined
+        ? s.fileSize(storedSize)
+        : fileChipSubtitle(value?.url, value?.filename, formats, presentation, s);
     // The badge is the file's extension when it names one of the slot's own
     // formats; the line under the name says what the badge does not.
     const badge =
@@ -1505,6 +1581,7 @@ function FileField({
         ? extensionOf(value.filename)
         : 'FILE';
     const meta = subtitle && subtitle.toUpperCase() !== badge ? subtitle : undefined;
+    const link = givenLinkLine(value, s);
     const imageSrc = local?.dataUrl ?? previewSrc;
     const uploadingLine = (
       <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
@@ -1676,7 +1753,11 @@ function FileField({
       }
       return (
         <div ref={cardRef} tabIndex={-1} className="min-w-0 outline-none">
-          {uploading ? uploadingLine : <FileLine name={shownName} badge={badge} meta={meta} />}
+          {uploading ? (
+            uploadingLine
+          ) : (
+            <FileLine name={shownName} badge={badge} meta={meta} link={link} />
+          )}
           {alerts}
         </div>
       );
@@ -1785,7 +1866,7 @@ function FileField({
           tabIndex={-1}
           className="flex min-h-12 flex-wrap items-center gap-2.5 rounded-[9px] bg-input py-1.5 pr-1.5 pl-2 outline-none"
         >
-          <FileLine name={shownName} badge={badge} meta={meta} />
+          <FileLine name={shownName} badge={badge} meta={meta} link={link} />
           {actions}
         </div>
       );
@@ -1817,7 +1898,7 @@ function FileField({
       // it turns its edge to the accent, and over the limit its edge is red.
       content = (
         <div
-          {...getRootProps()}
+          {...getRootProps({ onPaste: onZonePaste })}
           data-drop-zone=""
           data-over-limit={tooLarge ? '' : undefined}
           className={cn(
@@ -1874,9 +1955,12 @@ function FileField({
                 )}
               </span>
               {/* "or paste a link", under the formats and before the team's
-                  files, where the host takes links: it opens the field's link
-                  input, under the zone, as "Paste a link instead" does. */}
-              {linkInZone && <ZoneLink disabled={!!busy} onOpen={() => setShowUrl(true)} />}
+                  files, where the host takes links: it opens the link input
+                  with Add in its place, inside the zone. */}
+              {linkInZone &&
+                (linkEntry || (
+                  <ZoneLink disabled={!!busy} onOpen={() => setLinkDraft(EMPTY_LINK_DRAFT)} />
+                ))}
               {fileSource && !photos.held && (
                 <span className="pt-1.5">
                   <FilePickerEntry
@@ -1931,7 +2015,8 @@ function FileField({
           )}
           {!uploadFolded && cameraBits}
           {alerts}
-          {!linkFirst && !linkInZone && linkBits}
+          {/* In app a held file offers Replace and Remove only, as the boards draw it. */}
+          {!linkFirst && !linkInZone && !(isApp && hasFile && !linkOpen) && linkBits}
           {/* With no upload, the team's files are a row of their own. */}
           {fileSource && !hasFile && !photos.held && !canUpload && (
             <FilePickerEntry
@@ -2201,7 +2286,7 @@ function FileField({
         />
       )}
       {alerts}
-      {!linkFirst && linkBits}
+      {!linkFirst && !(isApp && hasFile && !linkOpen) && linkBits}
       {/* The host's files: a way in beside the upload and the link, offered
           while the field holds no file, as the dropzone is, and shut while a
           file is arriving, as every other way in is. A web page folds them
@@ -2441,7 +2526,9 @@ function fileChipSubtitle(
   if (url === undefined) return undefined;
   const summary = encodedFileSummary(url, strings);
   if (summary !== undefined) return summary;
-  if (presentation === 'studio' || isReadableLink(url)) return url;
+  // An app names a named file by its kind, never its address: the address is
+  // the host's storage, and a file given as a link has its own line.
+  if (presentation === 'studio' || (isReadableLink(url) && !filename)) return url;
   return filename ? formatOfFilename(formats, filename)?.label : undefined;
 }
 
@@ -2551,25 +2638,88 @@ function extensionOf(name: string): string {
   return match?.[1] ? match[1].toUpperCase().slice(0, 4) : 'FILE';
 }
 
+/**
+ * The colour an app writes a known office format's badge in, as the canvas's
+ * file lines do: a PDF red, a Word file blue, a spreadsheet green. Each reads
+ * a token of its own (docs/theming.md) with the canvas's value as fallback.
+ */
+const BADGE_TONE: Readonly<Record<string, string>> = {
+  PDF: 'text-[var(--file-pdf,#c0362c)]',
+  DOC: 'text-[var(--file-word,#2b5bd7)]',
+  DOCX: 'text-[var(--file-word,#2b5bd7)]',
+  XLS: 'text-[var(--file-excel,#16794c)]',
+  XLSX: 'text-[var(--file-excel,#16794c)]',
+  CSV: 'text-[var(--file-excel,#16794c)]',
+};
+
 /** One file in an app: its extension badge, its name, and its size or kind under it. */
-function FileLine({ name, badge, meta }: { name: string; badge: string; meta?: string }) {
+/**
+ * A file given as a link, as its line names it: the link's last segment or
+ * its host, the full link as the name's tooltip, and what the run will do
+ * with it under the name (`givenLinkLine`).
+ */
+interface GivenLinkLine {
+  url: string;
+  name: string;
+  meta: string;
+}
+
+/**
+ * The line of a value given as an `https://` or `pipelex-storage://` link with
+ * no file name, as the canvas draws a link: named after its last segment, or
+ * its host, and said to be fetched, or read from storage, when the run starts.
+ * A named file, uploaded or chosen, is a file whatever its address, and any
+ * other address keeps the line it had.
+ */
+function givenLinkLine(
+  value: { url?: string; filename?: string } | undefined,
+  s: FieldStrings,
+): GivenLinkLine | undefined {
+  if (!value?.url || value.filename) return undefined;
+  const facts = linkFacts(value.url);
+  if (facts === null) return undefined;
+  return {
+    url: value.url,
+    name: facts.name,
+    meta: facts.storage ? s.linkReadFromStorage : s.linkFetchedAtRun(facts.host),
+  };
+}
+
+function FileLine({
+  name,
+  badge,
+  meta,
+  link,
+}: {
+  name: string;
+  badge: string;
+  meta?: string;
+  /** A file given as a link: its badge is the link mark, and its name, tooltip and meta are the link's. */
+  link?: GivenLinkLine;
+}) {
+  const shownName = link ? link.name : name;
+  const shownMeta = link ? link.meta : meta;
   return (
     <span className="flex min-w-0 flex-1 basis-40 items-center gap-2.5 [contain:inline-size]">
       <span
         aria-hidden="true"
-        className="grid size-[34px] shrink-0 place-items-center rounded-[7px] bg-card font-mono text-[9.5px] leading-none font-semibold tracking-[0.02em] text-muted-foreground shadow-[0_0_0_1px_var(--border,hsl(240_5.9%_90%))]"
+        className={cn(
+          'grid size-[34px] shrink-0 place-items-center rounded-[7px] bg-card font-mono text-[9.5px] leading-none font-semibold tracking-[0.02em] text-muted-foreground shadow-[0_0_0_1px_var(--border,hsl(240_5.9%_90%))]',
+          link ? linkTextClass : BADGE_TONE[badge],
+        )}
+        data-link-badge={link ? '' : undefined}
       >
-        {badge}
+        {link ? <Link2 className="size-4" strokeWidth={1.8} /> : badge}
       </span>
       <span className="flex min-w-0 flex-col">
         <b
           className="truncate text-[13.5px] leading-[19px] font-medium text-foreground"
-          title={name}
+          title={link ? link.url : name}
         >
-          {name}
+          {shownName}
         </b>
-        {meta && (
-          <span className="truncate text-[12px] leading-4 text-muted-foreground">{meta}</span>
+        {shownMeta && (
+          <span className="truncate text-[12px] leading-4 text-muted-foreground">{shownMeta}</span>
         )}
       </span>
     </span>
@@ -2822,25 +2972,6 @@ function keepLength(
   if (probe.seconds !== undefined || !held || held.file !== file || held.reference !== reference)
     return probe;
   return held.probe.seconds !== undefined ? { ...probe, seconds: held.probe.seconds } : probe;
-}
-
-/** The formats a person knows first, named first in an audio input's drop zone. */
-const KNOWN_AUDIO_LABELS = ['MP3', 'M4A', 'WAV'];
-
-/**
- * What an audio input's drop zone says it takes: its formats as any file
- * input lists them when they are few, and otherwise the three a person knows
- * first and "and other audio files", as "MP3, M4A, WAV and other audio files".
- * Read off the field's own list, so a host that narrows it moves the hint too.
- */
-function audioZoneHint(formats: readonly FileFormat[], s: FieldStrings): string {
-  if (formats.length <= KNOWN_AUDIO_LABELS.length) return acceptLabel(formats);
-  const labels = formats.map((format) => format.label);
-  const first = [
-    ...KNOWN_AUDIO_LABELS.filter((label) => labels.includes(label)),
-    ...labels.filter((label) => !KNOWN_AUDIO_LABELS.includes(label)),
-  ].slice(0, KNOWN_AUDIO_LABELS.length);
-  return s.otherAudioFormats(first);
 }
 
 /**

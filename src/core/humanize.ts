@@ -47,7 +47,8 @@ export function humanizeFieldName(name: string): string {
  *
  * Only a code is humanised. A value that is not an identifier is authored
  * words already, and its separators are spelling rather than structure, so it
- * is shown verbatim: `18-24`, `N/A` and `Very satisfied` do not start with a
+ * is shown verbatim (a count joined to words by `_`, `30_days`, is a code and
+ * reads "30 days"): `18-24`, `N/A` and `Very satisfied` do not start with a
  * letter or hold something other than letters, digits, `_` and `-`. That is
  * the line `humanizeFieldName` draws between an identifier and an authored
  * title.
@@ -57,7 +58,7 @@ export function humanizeFieldName(name: string): string {
  * same, it shows that enum's codes instead (see `enumValueLabeler`).
  */
 export function humanizeEnumValue(code: string): string {
-  if (!ENUM_CODE.test(code)) return code;
+  if (!ENUM_CODE.test(code) && !COUNTED_CODE.test(code)) return code;
   const allCaps = code === code.toUpperCase() && code !== code.toLowerCase();
   if (!allCaps) return humanizeFieldName(code);
   return CODE_SEPARATOR.test(code) ? humanizeFieldName(code.toLowerCase()) : code;
@@ -65,6 +66,14 @@ export function humanizeEnumValue(code: string): string {
 
 /** An identifier: a letter, then letters, digits and `_` or `-` separators. */
 const ENUM_CODE = /^\p{L}[\p{L}\p{N}_-]*$/u;
+
+/**
+ * A code that opens with a count, `30_days` or `2_weeks`: a number, an
+ * underscore, then words in lower case. The underscore is what makes it a code
+ * rather than authored words, which `18-24` is. A capital keeps it as written:
+ * `2024_Q1` is a quarter, and lower-cased it would read "2024 q1".
+ */
+const COUNTED_CODE = /^\p{N}+_(?=[\p{Ll}\p{N}_]*\p{Ll})[\p{Ll}\p{N}_]+$/u;
 
 /** What joins the words of a code. A space never reaches it: no code holds one. */
 const CODE_SEPARATOR = /[_-]/;

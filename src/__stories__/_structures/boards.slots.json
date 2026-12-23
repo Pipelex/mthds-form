@@ -1,0 +1,367 @@
+{
+  "description": "The Pipelex Studio canvas's input gallery boards, one carrier pipe per board, each slot carrying its board's own label (the slot's name in words), description, options and bounds. The stories under App inputs draw each board's labelled states with the board's own values.",
+  "pipes": [
+    {
+      "code": "input_text",
+      "slots": [
+        {
+          "name": "supplier",
+          "concept": "Text",
+          "description": "The company's legal name, as on its registration.",
+          "hints": {
+            "intent": "label"
+          }
+        },
+        {
+          "name": "registration_number",
+          "concept": "Text",
+          "presence": "optional",
+          "description": "Speeds up the register look-up.",
+          "hints": {
+            "intent": "label"
+          }
+        },
+        {
+          "name": "city",
+          "concept": "Text",
+          "description": "The city.",
+          "hints": {
+            "intent": "label"
+          }
+        },
+        {
+          "name": "cut_off_time",
+          "concept": "Time",
+          "description": "Orders after it ship the next day."
+        },
+        {
+          "name": "headline",
+          "concept": "Text",
+          "description": "One line for the listing's title.",
+          "hints": {
+            "intent": "label"
+          }
+        }
+      ]
+    },
+    {
+      "code": "input_prose",
+      "slots": [
+        {
+          "name": "playbook",
+          "concept": "Text",
+          "description": "Your company's positions, numbered: what it accepts, negotiates or refuses."
+        },
+        {
+          "name": "question",
+          "concept": "Markdown",
+          "presence": "optional",
+          "description": "Anything the report must answer."
+        },
+        {
+          "name": "job_description",
+          "concept": "Text",
+          "description": "The post as advertised."
+        }
+      ]
+    },
+    {
+      "code": "input_number",
+      "slots": [
+        {
+          "name": "tolerance",
+          "concept": "Number",
+          "description": "Differences below it count as a match."
+        },
+        {
+          "name": "score",
+          "concept": "Number",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "How well the candidate fits, 1 to 5."
+        },
+        {
+          "name": "validity",
+          "concept": "Number",
+          "minimum": 1,
+          "description": "Days the quote stays valid."
+        },
+        {
+          "name": "rating",
+          "concept": "Number",
+          "minimum": 1,
+          "maximum": 5,
+          "hints": {
+            "intent": "rating"
+          }
+        }
+      ]
+    },
+    {
+      "code": "input_yes_no",
+      "slots": [
+        {
+          "name": "deep_search",
+          "concept": "YesNo",
+          "description": "Also reads the press and court records, which takes longer."
+        },
+        {
+          "name": "urgent",
+          "concept": "YesNo",
+          "presence": "optional",
+          "description": "Urgent."
+        }
+      ]
+    },
+    {
+      "code": "input_date",
+      "slots": [
+        {
+          "name": "start_date",
+          "concept": "Date",
+          "presence": "optional",
+          "description": "Candidates with a longer notice are flagged."
+        },
+        {
+          "name": "closing",
+          "concept": "Text",
+          "format": "date-time",
+          "description": "When the offer closes."
+        }
+      ]
+    },
+    {
+      "code": "input_choice",
+      "slots": [
+        {
+          "name": "your_side",
+          "concept": "Text",
+          "presence": "optional",
+          "description": "Who discloses what under this NDA.",
+          "choices": [
+            "mutual",
+            "we_disclose",
+            "we_receive"
+          ]
+        },
+        {
+          "name": "cover",
+          "concept": "Text",
+          "description": "As written on the policy.",
+          "choices": [
+            "third_party",
+            "third_party_fire_theft",
+            "comprehensive"
+          ]
+        },
+        {
+          "name": "energy_rating",
+          "concept": "Text",
+          "choices": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
+          "description": "Energy rating."
+        },
+        {
+          "name": "written_for",
+          "concept": "Text",
+          "description": "Sets the tone and what comes first.",
+          "choices": [
+            "first_time_buyers",
+            "families",
+            "investors"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "input_image",
+      "slots": [
+        {
+          "name": "logo",
+          "concept": "Image",
+          "description": "Shown at the top of the report."
+        },
+        {
+          "name": "cover_photo",
+          "concept": "Image",
+          "description": "The one the listing opens on."
+        },
+        {
+          "name": "damage_photos",
+          "concept": "Image",
+          "multiplicity": "variable",
+          "description": "As many as you have, from any angle."
+        },
+        {
+          "name": "photos",
+          "concept": "Image",
+          "multiplicity": "variable",
+          "description": "All of them: the method picks the best."
+        }
+      ]
+    },
+    {
+      "code": "input_document",
+      "slots": [
+        {
+          "name": "the_nda",
+          "concept": "Document",
+          "description": "As you received it, PDF or Word.",
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
+        },
+        {
+          "name": "data_room",
+          "concept": "Document",
+          "multiplicity": "variable",
+          "description": "Accounts, statutes, contracts, anything relevant.",
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "input_audio",
+      "type": "PipeTranscribe",
+      "output": "Transcript",
+      "options": {
+        "model": "$transcribe-speakers"
+      },
+      "slots": [
+        {
+          "name": "the_recording",
+          "concept": "Audio",
+          "description": "Of the whole meeting, from a phone or a computer."
+        }
+      ]
+    },
+    {
+      "code": "input_audio_many",
+      "type": "PipeBatch",
+      "output": "Transcript[]",
+      "options": {
+        "branch_pipe_code": "input_audio",
+        "input_list_name": "voice_notes",
+        "input_item_name": "the_recording"
+      },
+      "slots": [
+        {
+          "name": "voice_notes",
+          "concept": "Audio",
+          "multiplicity": "variable",
+          "description": "The notes of the week, one per visit."
+        }
+      ]
+    },
+    {
+      "code": "input_list",
+      "slots": [
+        {
+          "name": "keywords",
+          "concept": "Text",
+          "multiplicity": "variable",
+          "description": "Words the summary must cover.",
+          "hints": {
+            "intent": "label"
+          }
+        },
+        {
+          "name": "bids",
+          "concept": "Bid",
+          "multiplicity": "fixed",
+          "itemCount": 3,
+          "description": "Exactly three suppliers to compare."
+        },
+        {
+          "name": "clauses_to_find",
+          "concept": "ClauseToFind",
+          "multiplicity": "variable",
+          "description": "Each clause type, and whether every contract must have it."
+        }
+      ]
+    },
+    {
+      "code": "input_object",
+      "slots": [
+        {
+          "name": "contact",
+          "concept": "Contact"
+        }
+      ]
+    },
+    {
+      "code": "input_nested",
+      "slots": [
+        {
+          "name": "property",
+          "concept": "Property"
+        },
+        {
+          "name": "claim_record",
+          "concept": "ClaimRecord"
+        }
+      ]
+    },
+    {
+      "code": "input_optional",
+      "slots": [
+        {
+          "name": "supplier",
+          "concept": "Text",
+          "description": "The company's legal name.",
+          "hints": {
+            "intent": "label"
+          }
+        },
+        {
+          "name": "registration_number",
+          "concept": "Text",
+          "presence": "optional",
+          "description": "Speeds up the register look-up.",
+          "hints": {
+            "intent": "label"
+          }
+        },
+        {
+          "name": "language",
+          "concept": "Text",
+          "presence": "optional",
+          "description": "The report's language.",
+          "choices": [
+            "english",
+            "french",
+            "german"
+          ]
+        },
+        {
+          "name": "terms",
+          "concept": "Terms"
+        }
+      ]
+    },
+    {
+      "code": "input_unknown",
+      "slots": [
+        {
+          "name": "anything_else",
+          "concept": "Dynamic",
+          "presence": "optional",
+          "description": "Material with no set shape: paste JSON or plain text."
+        }
+      ]
+    }
+  ]
+}

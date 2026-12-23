@@ -823,6 +823,7 @@ const UNUSED_BY_CONTROLS = [
  * has rewritten every colour and space, is held to the shape alone.
  */
 const LENGTH = /^-?(?:\d+\.?\d*|\.\d+)(?:em|px)$/;
+const COLOR = /^(?:#[0-9a-f]{3,8}|white|(?:rgb|hsl|oklch|oklab)\([^)]*\))$/i;
 const OPTIONAL_TOKENS = new Map([
   ['--link', { stand: '--primary', tint: false }],
   ['--selected', { stand: '--primary', tint: true }],
@@ -840,6 +841,12 @@ const OPTIONAL_TOKENS = new Map([
     },
   ],
   ['--panel-edge-width', { literal: LENGTH, shape: 'a length' }],
+  // The canvas's own colours where no contract token stands for them: a
+  // given file's extension badge. Each falls back to the colour the canvas
+  // paints, light or dark alike.
+  ['--file-pdf', { literal: COLOR, shape: 'a colour' }],
+  ['--file-word', { literal: COLOR, shape: 'a colour' }],
+  ['--file-excel', { literal: COLOR, shape: 'a colour' }],
   [
     '--panel-shadow',
     {

@@ -17,6 +17,7 @@ import {
 import { useFieldDomId } from './field-dom-id';
 import { useFieldPresentation } from './field-presentation';
 import { useCompactControl } from './field-context';
+import { asCalendarDate, toDateInputValue, toStoredDateValue } from '../core/date-format';
 import { LengthCounter } from './length-counter';
 
 interface TextFieldProps {
@@ -271,12 +272,16 @@ function TimeInput({
   onChange,
   disabled,
   invalid,
+  isApp,
+  compact,
 }: {
   id: string;
   value: string | undefined;
   onChange: (value: string | undefined) => void;
   disabled?: boolean;
   invalid: boolean;
+  isApp: boolean;
+  compact: boolean;
 }) {
   const [typed, setTyped] = useTypedEntry(value);
   const shown = typed ? typed.raw : (value ?? '');
@@ -294,7 +299,13 @@ function TimeInput({
         setTyped({ raw, stands: next });
         onChange(next);
       }}
-      className={cn(fieldControlClass, 'h-11 px-3 tabular-nums dark:scheme-dark')}
+      className={cn(
+        controlClass(isApp),
+        'px-3 tabular-nums dark:scheme-dark',
+        '[&::-webkit-calendar-picker-indicator]:cursor-pointer',
+        // In an app a time is the short themed picker InputDate draws for a day.
+        isApp ? [appControlHeight(compact), !compact && 'max-w-[240px]'] : 'h-11',
+      )}
     />
   );
 }
@@ -361,6 +372,38 @@ export function TextField({
         onChange={onChange}
         disabled={disabled}
         invalid={!!error}
+        isApp={isApp}
+        compact={compact}
+      />
+    );
+  } else if (field.format === 'date-time' && isApp) {
+    // An app asks a date with time for its day alone, on the short themed
+    // picker InputDate draws, and stores it at midnight UTC. A time the value
+    // already holds, from a default, an example or a past run, is kept with
+    // its offset when another day is picked, as a native date keeps its time:
+    // the picker never drops a time it does not show.
+    const day = toDateInputValue(value);
+    const heldTime =
+      typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) ? value.slice(10) : null;
+    control = (
+      <input
+        id={domId}
+        type="date"
+        value={day}
+        disabled={disabled}
+        aria-invalid={!!error}
+        data-empty={asCalendarDate(day) === null ? '' : undefined}
+        onChange={(e) => {
+          const picked = e.target.value;
+          onChange(picked && heldTime ? `${picked}${heldTime}` : toStoredDateValue(picked, true));
+        }}
+        className={cn(
+          controlClass(true),
+          'px-3 tabular-nums data-empty:text-muted-foreground dark:scheme-dark',
+          '[&::-webkit-calendar-picker-indicator]:cursor-pointer',
+          appControlHeight(compact),
+          !compact && 'max-w-[240px]',
+        )}
       />
     );
   } else if (field.format === 'date-time') {

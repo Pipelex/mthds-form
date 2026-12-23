@@ -65,6 +65,8 @@ export interface AppFormProps {
   inputForm?: InputForm;
   /** The case's `domain` line, when `contracts` and `inputForm` are another case's than `inputs`. */
   domain?: string;
+  /** Folds the empty optional inputs behind "+ N optional inputs" (`true` by default, as `MethodForm` does). */
+  foldOptional?: boolean;
 }
 
 export function AppForm({
@@ -88,6 +90,7 @@ export function AppForm({
   contracts = CONTRACTS,
   inputForm = INPUT_FORM,
   domain = 'inputs',
+  foldOptional,
 }: AppFormProps) {
   const contract = getPipeIOContract(contracts, domain, pipeCode);
   const descriptor = getPipeInputForm(inputForm, domain, pipeCode);
@@ -141,6 +144,7 @@ export function AppForm({
       allowUrl={allowUrl}
       resolveUrl={resolveUrl}
       loadFileSize={loadFileSize}
+      foldOptional={foldOptional}
     />
   );
 }
