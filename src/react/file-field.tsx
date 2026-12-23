@@ -1061,7 +1061,12 @@ function FileField({
   // A recording is resolved whenever it is held, dropped here or not: the
   // player plays the stored file's address, never the dropped file's bytes.
   const isAudio = category === 'audio';
-  const wantsAddress = isAudio || (previewOpen && canPreview && !hasLocal);
+  // A recording given as a link in an app, an `https://` or
+  // `pipelex-storage://` address with no file name: the canvas draws it as the
+  // link's line, fetched or read when the run starts, so nothing of it is
+  // resolved, measured, sized or played before then (`givenLinkLine`).
+  const recordingLink = isApp && isAudio ? givenLinkLine(value, s) : undefined;
+  const wantsAddress = (isAudio && !recordingLink) || (previewOpen && canPreview && !hasLocal);
   // A recording's address, once held, stays while its player plays it: a
   // resolver whose identity changes on a host's re-render (an inline one, or
   // one that presigns per call) would hand back a new URL, and a new address
@@ -1168,7 +1173,7 @@ function FileField({
   const addressPending = !!storageUri && !!resolveUrl && resolved?.uri !== storageUri;
   const recordingFile = isAudio && localIsCurrent ? localPreview?.file : undefined;
   const recording = useRecordingFacts(
-    isAudio && hasFile && !uploading && !addressPending,
+    isAudio && !recordingLink && hasFile && !uploading && !addressPending,
     recordingFile,
     isAudio ? previewSrc : undefined,
     isAudio ? value?.url : undefined,
@@ -1186,7 +1191,9 @@ function FileField({
   // Asked only once no dropped file is left to describe the value: between an
   // upload's write and its answer, the field still holds the file itself.
   const sizeAsked =
-    isAudio && statedSize === undefined && localPreview === null && !uploading ? storageUri : null;
+    isAudio && !recordingLink && statedSize === undefined && localPreview === null && !uploading
+      ? storageUri
+      : null;
   const storedSize = useStoredFileSize(
     useSettled(sizeAsked, typedHere, TYPED_PREVIEW_PAUSE_MS) ?? null,
     loadFileSize,
@@ -1569,6 +1576,7 @@ function FileField({
       actions={actions}
       presentation={presentation}
       cardRef={cardRef}
+      {...(recordingLink ? { link: recordingLink } : {})}
     />
   );
 
@@ -3069,8 +3077,15 @@ function RecordingCard({
   actions,
   presentation,
   cardRef,
+  link,
 }: {
   name: string;
+  /**
+   * A recording given as a link: its badge is the link mark, its name,
+   * tooltip and meta are the link's, and no player is drawn, since nothing of
+   * it is fetched before the run.
+   */
+  link?: GivenLinkLine;
   /** The recording's size, when the field or its host knows it. */
   bytes?: number;
   /** What the line says when it knows neither the length nor the size. */
@@ -3090,11 +3105,14 @@ function RecordingCard({
     facts.seconds !== undefined ? s.recordingLength(facts.seconds) : undefined,
     bytes !== undefined ? s.fileSize(bytes) : undefined,
   ].filter((part): part is string => part !== undefined);
-  const meta = parts.length > 0 ? parts.join(' · ') : fallbackMeta;
+  const meta = link ? link.meta : parts.length > 0 ? parts.join(' · ') : fallbackMeta;
+  const shownName = link ? link.name : name;
   // Drawn when the browser plays the address and a length is known, or while
   // the probe gave up waiting, so the player's own reading can settle it.
   const player =
-    src !== undefined && (facts.unsure || (facts.playable && facts.seconds !== undefined)) ? (
+    !link &&
+    src !== undefined &&
+    (facts.unsure || (facts.playable && facts.seconds !== undefined)) ? (
       <AudioPlayer
         src={src}
         name={name}
@@ -3110,6 +3128,7 @@ function RecordingCard({
       ref={cardRef}
       tabIndex={-1}
       data-recording=""
+      data-recording-link={link ? '' : undefined}
       data-recording-reading={facts.reading ? '' : undefined}
       className={cn(
         'flex flex-col bg-input outline-none',
@@ -3126,15 +3145,20 @@ function RecordingCard({
               'grid size-[34px] shrink-0 place-items-center rounded-[7px] bg-card shadow-[0_0_0_1px_var(--border,hsl(240_5.9%_90%))]',
               linkTextClass,
             )}
+            data-link-badge={link ? '' : undefined}
           >
-            <AudioLines className="size-[18px]" strokeWidth={1.8} />
+            {link ? (
+              <Link2 className="size-4" strokeWidth={1.8} />
+            ) : (
+              <AudioLines className="size-[18px]" strokeWidth={1.8} />
+            )}
           </span>
           <span className="flex min-w-0 flex-col">
             <b
               className="truncate text-[13.5px] leading-[19px] font-medium text-foreground"
-              title={name}
+              title={link ? link.url : name}
             >
-              {name}
+              {shownName}
             </b>
             {meta && (
               <span
