@@ -405,6 +405,74 @@ function refusePassword(answer: (password: string | null) => void): void {
 }
 
 /**
+ * How many pages a PDF has, read by pdf.js from its bytes, for the line under
+ * a held document's name ("24 pages · 1.3 MB"). The bytes come as the pages'
+ * do, through `load` (the dropped file's own, a `data:` URL's, or the host's
+ * `loadBytes`), under the same ceiling, and are parsed in a worker of their
+ * own, let go as soon as the count is read. `undefined` for anything that is
+ * not a PDF pdf.js can open within the parse deadline: an empty or oversized
+ * answer, a worker that does not start, an encrypted or broken document. The
+ * line then says the size alone, as it does for a file that is no PDF.
+ *
+ * Aborting `signal` stops the download and the parse.
+ */
+export async function countPdfPages(
+  url: string,
+  load: LoadBytes,
+  config: PdfWorkerConfig,
+  signal: AbortSignal,
+): Promise<number | undefined> {
+  let answer: unknown;
+  let lib: ReactPdf;
+  try {
+    [answer, lib] = await Promise.all([
+      load(url, { maxBytes: PDF_PAGES_MAX_BYTES, signal }),
+      loadReactPdf(),
+    ]);
+  } catch {
+    return undefined;
+  }
+  const bytes = asBytes(answer);
+  if (signal.aborted || !bytes || bytes.byteLength === 0) return undefined;
+  if (bytes.byteLength > PDF_PAGES_MAX_BYTES) return undefined;
+  let stopped: () => void = () => {};
+  const failedToStart = new Promise<undefined>((resolve) => {
+    stopped = () => resolve(undefined);
+  });
+  const started = startWorker(lib, config, () => stopped());
+  if (!started) return undefined;
+  const task = lib.pdfjs.getDocument({
+    data: bytes.slice(),
+    ...documentOptions(config, started.worker),
+  });
+  task.onPassword = refusePassword;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), PARSE_TIMEOUT_MS);
+  });
+  const aborted = new Promise<undefined>((resolve) => {
+    signal.addEventListener('abort', () => resolve(undefined), { once: true });
+  });
+  try {
+    return await Promise.race([
+      task.promise.then((pdf) => pdf.numPages),
+      failedToStart,
+      deadline,
+      aborted,
+    ]);
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+    // The document is let go before its worker, as the pages do.
+    void task
+      .destroy()
+      .catch(() => {})
+      .finally(started.release);
+  }
+}
+
+/**
  * Which documents' placeholders are near the visible part of the page, read by
  * ONE `IntersectionObserver` for every document rather than one each. A
  * placeholder is near once it is within a viewport's height of the visible

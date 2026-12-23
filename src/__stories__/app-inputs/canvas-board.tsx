@@ -35,6 +35,8 @@ const CARD_WIDTH: Record<BoardColumns, number> = { 2: 666, 3: 434 };
 export interface BoardStateProps extends Omit<AppFormProps, 'contracts' | 'inputForm' | 'domain'> {
   /** How many cards the board sets on a row, which sets the card's width. */
   columns?: BoardColumns;
+  /** The form's width, for an app board that draws a whole form rather than one card. */
+  width?: number;
 }
 
 /**
@@ -43,11 +45,11 @@ export interface BoardStateProps extends Omit<AppFormProps, 'contracts' | 'input
  * case (src/__stories__/_structures/boards.mthds), whose slots carry the
  * board's own labels, descriptions, options and bounds.
  */
-export function BoardState({ columns = 2, layout = 'grid', ...form }: BoardStateProps) {
+export function BoardState({ columns = 2, width, layout = 'grid', ...form }: BoardStateProps) {
   return (
     <div className="pipelex-look" style={{ padding: 24, display: 'inline-block' }}>
       <style>{LOOK_CSS}</style>
-      <div style={{ width: CARD_WIDTH[columns], maxWidth: '100%' }}>
+      <div style={{ width: width ?? CARD_WIDTH[columns], maxWidth: '100%' }}>
         <AppForm
           {...form}
           layout={layout}

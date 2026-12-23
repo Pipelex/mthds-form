@@ -1318,15 +1318,18 @@ function MethodFormFields({
       disabled={disabled}
     />
   );
-  const optionalToggle = (grouped.length > 0 || structureOpen) && (
-    <OptionalToggle
-      count={grouped.length}
-      expanded={expanded}
-      onToggle={toggle}
-      noun="input"
-      disabled={hasStructure && disabled}
-    />
-  );
+  const showsToggle = grouped.length > 0 || structureOpen;
+  const optionalToggle = (className?: string) =>
+    showsToggle && (
+      <OptionalToggle
+        count={grouped.length}
+        expanded={expanded}
+        onToggle={toggle}
+        noun="input"
+        disabled={hasStructure && disabled}
+        className={className}
+      />
+    );
   const foldedGroupToggle = roleFolded.length > 0 && (
     <button
       type="button"
@@ -1385,7 +1388,9 @@ function MethodFormFields({
             <div className={cn('flex flex-col gap-4 @container/inputs', className)}>
               {example}
               {grid(standing)}
-              {optionalToggle}
+              {/* 22px under the inputs and 14px over the optional ones, as the
+                  canvas spaces it, out of the column's 16px gap. */}
+              {optionalToggle(presentation === 'app' ? 'mt-1.5 -mb-0.5' : undefined)}
               {expanded && grouped.length > 0 && grid(grouped)}
               {foldedGroupToggle}
               {foldedGroupOpen && roleFolded.length > 0 && grid(roleFolded)}
@@ -1411,7 +1416,7 @@ function MethodFormFields({
         >
           {example}
           {(expanded ? fields : standing).map(renderField)}
-          {optionalToggle}
+          {optionalToggle()}
           {/* The group's disclosure and inputs are children of the form itself,
           not of a wrapper, so a framed form's section rules (`SECTION_RULES`,
           which reach direct children) separate them as they do the rest. */}
@@ -1443,13 +1448,18 @@ interface InputCell {
   grow: boolean;
 }
 
-/** How much room an input's kind takes: a structure or a list, a file or a long text, or a small input. */
+/**
+ * How much room an input's kind takes: a structure or a list, a file or a long
+ * text, or a small input. A list of files is one file input that takes
+ * several, so it weighs as a file, as the canvas weighs it.
+ */
 function weightOf(field: RunField): 7 | 5 | 4 {
   // A native date is drawn as one short picker, a small input like any other.
   if (isNativeDateNode(field)) return 4;
   switch (field.kind) {
-    case 'object':
     case 'list':
+      return isFileField(field.item) ? 5 : 7;
+    case 'object':
       return 7;
     case 'document':
     case 'image':

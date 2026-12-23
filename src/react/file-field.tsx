@@ -36,6 +36,7 @@ import { FileTooLarge, isOverLimit, type OversizedFile } from './file-too-large'
 import {
   borderStrongClass,
   focusOutlineClass,
+  focusVisibleFileInputOutlineClass,
   focusWithinOutlineClass,
   linkBorderClass,
   linkHoverBorderClass,
@@ -68,7 +69,7 @@ import { useFieldDomId } from './field-dom-id';
 import { FilePicker, FilePickerEntry, type FilePickerSource } from './file-picker';
 import { useListDropArea } from './list-drop-area';
 import { dataUrlBytes, imagePreviewDataUrl } from './local-file-preview';
-import { hasPdfWorker, PdfPages } from './pdf-pages';
+import { countPdfPages, hasPdfWorker, PdfPages } from './pdf-pages';
 import { CameraInput, TakePhotoButton } from './photo-camera';
 import { PhotoPageStrip } from './photo-page-strip';
 import { usePhotoPages } from './photo-pages';
@@ -1174,9 +1175,14 @@ function FileField({
     refreshAddress,
   );
 
-  // Its size: the dropped file's, what the picker said of the file it chose, or
-  // the host's answer for a file it stores.
-  const statedSize = !isAudio ? undefined : (recordingFile?.size ?? chosenSizes.sizeOf(urlValue));
+  // Its size: the dropped file's, the value's own where it carries one, as a
+  // stored reference does, what the picker said of the file it chose, or the
+  // host's answer for a file it stores.
+  const valueSize =
+    typeof value?.size === 'number' && Number.isFinite(value.size) ? value.size : undefined;
+  const statedSize = !isAudio
+    ? undefined
+    : (recordingFile?.size ?? valueSize ?? chosenSizes.sizeOf(urlValue));
   // Asked only once no dropped file is left to describe the value: between an
   // upload's write and its answer, the field still holds the file itself.
   const sizeAsked =
@@ -1217,6 +1223,12 @@ function FileField({
     pdfSource !== undefined &&
     pagesRefusedFor !== pdfSource.key &&
     pagesFailedFor !== pdfSource.key;
+  // A held PDF's pages, counted for the line under its name in an app, once
+  // it has landed: the worker that draws its pages reads how many there are.
+  const pageCount = usePdfPageCount(
+    isApp && isPdf && !uploading && hasPdfWorker(pdfWorker) ? pdfSource : undefined,
+    pdfWorker,
+  );
   // What a PDF's card says over its line: the dropped file's format and
   // size. A stored file's card above already names its format, and a `data:`
   // URL's its size.
@@ -1569,11 +1581,17 @@ function FileField({
     // A stored file says its size, as the canvas's file lines do.
     const storedSize =
       typeof value?.size === 'number' && Number.isFinite(value.size) ? value.size : undefined;
-    const subtitle = local
+    const size = local
       ? s.fileSize(local.file.size)
       : storedSize !== undefined
         ? s.fileSize(storedSize)
-        : fileChipSubtitle(value?.url, value?.filename, formats, presentation, s);
+        : undefined;
+    // A PDF says how many pages it has before its size, as the canvas's
+    // document lines do: "24 pages · 1.3 MB".
+    const subtitle =
+      pageCount !== undefined
+        ? [s.pageCount(pageCount), size].filter(Boolean).join(' · ')
+        : (size ?? fileChipSubtitle(value?.url, value?.filename, formats, presentation, s));
     // The badge is the file's extension when it names one of the slot's own
     // formats; the line under the name says what the badge does not.
     const badge =
@@ -1905,7 +1923,7 @@ function FileField({
             'flex w-full flex-auto flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed p-3.5 text-center',
             'cursor-pointer select-none bg-[color-mix(in_oklab,var(--input,hsl(240_4.8%_95.9%))_55%,transparent)] transition-colors',
             inRow ? 'min-h-0 py-4' : fill ? 'min-h-[136px]' : 'min-h-[200px]',
-            focusWithinOutlineClass,
+            focusVisibleFileInputOutlineClass,
             tooLarge
               ? 'border-destructive'
               : isDragActive
@@ -2843,6 +2861,51 @@ function useStoredFileSize(
     };
   }, [uri, offered]);
   return answer !== null && answer.uri === uri ? answer.size : undefined;
+}
+
+/**
+ * The page counts read so far, by the key the pages are drawn from, so a held
+ * PDF is read once however often its input mounts. Bounded, oldest first out.
+ */
+const PAGE_COUNTS = new Map<string, number>();
+const PAGE_COUNTS_KEPT = 64;
+
+/**
+ * How many pages the held PDF has, read with pdf.js (`countPdfPages`) from
+ * the bytes its pages would be drawn from, or `undefined` while it is read,
+ * when it cannot be, and for no source. The answer is kept with the source it
+ * is for, so a file that replaced another never shows the other's count, and
+ * a read whose answer is no longer wanted is aborted.
+ */
+function usePdfPageCount(
+  source: { key: string; load: LoadBytes } | undefined,
+  worker: PdfWorkerConfig | undefined,
+): number | undefined {
+  const key = source?.key;
+  const [answer, setAnswer] = useState<{ key: string; count: number } | null>(null);
+  // Read without being one of the effect's keys: a loader or a worker a host
+  // writes inline has a new identity on every render, which must not read again.
+  const latest = useRef({ source, worker });
+  useEffect(() => {
+    latest.current = { source, worker };
+  });
+  useEffect(() => {
+    if (key === undefined || PAGE_COUNTS.has(key)) return;
+    const { source: from, worker: config } = latest.current;
+    if (!from || !config) return;
+    const reading = new AbortController();
+    void countPdfPages(key, from.load, config, reading.signal).then((count) => {
+      if (reading.signal.aborted || count === undefined) return;
+      PAGE_COUNTS.set(key, count);
+      if (PAGE_COUNTS.size > PAGE_COUNTS_KEPT) {
+        PAGE_COUNTS.delete(PAGE_COUNTS.keys().next().value as string);
+      }
+      setAnswer({ key, count });
+    });
+    return () => reading.abort();
+  }, [key]);
+  if (key === undefined) return undefined;
+  return PAGE_COUNTS.get(key) ?? (answer?.key === key ? answer.count : undefined);
 }
 
 /**

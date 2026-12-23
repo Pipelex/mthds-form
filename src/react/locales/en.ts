@@ -219,6 +219,7 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   chooseFromSourceAria: (label) =>
     label ? `Pick from your team's files for ${label}` : "Pick from your team's files",
   fileSize: formatBytes,
+  pageCount: (count) => (count === 1 ? '1 page' : `${count} pages`),
   fillWithExample: 'Fill with an example',
   examplesTitle: 'Examples',
   examplesHint: 'Choosing one fills the form. Nothing runs until you run it.',
