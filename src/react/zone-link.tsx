@@ -36,7 +36,9 @@ export function ZoneLink({ disabled, onOpen }: ZoneLinkProps) {
       }}
       onKeyDown={keep}
       className={cn(
-        '-mt-1 self-center rounded-md px-1.5 py-0.5 text-[12.5px] leading-[18px] font-medium text-muted-foreground transition-colors',
+        // 8px under the formats line and 12px over the team's files, as the
+        // canvas's Input · Document board sets "or paste a link" between them.
+        'mt-0.5 -mb-1.5 self-center rounded-md px-1.5 py-0.5 text-[12.5px] leading-[18px] font-medium text-muted-foreground transition-colors',
         'underline decoration-[color:var(--border-strong,var(--border,hsl(240_5.9%_90%)))] underline-offset-[3px]',
         'enabled:hover:text-foreground enabled:hover:decoration-current',
         'disabled:cursor-not-allowed disabled:opacity-50 max-sm:min-h-11',

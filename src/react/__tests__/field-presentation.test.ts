@@ -78,8 +78,13 @@ describe('descriptionAddsToLabel', () => {
 
   it("drops a concept's own definition, which the control already says", () => {
     expect(descriptionAddsToLabel('An image', 'Inspiration', ['image'])).toBe(false);
-    expect(descriptionAddsToLabel('A document', 'Contract', ['document'])).toBe(false);
     expect(descriptionAddsToLabel('Some images', 'Moodboard', ['list', 'image'])).toBe(false);
+  });
+
+  it('keeps "A document", a word a document\'s drop zone never says', () => {
+    expect(descriptionAddsToLabel('A document', 'Contract', ['document'])).toBe(true);
+    expect(descriptionAddsToLabel('Some documents', 'Filings', ['list', 'document'])).toBe(true);
+    expect(descriptionAddsToLabel('A file', 'Contract', ['document'])).toBe(false);
   });
 
   it('keeps a sentence holding any word the label does not', () => {

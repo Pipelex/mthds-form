@@ -362,6 +362,84 @@
           "description": "Material with no set shape: paste JSON or plain text."
         }
       ]
+    },
+    {
+      "code": "app_supplier",
+      "slots": [
+        {
+          "name": "data_room",
+          "concept": "Document",
+          "multiplicity": "variable",
+          "description": "Accounts, statutes, contracts, anything relevant.",
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
+        },
+        {
+          "name": "company",
+          "concept": "Text",
+          "description": "Its registered name, as on its statutes.",
+          "hints": {
+            "intent": "label"
+          }
+        },
+        {
+          "name": "deep_check",
+          "concept": "YesNo",
+          "description": "Takes longer and costs more."
+        },
+        {
+          "name": "registration_number",
+          "concept": "Text",
+          "presence": "optional",
+          "description": "Speeds up the register look-up.",
+          "hints": {
+            "intent": "label"
+          }
+        },
+        {
+          "name": "filings",
+          "concept": "Document",
+          "presence": "optional",
+          "description": "Its last filed accounts.",
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "app_clauses",
+      "slots": [
+        {
+          "name": "contract",
+          "concept": "Document",
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "app_speech",
+      "slots": [
+        {
+          "name": "the_document",
+          "concept": "Document",
+          "description": "What you would like to hear about.",
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
+        }
+      ]
     }
   ]
 }

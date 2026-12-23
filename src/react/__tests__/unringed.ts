@@ -76,14 +76,20 @@ function drawsFocus(element: Element): boolean {
 
 /**
  * The file field's input is clip-hidden, so the drop target around it draws
- * its focus with `focus-within`. That input, and nothing else, may leave its
- * focus to an ancestor.
+ * its focus: with `focus-within`, or, in an app's drop zone, only while that
+ * input has the keyboard's focus (`has-[input[type=file]:focus-visible]`).
+ * That input, and nothing else, may leave its focus to an ancestor.
  */
 function drawnByDropTarget(element: Element): boolean {
   if (!element.matches('input[type="file"]')) return false;
   if (!/clip/.test(element.getAttribute('style') ?? '')) return false;
   const target = element.parentElement;
-  return target !== null && drawsUnder(classesOf(target), 'focus-within');
+  if (target === null) return false;
+  const classes = classesOf(target);
+  return (
+    drawsUnder(classes, 'focus-within') ||
+    drawsUnder(classes, 'has-[input[type=file]:focus-visible]')
+  );
 }
 
 /**

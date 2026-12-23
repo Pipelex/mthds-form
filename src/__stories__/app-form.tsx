@@ -50,6 +50,10 @@ export interface AppFormProps {
   resolveUrl?: MethodFormProps['resolveUrl'];
   /** The size of a file the host stores, for a recording the form did not take itself. */
   loadFileSize?: MethodFormProps['loadFileSize'];
+  /** A stored file's bytes, from which a held PDF's pages are counted and drawn. */
+  loadBytes?: MethodFormProps['loadBytes'];
+  /** pdf.js's worker, which reads a held PDF's pages. */
+  pdfWorker?: MethodFormProps['pdfWorker'];
   /** Whether the harness uploads (`true` by default). */
   upload?: boolean;
   /** The ids whose upload never finishes, to show an input mid-upload. */
@@ -83,6 +87,8 @@ export function AppForm({
   fileSource,
   resolveUrl,
   loadFileSize,
+  loadBytes,
+  pdfWorker,
   upload = true,
   holdUploads,
   layout = 'grid',
@@ -144,6 +150,8 @@ export function AppForm({
       allowUrl={allowUrl}
       resolveUrl={resolveUrl}
       loadFileSize={loadFileSize}
+      loadBytes={loadBytes}
+      pdfWorker={pdfWorker}
       foldOptional={foldOptional}
     />
   );

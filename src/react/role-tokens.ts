@@ -102,6 +102,16 @@ export const focusWithinOutlineClass =
   'focus-within:outline-solid focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring';
 
 /**
+ * The same outline on an app's drop zone, drawn only while its own clip-hidden
+ * file input has the keyboard's focus, as the canvas draws its zone's on
+ * `:focus-visible`: a press of "or paste a link" or of the team's files inside
+ * the zone, a typed link, or a click that opens the file dialog leaves the
+ * zone's edge alone, each button showing its own outline.
+ */
+export const focusVisibleFileInputOutlineClass =
+  'has-[input[type=file]:focus-visible]:outline-solid has-[input[type=file]:focus-visible]:outline-2 has-[input[type=file]:focus-visible]:outline-offset-1 has-[input[type=file]:focus-visible]:outline-ring';
+
+/**
  * The same outline drawn 2px inside the element's edge, for a row, a frame or
  * a scroll region that fills its container, where an outline outside it would
  * be clipped or would cross its neighbour.

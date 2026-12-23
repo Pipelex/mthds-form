@@ -24,6 +24,7 @@ import { smallPrintClass } from './field-styles';
 import {
   borderStrongClass,
   focusOutlineClass,
+  focusVisibleFileInputOutlineClass,
   focusWithinOutlineClass,
   linkBorderClass,
   linkHoverBorderClass,
@@ -288,7 +289,7 @@ export function ListFileDrop({
             'flex w-full flex-auto flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed p-3.5 text-center',
             'cursor-pointer select-none bg-[color-mix(in_oklab,var(--input,hsl(240_4.8%_95.9%))_55%,transparent)] transition-colors',
             fill ? 'min-h-[136px]' : 'min-h-[200px]',
-            focusWithinOutlineClass,
+            focusVisibleFileInputOutlineClass,
             tooLarge
               ? 'border-destructive'
               : isDragActive
