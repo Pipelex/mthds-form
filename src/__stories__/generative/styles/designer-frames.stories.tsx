@@ -77,13 +77,16 @@ function StyledMoment({ app, moment, style, team, producer }: MomentArgs) {
  * Composer's or the ResultHeader's on a layout - and every title wears the
  * style's weight; the action that runs the method, wherever the page puts it,
  * wears the style's action shadow. A table in the kernel's result, which the
- * host frames in its panel, draws no box of its own inside that panel.
+ * host frames in its panel, draws no box of its own inside that panel; a
+ * table among a structure's members is inside the structure, and keeps its box.
  */
 async function expectFramedPage(canvasElement: HTMLElement) {
   await styleFontsReady();
   const pages = [...canvasElement.querySelectorAll<HTMLElement>('.app-host')];
   await expect(pages.length, 'host pages').toBeGreaterThan(0);
-  for (const table of canvasElement.querySelectorAll<HTMLElement>('.af-result [data-table-box]')) {
+  for (const table of canvasElement.querySelectorAll<HTMLElement>(
+    '.af-result [data-table-box]:not([data-in-structure])',
+  )) {
     await expect(table.dataset.tableBox, 'a table in a framed result').toBe('framed');
     await expect(getComputedStyle(table).borderTopWidth, 'its own outline').toBe('0px');
   }

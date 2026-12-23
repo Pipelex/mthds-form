@@ -684,14 +684,37 @@ describe('lists', () => {
     expect(screen.getByText('one')).toBeTruthy();
   });
 
-  it('renders an empty list as the empty message, not as an error', () => {
-    render(<ResultField field={list('output', text('item'), 'items')} value={{ items: [] }} />);
-    expect(screen.getByText(DEFAULT_FIELD_STRINGS.noItemsYet)).toBeTruthy();
+  it('renders an empty list as a dash and 0 items on one line, not as an error', () => {
+    const { container } = render(
+      <ResultField field={list('output', text('item'), 'items')} value={{ items: [] }} />,
+    );
+    const empty = container.querySelector('[data-empty-list]')!;
+    expect(empty.textContent).toBe(
+      `${DEFAULT_FIELD_STRINGS.resultAbsent}${DEFAULT_FIELD_STRINGS.itemsCount(0)}`,
+    );
+    // Said once: no count beside the label over it.
+    expect(screen.getAllByText(DEFAULT_FIELD_STRINGS.itemsCount(0))).toHaveLength(1);
   });
 
   it('renders an absent list as empty rather than throwing', () => {
-    render(<ResultField field={list('lines', text('item'))} value={undefined} />);
-    expect(screen.getByText(DEFAULT_FIELD_STRINGS.noItemsYet)).toBeTruthy();
+    const { container } = render(
+      <ResultField field={list('lines', text('item'))} value={undefined} />,
+    );
+    expect(container.querySelector('[data-empty-list]')).toBeTruthy();
+  });
+
+  it("renders an empty list inside a structure on its label's line, and a dash in a cell", () => {
+    const credit = list('credit_notes', text('item'));
+    const { container } = render(
+      <ResultField
+        field={object('invoice', [text('number'), credit])}
+        value={{ number: 'INV-1', credit_notes: [] }}
+      />,
+    );
+    const empty = container.querySelector('[data-empty-list]')!;
+    expect(empty.textContent).toContain(DEFAULT_FIELD_STRINGS.itemsCount(0));
+    // Not a list block of its own: no table, no sentence, no tree.
+    expect(screen.queryByText(DEFAULT_FIELD_STRINGS.noItemsYet)).toBeNull();
   });
 
   it('renders a list of SCALARS inline, with no per-item card or index', () => {

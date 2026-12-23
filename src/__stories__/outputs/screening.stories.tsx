@@ -21,7 +21,7 @@ import RUN from './cv-screening.run.json';
  *   1. A paragraph held by an unbounded `text` field (`role_summary`) reads left
  *      to right inside its column, every line starting at the same edge. It was
  *      right-aligned beside its label, with a ragged left edge on every line.
- *   2. A one-line value beside it (`company_name`) still ends at the right edge.
+ *   2. A one-line value beside it (`company_name`) starts right after its label.
  *   3. A nested record in a table cell is named, not printed: the Evaluation
  *      column shows the candidate's name and the rejection email column its
  *      subject, where both showed their JSON.
@@ -80,11 +80,11 @@ export const AScreeningReport: Story = {
     await expect(starts.length).toBeGreaterThan(1);
     await expect(Math.max(...starts) - Math.min(...starts)).toBeLessThanOrEqual(1);
 
-    // A short value still shares its label's line and ends at the column's edge.
+    // A short value still shares its label's line and starts right after it.
     const company = canvas.getAllByText('Northwind Freight')[0] as HTMLElement;
-    const cell = company.parentElement?.parentElement as HTMLElement;
+    const cell = company.closest('.text-left') as HTMLElement;
     await expect(
-      Math.abs(company.getBoundingClientRect().right - cell.getBoundingClientRect().right),
+      Math.abs(company.getBoundingClientRect().left - cell.getBoundingClientRect().left),
     ).toBeLessThanOrEqual(1);
 
     const tables = canvas.getAllByRole('table');

@@ -223,6 +223,29 @@ export interface FieldStrings {
   /** What names a table read out of an extracted page when the table has no caption of its own. */
   extractedTable: string;
   /**
+   * The toggles a result's own view carries beside its formatted reading
+   * (docs/result-view.md, "A view and its source"): a picture and its data,
+   * a text holding HTML and its source, pages and their data. Each reads what
+   * a press shows, so the formatted view's toggle names the raw one and back.
+   */
+  showJson: string;
+  showPicture: string;
+  showSource: string;
+  showFormatted: string;
+  showPages: string;
+  /** The heading over each text of a list of texts holding HTML, counted from one: "Text 1". */
+  textNumber: (position: number) => string;
+  /** A figure in a text holding HTML, given its caption (empty when it has none): "Figure: Company stamp". */
+  htmlFigure: (caption: string) => string;
+  /** The caption under a page's picture of itself, beside its text. */
+  pageView: string;
+  /** The heading over a page's text and the pictures found on it. */
+  textAndImages: string;
+  /** The label of the pictures found on a page. */
+  pageImages: string;
+  /** Said where a picture could not be loaded, over its data shown in its place. */
+  imageNotShown: string;
+  /**
    * The heading over a search result's sources, in `app`: the web pages its
    * answer was written from, listed after the answer.
    */
