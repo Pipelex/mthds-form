@@ -21,7 +21,7 @@ import { ResultView } from '../result-view';
  *   ("Show picture") to come back;
  * - **a text holding HTML** (a document reader's part of a page) is formatted,
  *   its tables drawn as tables, with the `</>` toggle ("Show source"), pressed
- *   in while the source shows ("Show formatted"); in `app`, one that opens on
+ *   in while the source shows, its tooltip "Show formatted"; in `app`, one that opens on
  *   its own heading draws no label over it;
  * - **a list of them** shows each under "Text 1", "Text 2"…, one toggle for all;
  * - **pages** show each page's picture of itself on the right and its text and
@@ -142,7 +142,7 @@ export const HtmlTextHeadsItself: Story = {
   },
 };
 
-/** The same text with "Show source" pressed: the markup as written, "Show formatted" to come back. */
+/** The same text with "Show source" pressed: the markup as written, the toggle pressed in to come back. */
 export const HtmlTextSource: Story = {
   name: 'A text holding HTML → its source',
   args: { pipeCode: 'plain_text_result', value: { text: MARKUP } },
@@ -151,7 +151,7 @@ export const HtmlTextSource: Story = {
     await expect(within(canvasElement).queryAllByRole('table')).toHaveLength(0);
     await expect(canvasElement.textContent).toContain('<table>');
     await expect(
-      within(canvasElement).getAllByRole('button', { name: S.showFormatted }),
+      within(canvasElement).getAllByRole('button', { name: S.showSource, pressed: true }),
     ).toHaveLength(BOTH_THEMES);
   },
 };

@@ -128,10 +128,12 @@ describe('a text holding HTML', () => {
   it('is formatted, with its source one toggle away', async () => {
     const { container } = render(<ResultField field={text('page_text')} value={PAGE_PART} />);
     expect(screen.getByRole('table')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: s.showSource }));
+    const toggle = screen.getByRole('button', { name: s.showSource, pressed: false });
+    await userEvent.click(toggle);
     expect(screen.queryByRole('table')).toBeNull();
     expect(container.querySelector('pre')!.textContent).toBe(PAGE_PART);
-    await userEvent.click(screen.getByRole('button', { name: s.showFormatted }));
+    // The same toggle, its name unchanged, now pressed.
+    await userEvent.click(screen.getByRole('button', { name: s.showSource, pressed: true }));
     expect(screen.getByRole('table')).toBeTruthy();
   });
 

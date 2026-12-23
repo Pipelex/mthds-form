@@ -4,7 +4,7 @@
 
 ### Changed
 
-- **Every result toggle is a square icon with no word**: `{}` shows a picture's or the pages' JSON and the picture's or the pages' icon comes back from it; `</>` shows a text's source and, drawn pressed in, comes back to the text formatted. The full name ("Show JSON", "Show picture", "Show pages", "Show source", "Show formatted", the existing `FieldStrings` keys) is its accessible name and its tooltip. See [docs/result-view.md](docs/result-view.md#a-view-and-its-source).
+- **Every result toggle is a square icon with no word**: `{}` shows a picture's or the pages' JSON and the picture's or the pages' icon comes back from it; `</>` shows a text's source and, drawn pressed in, comes back to the text formatted. The full name of what a press shows ("Show JSON", "Show picture", "Show pages", "Show source", "Show formatted", the existing `FieldStrings` keys) is its tooltip; `{}` and its way back carry it as their accessible name too, while `</>` keeps the name "Show source" with `aria-pressed` true while the source shows. See [docs/result-view.md](docs/result-view.md#a-view-and-its-source).
 - **A part a generative layout's `MthdsResult` binds is a result of its own and keeps its view toggle**, now the stated rule: every node a host mounts (`depth` 0, the default) carries it, every node the view draws inside another none. See [docs/result-view.md](docs/result-view.md#a-view-and-its-source).
 
 ### Fixed

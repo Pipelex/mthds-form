@@ -19,10 +19,10 @@ export type ViewShown = 'json' | 'picture' | 'pages' | 'source' | 'formatted';
  * shows what the view is made of (a picture's data, a formatted text's source,
  * pages' data), and whatever else the value offers beside it, such as a text's
  * Copy. The toggle is a square icon with no word: `{}` shows the JSON and the
- * picture's or the pages' icon comes back from it; `</>` shows a text's source
- * and, pressed in, comes back to the text formatted. Its accessible name and
- * its tooltip are the full name of what a press shows ("Show JSON", "Show
- * picture"), so it still names the view a reader is not looking at. See
+ * picture's or the pages' icon comes back from it, each named by what a press
+ * shows ("Show JSON", "Show picture"); `</>` is a toggle button named "Show
+ * source", pressed (`aria-pressed`) while the source shows. Its tooltip always
+ * says what a press shows, "Show formatted" while pressed. See
  * docs/result-view.md, "A view and its source".
  */
 export function ViewControls({
@@ -58,8 +58,13 @@ function ViewToggle({ shows, onToggle }: { shows: ViewShown; onToggle: () => voi
     source: CodeXml,
     formatted: CodeXml,
   }[shows];
-  // The source's toggle keeps `</>` both ways, so the source being shown reads
-  // as the icon pressed in rather than as a different icon.
+  // The source's toggle keeps `</>` both ways: a toggle button, pressed while
+  // the source shows. Its accessible name stays "Show source" and
+  // `aria-pressed` says its state, since a pressed toggle whose name changed
+  // with it would read wrong to a screen reader; only the tooltip says what a
+  // press now shows ("Show formatted"). The other toggles swap their icon, so
+  // each is a plain button named by what a press shows.
+  const sourceToggle = shows === 'source' || shows === 'formatted';
   const pressedIn = shows === 'formatted';
   return (
     <TooltipProvider delayDuration={300}>
@@ -70,7 +75,8 @@ function ViewToggle({ shows, onToggle }: { shows: ViewShown; onToggle: () => voi
             data-view-toggle=""
             data-shows={shows}
             onClick={onToggle}
-            aria-label={label}
+            aria-label={sourceToggle ? s.showSource : label}
+            {...(sourceToggle ? { 'aria-pressed': pressedIn } : {})}
             className={cn(
               'inline-grid size-7 shrink-0 place-items-center rounded-md border border-border text-muted-foreground hover:text-foreground max-sm:size-11',
               pressedIn ? 'bg-muted text-foreground' : 'bg-card/40',
