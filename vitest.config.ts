@@ -109,7 +109,20 @@ const clickInResultFrame: BrowserCommand<
   );
 };
 
-const frameCommands = { clickInResultFrame };
+/**
+ * Leave every request for a URL matching `pattern` unanswered, for the rest of
+ * the story file: the page asks, and nothing ever arrives. A story uses it to
+ * hold a picture in the state it is in before it loads, which on a fast
+ * machine lasts too short a time to measure, and whose length is otherwise
+ * the test server's to decide. The route is on the file's own browser context
+ * (`clickInResultFrame` says why that holds this file alone), so the frames
+ * inside the page are held too.
+ */
+const holdRequests: BrowserCommand<[pattern: string], void> = async (context, pattern) => {
+  await context.context.route(pattern, () => undefined);
+};
+
+const frameCommands = { clickInResultFrame, holdRequests };
 
 /**
  * How many story files run at once, each in a browser page of its own: Vitest's
@@ -138,6 +151,7 @@ declare module 'vitest/browser' {
       target: string,
       options?: { waitMs?: number },
     ) => Promise<OpenedPage[]>;
+    holdRequests: (pattern: string) => Promise<void>;
   }
 }
 

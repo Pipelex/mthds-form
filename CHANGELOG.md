@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **A picture's button is 44px square at the least on a phone, before its picture arrives too**: a lone picture the run gives no size was as wide as its border, 2px, while it loaded, so its button could not be tapped and a phone story measuring it failed at random; it now stands in a 160px square with its spinner, never wider than its column, and every picture's button keeps a 44 by 44 hit area below `sm`. See [docs/result-view.md](docs/result-view.md).
+
 ## [v0.60.0] - 2026-12-23
 
 ### Changed
