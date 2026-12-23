@@ -396,7 +396,9 @@ export const ExtractedPagesInApp: Story = {
     const tables = canvas.getAllByRole('group', { name: caption });
     await expect(tables).toHaveLength(BOTH_THEMES);
     await expect(within(tables[0]!).getAllByRole('columnheader').length).toBeGreaterThan(0);
-    await expect(canvas.queryByText(viewName)).toBeNull();
+    // The page's picture of itself beside its text, under its caption.
+    await expect(canvas.getAllByText(DEFAULT_FIELD_STRINGS.pageView)).toHaveLength(BOTH_THEMES);
+    await expect(canvas.getAllByText(viewName)).toHaveLength(BOTH_THEMES);
     await expect(canvas.queryByText('Output')).toBeNull();
     await expect(canvas.queryByText(DEFAULT_FIELD_STRINGS.itemsCount(pages.length))).toBeNull();
   },

@@ -339,9 +339,11 @@ describe('tableLayout="stack"', () => {
     expect(container.querySelector('[data-tone] > [data-fit]')).toBeNull();
   });
 
-  it('gives a table inside an open row none of the outer chevron', async () => {
+  it('draws a table inside an open row as a table that scrolls, with no share of the outer', async () => {
     // An order's lines are a list of records, which no cell holds, so the
-    // orders open; the lines are a name and a number, so they do not.
+    // orders open; opened, the order is a structure, and a list of records
+    // inside a structure is a table that scrolls sideways rather than one that
+    // fits its box (docs/result-view.md, "A table inside a structure").
     const lines = { ...list(record([text('item'), number('qty')])), name: 'lines' };
     const orders = list(record([text('reference'), lines]));
     const { container } = render(
@@ -358,8 +360,8 @@ describe('tableLayout="stack"', () => {
     );
     const inner = outer.querySelector('table')!;
     expect(inner).toBeTruthy();
-    // Set on the inner table itself: left unset, it would inherit the outer's.
-    expect(inner.className).toContain('[--fit-chevron:0px]');
+    expect(inner.className).not.toContain('--fit-chevron');
+    expect(inner.className).not.toContain('--fit-share');
   });
 
   it('takes a chevron column from the share only when the rows open', () => {
@@ -533,7 +535,7 @@ describe('tableLayout="stack"', () => {
     expect(inner.className).not.toContain('sticky');
   });
 
-  it('reaches a table nested inside an open row', async () => {
+  it('does not reach a table nested inside an open row, which scrolls', async () => {
     const nested: ListRunField = { ...list(record(columns(4))), name: 'samples' };
     const outer = record([text('site'), nested]);
     render(
@@ -547,8 +549,9 @@ describe('tableLayout="stack"', () => {
       screen.getByRole('button', { name: DEFAULT_FIELD_STRINGS.toggleRowDetails(1) }),
     );
     const inner = screen.getByRole('group', { name: 'Samples' });
-    expect(inner.className).toContain('@container');
-    expect(inner.querySelector('table')!.className).toContain('@max-[640px]:block');
+    expect(inner.className).not.toContain('@container');
+    expect(inner.getAttribute('tabindex')).toBe('0');
+    expect(inner.querySelector('table')!.className).not.toContain('@max-[640px]:block');
   });
 
   it('is offered on the provider too, and the panel’s own setting wins', () => {

@@ -1,21 +1,14 @@
 'use client';
 
-import type * as React from 'react';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Check, Copy, Download, Loader2 } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
+import { Download, Loader2 } from 'lucide-react';
 import type { RunField } from '../core';
 import { isNativeHtmlNode, readHtmlContent } from '../core/native-content';
 import { planFileSave, planStuffSave, splitFileName, type SavePlan } from '../core/save-plan';
 import { readStuffFile } from '../core/stuff-files';
 import { loadStoredValues } from '../core/stored-value';
-import {
-  Absent,
-  PanelResult,
-  ResultField,
-  ResultHeader,
-  resultHeadsItself,
-  stringifyValue,
-} from './result-field';
+import { PanelResult, ResultField, ResultHeader, resultHeadsItself } from './result-field';
+import { JsonView } from './json-view';
 import { useFieldPresentation } from './field-presentation';
 import { useFieldStrings } from './field-strings';
 import { HtmlPreview } from './html-preview';
@@ -35,6 +28,8 @@ import { useFileNamePrompt } from './file-name-dialog';
 import { ResultRoot } from './result-location';
 import { focusOutlineClass } from './role-tokens';
 import { cn } from './utils';
+
+export { JsonView };
 
 /**
  * A pipe's result, with the two views a result actually needs.
@@ -164,176 +159,6 @@ export interface StuffViewerProps {
    */
   framed?: boolean;
   className?: string;
-}
-
-/**
- * JSON, with the structure receding and the data forward.
- *
- * A flat `<pre>` is the right shape for a receipt and stays one — what it was
- * missing is contrast. Keys, braces and commas are scaffolding a reader skips;
- * values are what they came for, and undifferentiated monospace makes finding
- * one a character-by-character scan.
- *
- * Two decisions worth stating. **Weight and the muted token, never a palette**:
- * the host owns its colours and a hand-picked green for strings is a colour that
- * fails somebody's theme, so structure is `muted-foreground` and data is
- * `foreground`. And **no collapsible tree**: that would be a second structured
- * browser competing with the Result view, which already reads the descriptor and
- * does structure properly. Two views, not three — the same argument, one level
- * down.
- */
-const JSON_TOKEN_RE =
-  /("(?:\\.|[^"\\])*"\s*:)|("(?:\\.|[^"\\])*")|(\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-
-function highlight(json: string) {
-  const out: React.ReactNode[] = [];
-  let last = 0;
-  for (const match of json.matchAll(JSON_TOKEN_RE)) {
-    const [token, key, str, literal] = match;
-    const at = match.index;
-    if (at > last) {
-      // Braces, brackets, commas and whitespace - the scaffolding.
-      out.push(
-        <span key={`p${last}`} className="text-muted-foreground">
-          {json.slice(last, at)}
-        </span>,
-      );
-    }
-    out.push(
-      <span
-        key={at}
-        className={
-          key ? 'text-muted-foreground' : str ? 'text-foreground' : 'font-semibold text-foreground'
-        }
-      >
-        {token}
-      </span>,
-    );
-    last = at + token.length;
-    void literal;
-  }
-  if (last < json.length) {
-    out.push(
-      <span key="tail" className="text-muted-foreground">
-        {json.slice(last)}
-      </span>,
-    );
-  }
-  return out;
-}
-
-/** The clipboard's presence never changes while a page is open. */
-const noSubscription = () => () => {};
-const hasClipboard = () => typeof navigator !== 'undefined' && Boolean(navigator.clipboard);
-
-/**
- * The payload as JSON — the receipt, with the whole of it one click from the
- * clipboard.
- *
- * Exported because it is also the honest FLOOR: a host that holds a value but
- * not the artifacts describing it (an older engine, a spec restored without its
- * validate report) should show the value and say why it is not laid out, rather
- * than show nothing. That is a different thing from what `StuffViewer`'s JSON
- * tab was — one labelled fallback, not one of three guesses offered as a
- * choice.
- */
-export function JsonView({ value }: { value: unknown }) {
-  const s = useFieldStrings();
-  const [copied, setCopied] = useState(false);
-  // Whether the page can copy: `false` on the server and while hydrating,
-  // the clipboard's answer after. Read while rendering, it drew the Copy JSON
-  // button and the block's room for it on the client alone, a hydration
-  // mismatch.
-  const canCopy = useSyncExternalStore(noSubscription, hasClipboard, () => false);
-  // The check mark reverts after a moment. The timer belongs to the effect, so
-  // it is cleared when the control unmounts rather than firing into a
-  // component, or a document, that is gone.
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 1500);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-  // `stringifyValue` handles the shapes `JSON.stringify` refuses (a BigInt, a
-  // circular reference) rather than throwing inside a view whose whole purpose
-  // is to show what is there.
-  const text =
-    value === null || value === undefined
-      ? undefined
-      : typeof value === 'object'
-        ? stringifyValue(value)
-        : JSON.stringify(value);
-
-  // Whether a line is wider than the block, so the block scrolls sideways: a
-  // scroll is a place a keyboard must reach, so the block takes focus while it
-  // overflows, and only then, as a result table's box does. A short value
-  // left a stop per block that scrolled nothing. Measured, because only the
-  // browser knows a line's width; it decides a tab stop, never the block's
-  // shape, so a server and the first paint render the same block.
-  const block = useRef<HTMLPreElement>(null);
-  const [overflows, setOverflows] = useState(false);
-  useEffect(() => {
-    const pre = block.current;
-    if (!pre) return;
-    const measure = () => setOverflows(pre.scrollWidth > pre.clientWidth);
-    measure();
-    // A host's monospace webfont that arrives after this widens every line
-    // inside a box that keeps its size, which the observer never hears of.
-    const fonts = typeof document === 'undefined' ? undefined : document.fonts;
-    fonts?.addEventListener('loadingdone', measure);
-    const observer =
-      typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
-    observer?.observe(pre);
-    return () => {
-      fonts?.removeEventListener('loadingdone', measure);
-      observer?.disconnect();
-    };
-  }, [text]);
-
-  if (text === undefined) {
-    return <Absent />;
-  }
-  return (
-    <div className="relative">
-      {canCopy && (
-        <button
-          type="button"
-          onClick={() => {
-            void navigator.clipboard.writeText(text).then(() => setCopied(true));
-          }}
-          aria-label={s.copyJson}
-          className={cn(
-            // 44 by 44 on a phone, like every control a finger taps.
-            'absolute right-2 top-2 inline-flex items-center justify-center rounded border border-border bg-card p-1 text-muted-foreground hover:text-foreground max-sm:size-11',
-            focusOutlineClass,
-          )}
-        >
-          {copied ? (
-            <Check aria-hidden className="size-3.5" />
-          ) : (
-            <Copy aria-hidden className="size-3.5" />
-          )}
-        </button>
-      )}
-      {/* A region that scrolls sideways takes focus while it does, so a
-          keyboard can scroll it, and is named, as a result table's is. On a
-          phone, beside the Copy JSON button, it is never shorter than the
-          button's 44px and its inset, so a scalar's one line keeps the button
-          inside its border. */}
-      <pre
-        ref={block}
-        role="group"
-        aria-label={s.viewJson}
-        {...(overflows ? { tabIndex: 0 } : {})}
-        className={cn(
-          'overflow-x-auto rounded-lg border border-border bg-card/40 px-3.5 py-3 pr-12 font-mono text-[12px] leading-relaxed',
-          canCopy && 'max-sm:min-h-[60px] max-sm:pr-14',
-          focusOutlineClass,
-        )}
-      >
-        {highlight(text)}
-      </pre>
-    </div>
-  );
 }
 
 /** `field` under the name its host gave it, with no title of the descriptor's left to outrank it. */

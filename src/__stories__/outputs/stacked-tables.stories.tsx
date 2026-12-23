@@ -215,20 +215,49 @@ async function expectWordsWholeBesideName(
   await expect(broken).toEqual([]);
 }
 
+/**
+ * A list of records inside a structure: a table that scrolls sideways inside
+ * its box, which takes focus so a keyboard can scroll it, and breaks no word
+ * of a header or a cell, whatever layout the host asked of the result's own
+ * tables (docs/result-view.md, "A table inside a structure").
+ */
+async function expectScrollsWithWordsWhole(table: HTMLTableElement) {
+  await expect(getComputedStyle(table).display).toBe('table');
+  const box = table.parentElement as HTMLElement;
+  await expect(box.getAttribute('tabindex')).toBe('0');
+  const broken = [...table.querySelectorAll('th, td')].flatMap((cell) =>
+    wordsIn(cell)
+      .filter((word) => !word.whole)
+      .map((word) => word.text),
+  );
+  await expect(broken).toEqual([]);
+}
+
 async function expectStacked(table: HTMLTableElement, columns: number) {
   await expect(getComputedStyle(table).display).toBe('block');
   await expect(getComputedStyle(table.tHead!).display).toBe('none');
   const names = headerNames(table);
   await expect(names).toHaveLength(columns);
   for (const row of table.tBodies[0]!.rows) {
-    await expect(getComputedStyle(row).display).toBe('block');
+    // A block: a grid of two columns whose cells share it (`subgrid`).
+    await expect(getComputedStyle(row).display).toBe('grid');
     const cells = valueCells(row);
     // The row's pairs, labelled by the header they replace, in its order.
     await expect(cells.map((cell) => cell.firstElementChild!.textContent)).toEqual(names);
+    const valueStarts = new Set<number>();
     for (const cell of cells) {
       await expect(getComputedStyle(cell).display).toBe('grid');
-      await expect(getComputedStyle(cell.firstElementChild!).display).toBe('block');
+      const label = cell.firstElementChild!;
+      await expect(getComputedStyle(label).display).toBe('block');
+      // The label column is sized to the labels, from 72px up to 200px.
+      const width = label.getBoundingClientRect().width;
+      await expect(width).toBeGreaterThanOrEqual(71.5);
+      await expect(width).toBeLessThanOrEqual(200.5);
+      const value = label.nextElementSibling;
+      if (value) valueStarts.add(Math.round(value.getBoundingClientRect().left));
     }
+    // Every value of a block starts on one edge.
+    await expect(valueStarts.size).toBeLessThanOrEqual(1);
   }
 }
 
@@ -698,14 +727,19 @@ export const ManyRowsPhone: Story = {
   },
 };
 
-/** No rows: the sentence a list without entries always says, and no table to stack. */
+/** No rows: a dash and "0 items" on one line, and no table to stack. */
 export const EmptyPhone: Story = {
-  name: 'An empty list, 343px → the empty sentence',
+  name: 'An empty list, 343px → a dash and 0 items',
   args: { ...lists, pipeCode: 'steps', value: { items: [] }, width: PHONE },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
     await expect(tablesIn(canvasElement)).toHaveLength(0);
-    await expect(canvas.getAllByText(DEFAULT_FIELD_STRINGS.noItemsYet)).toHaveLength(BOTH_THEMES);
+    const empties = canvasElement.querySelectorAll('[data-empty-list]');
+    await expect(empties).toHaveLength(BOTH_THEMES);
+    for (const empty of empties) {
+      await expect(empty.textContent).toBe(
+        `${DEFAULT_FIELD_STRINGS.resultAbsent}${DEFAULT_FIELD_STRINGS.itemsCount(0)}`,
+      );
+    }
   },
 };
 
@@ -746,7 +780,7 @@ const SECTIONS_IN_HOST_PANEL = HOST_PANEL_ON_PHONE + 32 + 2 * 14 + 2 * 2;
  * wider than it.
  */
 export const ChipsBesideANameNested: Story = {
-  name: 'Chips beside a name, nested in a 309px box → a table that fits',
+  name: 'Chips beside a name, nested in an open row → a table that scrolls, words whole',
   args: {
     ...lists,
     pipeCode: 'chapters',
@@ -763,27 +797,21 @@ export const ChipsBesideANameNested: Story = {
     await waitFor(() => expect(tablesIn(canvasElement)).toHaveLength(2 * BOTH_THEMES));
     const sections = tablesIn(canvasElement).filter((table) => table.closest('td') !== null);
     await expect(sections).toHaveLength(BOTH_THEMES);
-    for (const table of sections) {
-      const box = table.parentElement as HTMLElement;
-      await expect(box.clientWidth).toBe(HOST_PANEL_ON_PHONE);
-    }
-    await expectNothingScrollsSideways(canvasElement);
-    for (const table of sections) {
-      await expectTable(table, 3);
-      await expectWordsWholeBesideName(table, 3);
-    }
+    // An open chapter is a structure, and its sections are a list of records
+    // inside it: a table that scrolls rather than one that fits its box.
+    for (const table of sections) await expectScrollsWithWordsWhole(table);
   },
 };
 
 /**
- * **A nested field, on a phone.** A company's divisions are four columns, one of
- * them its teams, which a cell can only count, so they stack. Opening a division
- * shows its record, and its teams are four columns of their own, one of them a
- * paragraph: the nested table queries its own box, narrower still, and stacks
- * too.
+ * **A nested field, on a phone.** A company is a structure, and its divisions
+ * are a list of records inside it: a table that scrolls sideways and breaks no
+ * word, even under `tableLayout="stack"`, where a table that fits its box was
+ * a column of broken words inside a structure's column. Opening a division
+ * shows its record, whose teams are a table of their own that scrolls too.
  */
 export const NestedPhone: Story = {
-  name: 'A nested field, 343px → blocks inside blocks',
+  name: 'A nested field, 343px → tables that scroll inside the structure',
   args: {
     ...results,
     pipeCode: 'deep_result',
@@ -791,16 +819,13 @@ export const NestedPhone: Story = {
     width: PHONE,
   },
   play: async ({ canvasElement }) => {
-    await expectNothingScrollsSideways(canvasElement);
     const [outer] = tablesIn(canvasElement);
-    await expectStacked(outer!, 4);
+    await expectScrollsWithWordsWhole(outer!);
     // The light theme's table: open its first division.
     await userEvent.click(
       within(outer!).getByRole('button', { name: DEFAULT_FIELD_STRINGS.toggleRowDetails(1) }),
     );
     await waitFor(() => expect(outer!.querySelectorAll('table')).toHaveLength(1));
-    const inner = outer!.querySelector('table') as HTMLTableElement;
-    await expectStacked(inner, 4);
-    await expectNothingScrollsSideways(canvasElement);
+    await expectScrollsWithWordsWhole(outer!.querySelector('table') as HTMLTableElement);
   },
 };
