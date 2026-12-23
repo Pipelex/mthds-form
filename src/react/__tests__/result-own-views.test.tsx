@@ -85,8 +85,12 @@ describe('holdsHtml', () => {
       '<!-- PageHeader="X" -->\n<figure><figcaption>Logo</figcaption></figure>\n\n# Invoice\n\n**Total**: 12 €';
     expect(holdsHtml(page)).toBe(false);
     expect(holdsHtml('<table><tr><td>1</td></tr></table>\n\n- first\n- second')).toBe(false);
-    // Code inside the markup is not Markdown.
+    // What an element holds is the HTML's text, never Markdown.
     expect(holdsHtml('<p>Run it:</p><pre># not a heading\n- not a list</pre>')).toBe(true);
+    expect(holdsHtml('<p>Signature: ________</p><table><tr><td>a</td></tr></table>')).toBe(true);
+    expect(holdsHtml('<p>call __init__ here</p>')).toBe(true);
+    expect(holdsHtml('<p>\n- note\n</p>')).toBe(true);
+    expect(holdsHtml('<table\n  class="x"\n><tr><td>1</td></tr></table>')).toBe(true);
   });
 });
 
@@ -157,6 +161,18 @@ describe('a text holding HTML', () => {
     expect(screen.getByRole('table')).toBeTruthy();
     expect(screen.queryByRole('button', { name: s.showSource })).toBeNull();
   });
+
+  it('inside a structure, a list of them is formatted under its numbers, never chips of tags', () => {
+    const { container } = render(
+      <ResultField
+        field={object('invoice', [text('number'), list('parts', text('item'))])}
+        value={{ number: 'INV-1', parts: [PAGE_PART] }}
+      />,
+    );
+    expect(screen.getByRole('article', { name: s.textNumber(1) })).toBeTruthy();
+    expect(screen.getByRole('table')).toBeTruthy();
+    expect(container.textContent).not.toContain('<p>');
+  });
 });
 
 describe('a picture result', () => {
@@ -201,6 +217,23 @@ describe('a picture result', () => {
     );
     expect(container.querySelector('img')).toBeTruthy();
     expect(screen.getByRole('button', { name: s.showJson })).toBeTruthy();
+  });
+
+  it('tries again when the host re-signs the same picture', () => {
+    const stored = { ...picture, url: 'pipelex-storage://page-1.png' };
+    const { container, rerender } = render(
+      <ResultEnvProvider resolveUrl={() => '/files/page-1.png?signed=1'}>
+        <ResultField field={image('page_image')} value={stored} />
+      </ResultEnvProvider>,
+    );
+    fireEvent.error(container.querySelector('img')!);
+    expect(container.querySelector('img')).toBeNull();
+    rerender(
+      <ResultEnvProvider resolveUrl={() => '/files/page-1.png?signed=2'}>
+        <ResultField field={image('page_image')} value={stored} />
+      </ResultEnvProvider>,
+    );
+    expect(container.querySelector('img')).toBeTruthy();
   });
 });
 

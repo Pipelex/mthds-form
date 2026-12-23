@@ -44,23 +44,57 @@ export function holdsHtml(text: string): boolean {
 }
 
 /**
- * Whether a text writes Markdown outside its tags: a line that opens a
- * Markdown block (a heading, a list item, a quote, a fence, a pipe table's
- * row) or a strong span. Read with the comments and the contents of `<pre>`
- * and `<code>` taken out, where such a line is code, not Markdown.
+ * Whether a text writes Markdown outside its elements: a line of its top-level
+ * text that opens a Markdown block (a heading, a list item, a quote, a fence,
+ * a pipe table's row) or holds a strong span. Only the text no element holds
+ * is read, the comments taken out first, so what an element holds (a
+ * signature's `________`, a line of a `<pre>`, a `- ` inside a `<p>`) is the
+ * HTML's text and never Markdown.
  */
 function writesMarkdown(text: string): boolean {
-  const outside = text
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(pre|code)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  const outside = topLevelText(text.replace(/<!--[\s\S]*?-->/g, ''));
   return MARKDOWN_BLOCK.test(outside) || MARKDOWN_STRONG.test(outside);
+}
+
+/** Elements that never hold anything, so their tag opens no depth. */
+const VOID_ELEMENTS: ReadonlySet<string> = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'source',
+  'track',
+  'wbr',
+]);
+
+/** The text of `markup` that no element holds, its runs joined by line breaks. */
+function topLevelText(markup: string): string {
+  const tag = /<(\/?)([a-z][a-z0-9]*)\b[^>]*?(\/?)>/gi;
+  const runs: string[] = [];
+  let depth = 0;
+  let last = 0;
+  for (let match = tag.exec(markup); match !== null; match = tag.exec(markup)) {
+    if (depth === 0) runs.push(markup.slice(last, match.index));
+    last = match.index + match[0].length;
+    const name = (match[2] ?? '').toLowerCase();
+    if (match[1]) depth = Math.max(0, depth - 1);
+    else if (!match[3] && !VOID_ELEMENTS.has(name)) depth += 1;
+  }
+  if (depth === 0) runs.push(markup.slice(last));
+  return runs.join('\n');
 }
 
 /** A line that opens a Markdown block: `# `, `- `, `* `, `+ `, `1. `, `> `, a fence, or a pipe row. */
 const MARKDOWN_BLOCK = /^[ \t]{0,3}(?:#{1,6}[ \t]|[-*+][ \t]|\d{1,9}[.)][ \t]|>|```|~~~|\|)/m;
 
 /** A strong span written in Markdown: `**Total**` or `__Total__`. */
-const MARKDOWN_STRONG = /(\*\*|__)(?=\S)[^\n]*?\S\1/;
+const MARKDOWN_STRONG = /(\*\*|__)(?=[^\s*_])[^\n]*?[^\s*_]\1/;
 
 /** The elements a text holding HTML may open on: what a document reader and a model write first. */
 const OPENING_ELEMENTS: ReadonlySet<string> = new Set([

@@ -4257,6 +4257,16 @@ function htmlTextOf(field: RunField, value: unknown): string | undefined {
     : undefined;
 }
 
+/**
+ * Whether a list of texts holds one that holds HTML: such a list is drawn by
+ * the list arm, each text formatted under its number, never as chips of tags.
+ */
+function holdsHtmlTexts(field: RunField, value: unknown): boolean {
+  if (field.kind !== 'list' || !Array.isArray(value)) return false;
+  const item = field.item;
+  return value.some((entry) => htmlTextOf(item, unwrap(item, entry)) !== undefined);
+}
+
 /** A text as written, in a block: a formatted text's source. */
 function SourceText({ text }: { text: string }) {
   return (
@@ -4465,6 +4475,7 @@ function ResultNode({
   // re-signing an expired link, another run's picture) is tried again rather
   // than left on its data.
   const [failedPicture, setFailedPicture] = useState<string | undefined>(undefined);
+  const resolvePicture = useResolveUrl();
   const toggles = depth === 0;
   const flip = () => setRaw((shown) => !shown);
 
@@ -4666,7 +4677,8 @@ function ResultNode({
       const sharesALine = (child: RunField) =>
         (isInlineColumn(child) &&
           !(isApp && child.kind === 'text' && isLongText(unwrap(child, memberValue(child)))) &&
-          htmlTextOf(child, unwrap(child, memberValue(child))) === undefined) ||
+          htmlTextOf(child, unwrap(child, memberValue(child))) === undefined &&
+          !holdsHtmlTexts(child, unwrap(child, memberValue(child)))) ||
         isEmptyList(child, memberValue(child));
       // The record's anatomy (MTHDS 9.2.0 `part` hints), in `app`: its verdict
       // first, in its tone, then the words that name it, its summary and its
@@ -5157,7 +5169,9 @@ function ResultNode({
       // toggle away, and its data with a short note when it cannot be loaded.
       const picture = field.kind === 'image' && toggles ? readImageContent(unwrapped) : undefined;
       if (picture) {
-        const pictureKey = `${picture.url}\n${picture.publicUrl ?? ''}`;
+        // Keyed on the address the picture is painted from, the host's
+        // resolver's answer included, so a link it re-signs is tried again.
+        const pictureKey = paintableUrl(picture, resolvePicture) ?? picture.url;
         const pictureFailed = failedPicture === pictureKey;
         return (
           <div className="space-y-2">
