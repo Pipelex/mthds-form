@@ -1581,11 +1581,15 @@ function FileField({
     // A stored file says its size, as the canvas's file lines do.
     const storedSize =
       typeof value?.size === 'number' && Number.isFinite(value.size) ? value.size : undefined;
+    // A `data:` URL carries its own bytes, so its size is read from it.
+    const encodedSize = value?.url ? readDataUrl(value.url)?.bytes : undefined;
     const size = local
       ? s.fileSize(local.file.size)
       : storedSize !== undefined
         ? s.fileSize(storedSize)
-        : undefined;
+        : pageCount !== undefined && encodedSize !== undefined
+          ? s.fileSize(encodedSize)
+          : undefined;
     // A PDF says how many pages it has before its size, as the canvas's
     // document lines do: "24 pages · 1.3 MB".
     const subtitle =
@@ -2866,9 +2870,13 @@ function useStoredFileSize(
 /**
  * The page counts read so far, by the key the pages are drawn from, so a held
  * PDF is read once however often its input mounts. Bounded, oldest first out.
+ * Only a stored file's address is kept here: a dropped file's key is its
+ * input's own counter, which another input repeats, and a `data:` URL's key is
+ * the whole document, so both keep their count with the input that read it.
  */
 const PAGE_COUNTS = new Map<string, number>();
 const PAGE_COUNTS_KEPT = 64;
+const sharedPageCountKey = (key: string) => !/^(local-file:|data:)/i.test(key);
 
 /**
  * How many pages the held PDF has, read with pdf.js (`countPdfPages`) from
@@ -2890,22 +2898,25 @@ function usePdfPageCount(
     latest.current = { source, worker };
   });
   useEffect(() => {
-    if (key === undefined || PAGE_COUNTS.has(key)) return;
+    if (key === undefined || (sharedPageCountKey(key) && PAGE_COUNTS.has(key))) return;
     const { source: from, worker: config } = latest.current;
     if (!from || !config) return;
     const reading = new AbortController();
     void countPdfPages(key, from.load, config, reading.signal).then((count) => {
       if (reading.signal.aborted || count === undefined) return;
-      PAGE_COUNTS.set(key, count);
-      if (PAGE_COUNTS.size > PAGE_COUNTS_KEPT) {
-        PAGE_COUNTS.delete(PAGE_COUNTS.keys().next().value as string);
+      if (sharedPageCountKey(key)) {
+        PAGE_COUNTS.set(key, count);
+        if (PAGE_COUNTS.size > PAGE_COUNTS_KEPT) {
+          PAGE_COUNTS.delete(PAGE_COUNTS.keys().next().value as string);
+        }
       }
       setAnswer({ key, count });
     });
     return () => reading.abort();
   }, [key]);
   if (key === undefined) return undefined;
-  return PAGE_COUNTS.get(key) ?? (answer?.key === key ? answer.count : undefined);
+  const shared = sharedPageCountKey(key) ? PAGE_COUNTS.get(key) : undefined;
+  return shared ?? (answer?.key === key ? answer.count : undefined);
 }
 
 /**
