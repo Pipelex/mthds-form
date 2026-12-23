@@ -166,9 +166,10 @@ describe('a picture at an address the host does not paint from is a link', () =>
       <Host field={photo} initial={{ url: THIRD_PARTY }} pictureOrigins={[]} presentation="app" />,
     );
     expect(container.querySelector('img')).toBeNull();
-    expect(screen.getByText(THIRD_PARTY)).toBeTruthy();
-    // Named by its address, and opened at it, outside the form.
-    expect(screen.getByText('chart.png')).toBeTruthy();
+    // Named by its address, the whole address in its tooltip, and opened at
+    // it, outside the form.
+    expect(screen.getByText('chart.png').getAttribute('title')).toBe(THIRD_PARTY);
+    expect(screen.getByText('third.example · fetched when the run starts')).toBeTruthy();
     const open = screen.getByRole('link', { name: 'Open' });
     expect(open.getAttribute('href')).toBe(THIRD_PARTY);
     expect(open.getAttribute('target')).toBe('_blank');

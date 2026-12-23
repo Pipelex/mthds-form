@@ -29,6 +29,10 @@ import {
   INPUT_FORM as STRUCTURED_FORM,
 } from '../../__stories__/_generated/structured';
 import { CONTRACTS as FILES, INPUT_FORM as FILES_FORM } from '../../__stories__/_generated/files';
+import {
+  CONTRACTS as BOARDS,
+  INPUT_FORM as BOARDS_FORM,
+} from '../../__stories__/_generated/boards';
 
 function artifacts(contracts: PipeIOContracts, inputForm: InputForm, domain: string, code: string) {
   const contract = getPipeIOContract(contracts, domain, code);
@@ -534,5 +538,23 @@ describe('inputs a host is filling', () => {
     );
     expect(cards(container).length).toBeGreaterThan(1);
     for (const card of cards(container)) expect(card).toHaveAttribute('aria-busy', 'true');
+  });
+});
+
+describe('an optional native date in an app (InputDate, "Filled")', () => {
+  const DATES = artifacts(BOARDS, BOARDS_FORM, 'boards', 'input_date');
+
+  it('stands as one picker once filled, and opens no optional fold', () => {
+    render(
+      <FieldPresentationProvider presentation="app">
+        <Harness
+          {...DATES}
+          initialValues={{ start_date: { date: '2027-02-01' } }}
+          formProps={{ foldOptional: false }}
+        />
+      </FieldPresentationProvider>,
+    );
+    expect(screen.getByLabelText('Start date')).toHaveValue('2027-02-01');
+    expect(screen.queryByRole('button', { name: /optional/i })).toBeNull();
   });
 });

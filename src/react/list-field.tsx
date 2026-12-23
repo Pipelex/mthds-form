@@ -1,6 +1,7 @@
 'use client';
 
 import { shownAsOptional } from '../core/readiness';
+import { isNativeDateNode } from '../core/native-content';
 import {
   addChosenFiles,
   placeDroppedFiles,
@@ -39,6 +40,7 @@ import {
 } from './field-context';
 import { appIconButtonClass } from './field-styles';
 import { PasteJsonEditor, PasteJsonSwitch } from './paste-json';
+import { ZoneLink } from './zone-link';
 import { FileTooLarge, type OversizedFile } from './file-too-large';
 import { TakePhotoButton } from './photo-camera';
 import { takesPhotos } from '../core/photo-file';
@@ -50,7 +52,9 @@ import { FilePicker, FilePickerEntry } from './file-picker';
 import { firstFocusable, followingFocusable } from './focus';
 import { ListDropAreaContext, type ListDropArea, type PlacedFile } from './list-drop-area';
 import { ListFileDrop, useListDropReport } from './list-file-drop';
-import { ListLink } from './list-link';
+import { PasteLinkButton } from './list-link';
+import { EMPTY_LINK_DRAFT, LinkEntry, type LinkDraft } from './link-entry';
+import { givenLink, looksLikeLink } from './file-link';
 import { withAcceptedType } from './accepted-file';
 import { destinationOf, movedId, type RowMove } from './row-moves';
 
@@ -167,7 +171,8 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     onChange(items.filter((_, i) => i !== index));
   };
   const addItem = () => onChange([...items, emptyValue(field.item)]);
-  const structuredRows = field.item.kind === 'object';
+  // A native date's row is one picker in an app, not a structure's fields.
+  const structuredRows = field.item.kind === 'object' && !(isApp && isNativeDateNode(field.item));
 
   // A file arriving anywhere in this list - a row that IS a dropzone, or one
   // that contains one - pins the row numbering until it lands. Removing a row
@@ -409,9 +414,47 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
   // list would otherwise shut the run without a word.
   const takesNothing = itemTakesNoFile && !linkOffered;
   const linkRoom = linkOffered ? roomForDroppedFiles(items, field.maxItemCount, isFreeRow) : 0;
-  // The address that fills the list shuts the link input that held focus, so
-  // focus lands on the row it went into, as a pick that fills it does.
+  // An empty list's big drop zone holds that link's way in, "or paste a
+  // link" under its formats, as a single file field's zone does; once the
+  // list holds a file, "Paste a link" stands beside "Add more files". Either
+  // opens the link input with Add (`LinkEntry`) where it stood, whose address
+  // is added on Add or Enter only, and only an `https://` or
+  // `pipelex-storage://` one; the input then shuts. What it holds is the
+  // list's (`linkDraft`), so it survives the input's move between the zone
+  // and the rows. With no upload, the input is the way in, open from the
+  // start, and empties after each address for the next.
+  const [linkDraft, setLinkDraft] = useState<LinkDraft | null>(null);
+  const linkOnly = linkOffered && !dropOffered;
+  const linkShut = !!env?.disabled || linkRoom === 0;
+  const linkInZone = isApp && linkOffered && dropOffered && items.length === 0 && !json;
+  // "Paste a link" beside "Add more files". A grid of pictures offers none
+  // once it holds one, as the canvas's InputImage draws it: its "Add more
+  // images" is a cell of the grid, and a link pasted on the grid is still
+  // taken.
+  const linkInAddRow =
+    isApp && linkOffered && dropOffered && items.length > 0 && !json && fileList.kind !== 'image';
+  const linkUnderGrid =
+    isApp && linkOffered && dropOffered && items.length > 0 && !json && fileList.kind === 'image';
   const linkRef = useRef<HTMLDivElement>(null);
+  const pasteLinkRef = useRef<HTMLButtonElement>(null);
+  // Set by an address the input added and shut on, spent once "Paste a link"
+  // is back to take focus.
+  const refocusPasteLink = useRef(false);
+  useEffect(() => {
+    if (!refocusPasteLink.current) return;
+    refocusPasteLink.current = false;
+    pasteLinkRef.current?.focus();
+  });
+  // Set by an address a list that takes links alone added: its input stays
+  // open, emptied for the next, and takes focus back from the Add button the
+  // empty input disables.
+  const linkInputRef = useRef<HTMLInputElement>(null);
+  const refocusLinkInput = useRef(false);
+  useEffect(() => {
+    if (!refocusLinkInput.current) return;
+    refocusLinkInput.current = false;
+    linkInputRef.current?.focus();
+  });
   const addLink = (url: string): boolean => {
     const placement = placeDroppedFiles(items, 1, field.maxItemCount, isFreeRow);
     const target = placement.targets[0];
@@ -419,12 +462,49 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     const next = placement.items;
     next[target] = { url };
     onChange(next);
-    if (linkRoom === 1 && linkRef.current?.contains(document.activeElement)) {
+    // The address that fills the list shuts the way in that held focus, so
+    // focus lands on the row it went into, as a pick that fills it does.
+    if (linkRoom === 1) {
       landing.current = { row: target, from: linkRef.current };
       setShowAll(true);
+    } else if (!linkOnly) {
+      refocusPasteLink.current = true;
+    } else {
+      refocusLinkInput.current = true;
     }
     return true;
   };
+  const giveLink = (url: string) => {
+    if (!addLink(url)) return;
+    setLinkDraft(linkOnly ? EMPTY_LINK_DRAFT : null);
+  };
+  // A link pasted on the list's drop zone or its "Add more" row is added at
+  // once; an address of another kind opens the input holding it, with the
+  // refusal.
+  const pasteLink = (event: React.ClipboardEvent) => {
+    if (!linkOffered || linkShut || json) return;
+    const text = event.clipboardData.getData('text');
+    if (!looksLikeLink(text)) return;
+    event.preventDefault();
+    const url = givenLink(text);
+    if (url === null) setLinkDraft({ text: text.trim(), refused: true });
+    else giveLink(url);
+  };
+  const linkEntry = (centered: boolean) => (
+    <LinkEntry
+      ariaLabel={s.listUrlAria(label)}
+      draft={linkDraft ?? EMPTY_LINK_DRAFT}
+      onDraft={setLinkDraft}
+      onAdd={giveLink}
+      onCancel={linkOnly ? undefined : () => setLinkDraft(null)}
+      disabled={linkShut}
+      // Focus follows the click that opened it; open from the start, it
+      // would pull focus into the form on page load.
+      autoFocus={!linkOnly}
+      centered={centered}
+      inputRef={linkInputRef}
+    />
+  );
 
   const label = fieldLabel(field.title, field.name, presentation);
   // "of N" is a claim about an EXACT count, so it needs both bounds and needs
@@ -601,6 +681,17 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
             images={fileList.kind === 'image'}
             cellSpan={cellSpan}
             onPick={fileSource && room !== 0 ? () => setPickerOpen(true) : undefined}
+            aside={
+              linkInAddRow &&
+              linkDraft === null && (
+                <PasteLinkButton
+                  buttonRef={pasteLinkRef}
+                  disabled={linkShut}
+                  onOpen={() => setLinkDraft(EMPTY_LINK_DRAFT)}
+                />
+              )
+            }
+            onPaste={pasteLink}
           />
         );
       if (items.length === 0 && takesNothing) {
@@ -620,6 +711,18 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
               report={dropReport}
               uploadRef={uploadRef}
               pickerEntry={pickEntry}
+              kind={fileList.kind}
+              statedFormats={fileList.statedFormats !== undefined}
+              bounded={field.maxItemCount !== undefined}
+              link={
+                linkInZone &&
+                (linkDraft !== null ? (
+                  linkEntry(true)
+                ) : (
+                  <ZoneLink disabled={linkShut} onOpen={() => setLinkDraft(EMPTY_LINK_DRAFT)} />
+                ))
+              }
+              onPaste={pasteLink}
               fill={fill}
             />
           </div>
@@ -696,10 +799,19 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
                     key={rowKeys[index] ?? index}
                     data-list-row
                     hidden={!showAll && index >= 4}
-                    className="flex min-h-12 items-center gap-2.5 rounded-[9px] bg-input py-1.5 pr-1.5 pl-2"
+                    className={cn(
+                      'flex min-h-12 items-center gap-2.5 rounded-[9px] bg-input py-1.5 pr-1.5 pl-2',
+                      fileList.kind === 'audio' && 'relative',
+                    )}
                   >
                     <div className="min-w-0 flex-1">{row(item, index)}</div>
-                    {remove(index, removeName(item, index))}
+                    {/* A recording's cross sits on its name's line, so its
+                        player keeps the row's whole width, as the board draws it. */}
+                    {remove(
+                      index,
+                      removeName(item, index),
+                      fileList.kind === 'audio' ? 'absolute top-2 right-2' : undefined,
+                    )}
                   </div>
                 ))}
               </ListDropAreaContext.Provider>
@@ -781,16 +893,25 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
     const header = top ? (
       <FieldHeader
         label={label}
-        count={count}
+        // A file input that takes several counts nothing beside its label, as
+        // the canvas's InputImage, InputDocument and InputAudio draw it: its
+        // files are there to be seen. A list of an exact number of files
+        // keeps "N of M", the one place that number is said.
+        count={fileList !== null && exactCount === undefined ? undefined : count}
         optional={shownAsOptional(field)}
         description={description}
         aside={
-          <PasteJsonSwitch
-            label={label}
-            json={json}
-            onChange={setJson}
-            disabled={env?.disabled || busy}
-          />
+          // In an app, a list of files is one file input that takes several,
+          // as the canvas draws it: Paste JSON is for structures and other
+          // lists, a list of web pages' rows of addresses included.
+          !(isApp && fileList !== null) && (
+            <PasteJsonSwitch
+              label={label}
+              json={json}
+              onChange={setJson}
+              disabled={env?.disabled || busy}
+            />
+          )
         }
       />
     ) : label.trim() !== '' ? (
@@ -811,14 +932,18 @@ export function ListField({ field, value, onChange, id, error, env }: ListFieldP
         {header}
         {itemDescription && <FieldDescription>{itemDescription}</FieldDescription>}
         {body}
-        {linkOffered && !json && (
-          <div ref={linkRef}>
-            <ListLink
-              label={label}
-              only={!dropOffered}
-              disabled={!!env?.disabled || linkRoom === 0}
-              onAdd={addLink}
-            />
+        {linkOffered && !json && !linkInZone && (
+          <div ref={linkRef} className="empty:hidden">
+            {linkOnly || linkDraft !== null
+              ? linkEntry(false)
+              : !linkInAddRow &&
+                !linkUnderGrid && (
+                  <PasteLinkButton
+                    buttonRef={pasteLinkRef}
+                    disabled={linkShut}
+                    onOpen={() => setLinkDraft(EMPTY_LINK_DRAFT)}
+                  />
+                )}
           </div>
         )}
         {/* On a touch screen, a list of files still takes photos: "Take photo"

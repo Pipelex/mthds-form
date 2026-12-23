@@ -14,10 +14,17 @@
  * Typed as `FieldStrings` rather than `Partial`, so a key added to the contract
  * fails the build here until it is translated.
  */
-import type { FieldStrings } from '../field-strings';
+import type { DropZoneWhat, FieldStrings } from '../field-strings';
 import type { FieldTypeWord } from '../field-type';
 // A recording's length is written with the same units in French: "47 min", "1 h 05", "34 s".
 import { languageName, recordingLength } from './en';
+
+/** What an app's drop zone asks for, one and several of each file kind: "Déposez des images ou parcourez vos dossiers". */
+const DROP_WHAT: Record<DropZoneWhat['kind'], readonly [string, string]> = {
+  document: ['un fichier', 'des fichiers'],
+  image: ['une image', 'des images'],
+  audio: ['un enregistrement', 'des enregistrements'],
+};
 
 // Plurals and sizes come from the platform's `Intl`, not from hand-written rules: it knows French
 // (zero and one take the singular, `ko` and `Mo`, a decimal comma, a narrow no-break space before
@@ -382,7 +389,19 @@ export const FR_FIELD_STRINGS: FieldStrings = {
     label ? `Adresse de la page web pour ${label}` : 'Adresse de la page web',
   listUrlAria: (label) =>
     label ? `Lien vers un fichier à ajouter à ${label}` : 'Lien vers un fichier à ajouter',
-  addLink: 'Ajouter le lien',
+  addLink: 'Ajouter',
+  dropZoneLine: ({ kind, many }) => ({
+    before: `Déposez ${DROP_WHAT[kind][many ? 1 : 0]} ou `,
+    link: 'parcourez vos dossiers',
+    after: '',
+  }),
+  orPasteALink: 'ou collez un lien',
+  givenLinkPlaceholder: 'https://… ou pipelex-storage://…',
+  linkRefused: 'Utilisez un lien https:// ou pipelex-storage://.',
+  cancelLink: 'Annuler le lien',
+  pasteALink: 'Coller un lien',
+  linkFetchedAtRun: (host) => `${host} · récupéré au lancement de l’exécution`,
+  linkReadFromStorage: 'Stockage Pipelex · lu au lancement de l’exécution',
   aggregateSum: 'Total',
   aggregateAverage: 'Moyenne',
   typeName: (type) => TYPE_NAMES[type],

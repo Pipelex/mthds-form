@@ -39,7 +39,7 @@ const photoField: FileRunField = {
 };
 
 const fileInput = () => screen.getByLabelText('cv') as HTMLInputElement;
-const urlToggle = () => screen.getByRole('button', { name: /paste a link instead/i });
+const urlToggle = () => screen.getByRole('button', { name: /paste a link/i });
 const previewButton = () => screen.queryByRole('button', { name: /^preview$/i });
 
 function renderField(props: Partial<Parameters<typeof DocumentField>[0]> = {}) {
@@ -227,7 +227,11 @@ describe('a stored reference never reaches an end user', () => {
 
   it('still shows a pasted web link back to the person who pasted it, in app', () => {
     renderIn('app', { url: 'https://example.com/contract.pdf' });
-    expect(screen.getByText('https://example.com/contract.pdf')).toBeInTheDocument();
+    // Named after its last segment, the whole link in the name's tooltip.
+    expect(screen.getByText('contract.pdf')).toHaveAttribute(
+      'title',
+      'https://example.com/contract.pdf',
+    );
   });
 
   it('prints the reference in studio, the same value and the same slot', () => {
@@ -286,11 +290,10 @@ describe('the link input never prints a stored reference in app', () => {
     );
   }
 
-  it('opens empty in app when a stored reference is the value', async () => {
-    const user = userEvent.setup();
+  it('offers no link input under a stored file in app, which keeps Replace and Remove only', () => {
     render(<HostOwnedIn presentation="app" initial={{ filename: 'scan.pdf', url: STORED }} />);
-    await user.click(urlToggle());
-    expect(linkInput().value).toBe('');
+    expect(screen.queryByRole('button', { name: /paste a link/i })).toBeNull();
+    expect(screen.queryByDisplayValue(/pipelex-storage/)).toBeNull();
   });
 
   it('stays empty in app when the host writes a stored reference into it while open', async () => {
@@ -298,55 +301,47 @@ describe('the link input never prints a stored reference in app', () => {
     render(<HostOwnedIn presentation="app" />);
     await user.click(urlToggle());
     await user.click(screen.getByRole('button', { name: 'host writes a stored file' }));
-    expect(linkInput().value).toBe('');
+    expect(screen.queryByDisplayValue(/pipelex-storage/)).toBeNull();
   });
 
-  it('still builds a URL typed character by character, including before it is a web link', async () => {
+  it('keeps what is typed as typed, and writes it only on Add', async () => {
     // A mask on "is this a web link" alone would empty the input on the first
     // keystroke, because `h` is not one yet. What the input typed is its own.
     const user = userEvent.setup();
     const onWrite = vi.fn();
-    render(
-      <HostOwnedIn
-        presentation="app"
-        initial={{ filename: 'scan.pdf', url: STORED }}
-        onWrite={onWrite}
-      />,
-    );
+    render(<HostOwnedIn presentation="app" onWrite={onWrite} />);
     await user.click(urlToggle());
-    await user.type(linkInput(), 'example.com/brief.pdf');
-    expect(linkInput().value).toBe('example.com/brief.pdf');
-    await user.clear(linkInput());
     await user.type(linkInput(), 'https://example.com/brief.pdf');
     expect(linkInput().value).toBe('https://example.com/brief.pdf');
+    expect(onWrite).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Add' }));
     expect(onWrite).toHaveBeenLastCalledWith({ url: 'https://example.com/brief.pdf' });
   });
 
-  it('shows a web link the value already holds, in app', async () => {
-    const user = userEvent.setup();
+  it('shows a web link the value already holds on its line, in app', () => {
     render(<HostOwnedIn presentation="app" initial={{ url: 'https://example.com/brief.pdf' }} />);
-    await user.click(urlToggle());
-    expect(linkInput().value).toBe('https://example.com/brief.pdf');
+    expect(screen.getByText('brief.pdf')).toHaveAttribute('title', 'https://example.com/brief.pdf');
+    expect(
+      screen.getByText(DEFAULT_FIELD_STRINGS.linkFetchedAtRun('example.com')),
+    ).toBeInTheDocument();
   });
 
   describe('after the control remounts, when it no longer knows what it typed', () => {
     const remount = (user: ReturnType<typeof userEvent.setup>) =>
       user.click(screen.getByRole('button', { name: 'remount the control' }));
 
-    it('still shows a link typed without a scheme, in the input and on the card', async () => {
+    it('still shows a link held without a scheme on the card', async () => {
       // Masked, it would be stored and submitted while visible nowhere: the
-      // card's title is only "Attached file" when there is no filename.
+      // card's title is only "Attached file" when there is no filename. The
+      // app's link input no longer takes one, but a value written before can
+      // still hold it.
       const user = userEvent.setup();
-      render(<HostOwnedIn presentation="app" />);
-      await user.click(urlToggle());
-      await user.type(linkInput(), 'example.com/brief.pdf');
+      render(<HostOwnedIn presentation="app" initial={{ url: 'example.com/brief.pdf' }} />);
 
       await remount(user);
 
       expect(screen.getByText('Attached file')).toBeInTheDocument();
       expect(screen.getByText('example.com/brief.pdf')).toBeInTheDocument();
-      await user.click(urlToggle());
-      expect(linkInput().value).toBe('example.com/brief.pdf');
     });
 
     it('still hides a stored reference, in the input and on the card', async () => {
@@ -358,8 +353,7 @@ describe('the link input never prints a stored reference in app', () => {
       await remount(user);
 
       expect(container.textContent).not.toContain('pipelex-storage');
-      await user.click(urlToggle());
-      expect(linkInput().value).toBe('');
+      expect(screen.queryByDisplayValue(/pipelex-storage/)).toBeNull();
     });
 
     it('hides every other scheme too, whatever the browser could make of it', async () => {
@@ -371,8 +365,7 @@ describe('the link input never prints a stored reference in app', () => {
       await remount(user);
 
       expect(container.textContent).not.toContain('ftp://');
-      await user.click(urlToggle());
-      expect(linkInput().value).toBe('');
+      expect(screen.queryByDisplayValue(/ftp:/)).toBeNull();
     });
   });
 
@@ -405,13 +398,21 @@ describe('the default strings name no storage scheme', () => {
     const argumentsFor: Partial<Record<string, unknown[]>> = {
       downloadIncomplete: [['x']],
       otherAudioFormats: [['x']],
+      dropZoneLine: [{ kind: 'document', many: false }],
     };
     const texts = Object.entries(DEFAULT_FIELD_STRINGS).map(([key, entry]) =>
       typeof entry === 'function'
         ? String((entry as (...args: unknown[]) => unknown)(...(argumentsFor[key] ?? ['x', 2])))
         : entry,
     );
-    for (const text of texts) expect(text).not.toMatch(/storage:\/\//);
+    // The app's link input is the exception, and says so on purpose: it takes
+    // a `pipelex-storage://` link a person pastes, and its placeholder and its
+    // refusal name the two kinds of address it takes.
+    const naming = new Set<string>([
+      DEFAULT_FIELD_STRINGS.givenLinkPlaceholder,
+      DEFAULT_FIELD_STRINGS.linkRefused,
+    ]);
+    for (const text of texts) if (!naming.has(text)) expect(text).not.toMatch(/storage:\/\//);
   });
 });
 
@@ -802,7 +803,7 @@ describe('a file the slot cannot accept never reaches the host', () => {
     expect(alert).toHaveTextContent('archive.zip');
     expect(alert).toHaveTextContent('That file type is not supported.');
     expect(alert).toHaveTextContent(
-      'Accepted formats: PDF, Word, Excel, PowerPoint, CSV, JPG, PNG.',
+      'Accepted formats: PDF, Word, Excel, PowerPoint, CSV, JPG or PNG.',
     );
   });
 
@@ -973,7 +974,7 @@ describe('a narrowed slot gives one answer in all three places', () => {
 
   it('names only the narrowed formats in the hint', () => {
     renderImage();
-    expect(screen.getByText('PNG, JPG')).toBeInTheDocument();
+    expect(screen.getByText('PNG or JPG')).toBeInTheDocument();
   });
 
   it('offers only the narrowed formats to the OS picker', () => {
@@ -990,7 +991,7 @@ describe('a narrowed slot gives one answer in all three places', () => {
     drop(new File(['webp'], 'holiday.webp', { type: 'image/webp' }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('holiday.webp');
-    expect(alert).toHaveTextContent('Accepted formats: PNG, JPG.');
+    expect(alert).toHaveTextContent('Accepted formats: PNG or JPG.');
     expect(onDropFile).not.toHaveBeenCalled();
   });
 

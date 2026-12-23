@@ -55,7 +55,10 @@ const unreadable = () => unreadableRecording('weekly-sales-meeting.mp3', 640);
 
 async function emptyZone(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  await expect(canvas.getAllByText(S.dropRecordingOrBrowse)).toHaveLength(2);
+  const headlines = [...canvasElement.querySelectorAll('[data-drop-zone] b')].filter(
+    (headline) => headline.textContent === 'Drop a recording or browse',
+  );
+  await expect(headlines).toHaveLength(2);
   await expect(canvas.getAllByText(S.otherAudioFormats(['MP3', 'M4A', 'WAV']))).toHaveLength(2);
 }
 

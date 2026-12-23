@@ -19,6 +19,9 @@ import { EnumField } from './enum-field';
 import { NumberField } from './number-field';
 import { ProseField, TextField } from './text-field';
 import { ObjectField } from './object-field';
+import { useFieldPresentation } from './field-presentation';
+import { NativeDateField, nativeDateMember } from './native-date-field';
+import { isNativeDateNode } from '../core/native-content';
 import { ListField } from './list-field';
 import type { LoadBytes, OpenExternal, PdfWorkerConfig } from './result-env';
 import type { RowMove } from './row-moves';
@@ -265,6 +268,7 @@ export interface FieldRendererProps {
  */
 export function FieldRenderer({ field, value, onChange, id, error, env }: FieldRendererProps) {
   const disabled = env?.disabled;
+  const isApp = useFieldPresentation() === 'app';
   // Handed to a file control only when the host supplied one, so the control can
   // tell a host that uploads from one that does not. Wrapping it unconditionally
   // is what gave every file field an armed dropzone over a callback that did
@@ -404,7 +408,22 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
         />
       );
     }
-    case 'object':
+    case 'object': {
+      // A `native.Date` input, in an app, is one date picker: the concept the
+      // descriptor states says the structure is a date.
+      const member = isApp && isNativeDateNode(field) ? nativeDateMember(field) : undefined;
+      if (member)
+        return (
+          <NativeDateField
+            field={field}
+            member={member}
+            value={value as Record<string, unknown> | undefined}
+            onChange={onChange}
+            id={id}
+            error={error}
+            disabled={disabled}
+          />
+        );
       return (
         <ObjectField
           field={field}
@@ -415,6 +434,7 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
           env={env}
         />
       );
+    }
     case 'list':
       return (
         <ListField

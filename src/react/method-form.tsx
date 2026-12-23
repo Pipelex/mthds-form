@@ -11,6 +11,7 @@ import type {
 import { isFileField } from '../core/descriptor';
 import { buildRunFields } from '../core/derive';
 import { ownProp } from '../core/own-property';
+import { isNativeDateNode } from '../core/native-content';
 import {
   anyOptionalStructureOpen,
   computeReadiness,
@@ -1192,7 +1193,11 @@ function MethodFormFields({
   // The same disclosure the object control draws inside a structure, at the
   // top level. With folding off, only a closed optional structure folds: it
   // has no control of its own, and the disclosure is what opens it.
-  const structureOpen = anyOptionalStructureOpen(fields, values);
+  // An app draws a native date as one short picker, never as a structure,
+  // so an optional one stands with the other inputs (InputDate's "Empty").
+  const foldsAsStructure = (field: RunField) =>
+    isOptionalStructure(field) && !(presentation === 'app' && isNativeDateNode(field));
+  const structureOpen = anyOptionalStructureOpen(fields.filter(foldsAsStructure), values);
   const expanded = showOptional || structureOpen;
   const stands = useStandingFields({
     fields,
@@ -1200,11 +1205,11 @@ function MethodFormFields({
     opened: showOptional,
     expanded,
     epoch: resets,
-    takesPart: foldOptional ? undefined : isOptionalStructure,
+    takesPart: foldOptional ? undefined : foldsAsStructure,
   });
   const standing = fields.filter(stands);
   const grouped = fields.filter((field) => !stands(field));
-  const hasStructure = fields.some(isOptionalStructure);
+  const hasStructure = fields.some(foldsAsStructure);
 
   const toggle = () => {
     setShowOptional(!expanded);
@@ -1440,6 +1445,8 @@ interface InputCell {
 
 /** How much room an input's kind takes: a structure or a list, a file or a long text, or a small input. */
 function weightOf(field: RunField): 7 | 5 | 4 {
+  // A native date is drawn as one short picker, a small input like any other.
+  if (isNativeDateNode(field)) return 4;
   switch (field.kind) {
     case 'object':
     case 'list':

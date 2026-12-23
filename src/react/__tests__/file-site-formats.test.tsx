@@ -50,7 +50,7 @@ describe('a site stating its formats', () => {
 
   it('names only those formats in the hint', () => {
     renderIt();
-    expect(screen.getByText('Excel, CSV')).toBeInTheDocument();
+    expect(screen.getByText('Excel or CSV')).toBeInTheDocument();
   });
 
   it('offers only those formats to the OS picker', () => {
@@ -68,7 +68,9 @@ describe('a site stating its formats', () => {
     drop(new File(['%PDF'], 'q3.pdf', { type: 'application/pdf' }));
     // react-dropzone reads a drop asynchronously: the refusal on screen is
     // what says the drop was handled, before the callback is judged unasked.
-    expect(await screen.findByRole('alert')).toHaveTextContent(S.unsupportedFileType('Excel, CSV'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      S.unsupportedFileType('Excel or CSV'),
+    );
     expect(onDropFile).not.toHaveBeenCalled();
   });
 
@@ -116,7 +118,7 @@ describe('an audio site stating its formats', () => {
         id="memo"
       />,
     );
-    expect(screen.getByText('MP3, WAV, M4A, OGG')).toBeInTheDocument();
+    expect(screen.getByText('MP3, WAV, M4A or OGG')).toBeInTheDocument();
     expect(screen.queryByText(S.otherAudioFormats(['MP3', 'M4A', 'WAV']))).toBeNull();
   });
 
@@ -151,7 +153,7 @@ describe('a site that states a format the default table leaves out', () => {
         id="workbook"
       />,
     );
-    expect(screen.getByText('Markdown, TXT')).toBeInTheDocument();
+    expect(screen.getByText('Markdown or TXT')).toBeInTheDocument();
     const accept = (screen.getByLabelText('workbook') as HTMLInputElement).accept.split(',');
     expect(accept).toEqual(expect.arrayContaining(['text/markdown', '.md', 'text/plain', '.txt']));
   });
@@ -236,7 +238,7 @@ describe('a site a host narrowing leaves with no format', () => {
         id="workbook"
       />,
     );
-    expect(screen.getByText('Excel, CSV')).toBeInTheDocument();
+    expect(screen.getByText('Excel or CSV')).toBeInTheDocument();
   });
 
   it('says no file fits, rather than throwing, when no link may be pasted', () => {

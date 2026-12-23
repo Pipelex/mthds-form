@@ -101,7 +101,7 @@ export const Uploading: Story = {
 /**
  * **A slot a host narrowed**, against `Image` above: the same `native.Image`
  * slot, passed through `narrowFileFormats` with PNG and JPEG, the list a
- * method app's server takes. The hint reads `PNG, JPG`, the OS picker offers no
+ * method app's server takes. The hint reads `PNG or JPG`, the OS picker offers no
  * WEBP, and a dropped WEBP is refused naming that list, because all three read
  * the field's one `formats` list.
  */
@@ -109,7 +109,7 @@ export const NarrowedImage: Story = {
   args: { pipeCode: 'one_image', narrowTo: ['image/png', 'image/jpeg'] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText('PNG, JPG')).toHaveLength(2);
+    await expect(canvas.getAllByText('PNG or JPG')).toHaveLength(2);
     for (const input of canvasElement.querySelectorAll('input[type="file"]')) {
       await expect(input.getAttribute('accept')).not.toContain('webp');
     }
@@ -137,8 +137,8 @@ export const OneListEverySlot: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText('PDF, JPG, PNG')).toHaveLength(2);
-    await expect(canvas.getAllByText('PNG, JPG')).toHaveLength(2);
+    await expect(canvas.getAllByText('PDF, JPG or PNG')).toHaveLength(2);
+    await expect(canvas.getAllByText('PNG or JPG')).toHaveLength(2);
   },
 };
 
@@ -342,22 +342,26 @@ export const LinksOnDocumentsOnly: Story = {
 /**
  * **An app list of files takes an address beside its drop area**, where the
  * host offers the link on its item's kind: with `allowUrl: ['document']` the
- * list of documents offers "Paste a link instead" under its drop zone, and
+ * list of documents offers "or paste a link" inside its drop zone, and
  * the gallery beside it, a list of pictures, does not. The address typed
- * there becomes a file of the list with "Add link" or Enter.
+ * there becomes a file of the list with "Add" or Enter, named after its last
+ * segment, and "Paste a link" then stands beside "Add more files".
  */
 export const ListOfFilesTakesALink: Story = {
   args: { pipeCode: 'many_files', allowUrl: ['document'], presentation: 'app' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // One toggle per pane, the documents'.
-    const toggles = canvas.getAllByRole('button', { name: 'Paste a link instead' });
+    // One toggle per pane, the documents', inside its empty drop zone.
+    const toggles = canvas.getAllByRole('button', { name: 'or paste a link' });
     await expect(toggles).toHaveLength(2);
     await userEvent.click(toggles[0]!);
     const link = canvas.getByRole('textbox', { name: /^Link to a file to add to / });
     await userEvent.type(link, 'https://example.org/brief.pdf{Enter}');
-    await expect(canvas.getByText('https://example.org/brief.pdf')).toBeInTheDocument();
-    await expect(link).toHaveValue('');
+    await expect(canvas.getByTitle('https://example.org/brief.pdf')).toHaveTextContent('brief.pdf');
+    await expect(
+      canvas.queryAllByRole('textbox', { name: /^Link to a file to add to / }),
+    ).toHaveLength(0);
+    await expect(canvas.getByRole('button', { name: 'Paste a link' })).toHaveFocus();
   },
 };
 
@@ -399,16 +403,18 @@ export const ThirdPartyPictureAsLinkApp: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvasElement.querySelectorAll('img')).toHaveLength(0);
-    await expect(canvas.getAllByText(THIRD_PARTY_PICTURE)).toHaveLength(4);
+    // Each named after the address's last segment, the address in its tooltip.
+    await expect(canvas.getAllByText('chart.png')).toHaveLength(4);
+    await expect(canvas.getAllByTitle(THIRD_PARTY_PICTURE)).toHaveLength(4);
   },
 };
 
 /**
  * **A filled file in an app list row of structures keeps its actions**: each
- * candidate's CV, filled from an example or a past run, shows Replace,
- * Remove and "Paste a link instead", as the same structure does outside a
- * list, rather than a bare file line whose only way out was removing the
- * whole candidate.
+ * candidate's CV, filled from an example or a past run, shows Replace and
+ * Remove, as the same structure does outside a list, rather than a bare file
+ * line whose only way out was removing the whole candidate. A held file
+ * offers no link under it in an app, as the canvas's InputLinks draws it.
  */
 export const FilledFileInAListRow: Story = {
   args: {
@@ -429,7 +435,7 @@ export const FilledFileInAListRow: Story = {
     // Two rows per pane.
     await expect(canvas.getAllByRole('button', { name: 'Replace' })).toHaveLength(4);
     await expect(canvas.getAllByRole('button', { name: 'Remove' })).toHaveLength(4);
-    await expect(canvas.getAllByRole('button', { name: 'Paste a link instead' })).toHaveLength(4);
+    await expect(canvas.queryAllByRole('button', { name: 'Paste a link instead' })).toHaveLength(0);
   },
 };
 
@@ -455,7 +461,7 @@ export const FilledFileInAListRow: Story = {
 export const TryAWrongFileType: Story = { args: { pipeCode: 'one_document' } };
 
 /** The hint under every document dropzone: each family once, `.doc` and `.docx` both Word. */
-const DOCUMENT_HINT = 'PDF, Word, Excel, PowerPoint, CSV, JPG, PNG';
+const DOCUMENT_HINT = 'PDF, Word, Excel, PowerPoint, CSV, JPG or PNG';
 
 /**
  * **A document slot takes Office files and CSV**, against `Document` above,

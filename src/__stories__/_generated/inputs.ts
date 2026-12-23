@@ -17,6 +17,7 @@ export const PIPE_REFS = [
   'inputs.document_inputs',
   'inputs.image_inputs',
   'inputs.list_inputs',
+  'inputs.native_date_inputs',
   'inputs.nested_inputs',
   'inputs.number_inputs',
   'inputs.presence_inputs',
@@ -1962,6 +1963,126 @@ export const CONTRACTS: PipeIOContracts = {
       optional: false,
     },
   },
+  'inputs.native_date_inputs': {
+    inputs: {
+      quote_date: {
+        concept_ref: 'native.Date',
+        item_count: null,
+        json_schema: {
+          description:
+            'A calendar date, optionally with a time of day — as precise as its source states.',
+          properties: {
+            date: {
+              description: 'The calendar date, in ISO 8601 (e.g. 2026-07-07). Always required.',
+              format: 'date',
+              title: 'Date',
+              type: 'string',
+            },
+            time: {
+              anyOf: [
+                {
+                  format: 'time',
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The time of day, in ISO 8601 (e.g. 15:40:00, or 15:40:00+02:00 with a UTC offset). Include it only when the source states a time — never invent a time. Keep the UTC offset exactly when the source states one.',
+              title: 'Time',
+            },
+          },
+          required: ['date'],
+          title: 'native.Date',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'plain',
+      },
+    },
+    output: {
+      concept_ref: 'native.Text',
+      item_count: null,
+      json_schema: {
+        description: 'A text',
+        properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
+          text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The text',
+            title: 'Text',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
+          },
+        },
+        title: 'native.Text',
+        type: 'object',
+      },
+      multiplicity: 'single',
+      optional: false,
+    },
+  },
   'inputs.nested_inputs': {
     inputs: {
       claim_record: {
@@ -3812,6 +3933,37 @@ export const INPUT_FORM: InputForm = {
       },
     ],
   },
+  'inputs.native_date_inputs': {
+    fields: [
+      {
+        concept_ref: 'native.Date',
+        description:
+          'A calendar date, optionally with a time of day — as precise as its source states.',
+        fields: [
+          {
+            datetime: false,
+            description: 'The calendar date, in ISO 8601 (e.g. 2026-07-07). Always required.',
+            kind: 'date',
+            name: 'date',
+            required: true,
+          },
+          {
+            description:
+              'The time of day, in ISO 8601 (e.g. 15:40:00, or 15:40:00+02:00 with a UTC offset). Include it only when the source states a time — never invent a time. Keep the UTC offset exactly when the source states one.',
+            format: 'time',
+            kind: 'text',
+            name: 'time',
+            required: false,
+          },
+        ],
+        gating: true,
+        kind: 'object',
+        name: 'quote_date',
+        presence: 'plain',
+        required: true,
+      },
+    ],
+  },
   'inputs.nested_inputs': {
     fields: [
       {
@@ -4424,6 +4576,15 @@ export const OUTPUT_FORM: OutputForm = {
       required: true,
     },
   },
+  'inputs.native_date_inputs': {
+    field: {
+      concept_ref: 'native.Text',
+      description: 'A text',
+      kind: 'prose',
+      name: 'output',
+      required: true,
+    },
+  },
   'inputs.nested_inputs': {
     field: {
       concept_ref: 'native.Text',
@@ -4499,6 +4660,8 @@ export const PIPE_DESCRIPTIONS: Record<string, string> = {
   'inputs.image_inputs':
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'inputs.list_inputs':
+    'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
+  'inputs.native_date_inputs':
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'inputs.nested_inputs':
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',

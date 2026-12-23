@@ -212,7 +212,7 @@ export const OptionalFieldsPhone: Story = {
   },
 };
 
-/** The same on a desktop: the toggle is a quiet 28 pixel button and the switch its 44 by 24 track. */
+/** The same on a desktop: the toggle is a quiet 28 pixel button and the switch the app's 40 by 24 track. */
 export const OptionalFieldsDesktop: Story = {
   name: 'Optional fields and a switch, desktop',
   ...pinnedTo('desktop'),
@@ -225,7 +225,7 @@ export const OptionalFieldsDesktop: Story = {
     await openOptionalFields(canvasElement);
     for (const control of within(canvasElement).getAllByRole('switch')) {
       const { width, height } = control.getBoundingClientRect();
-      await expect({ width, height }).toEqual({ width: 44, height: 24 });
+      await expect({ width, height }).toEqual({ width: 40, height: 24 });
       // No invisible area on a desktop.
       await expect(getComputedStyle(control, '::after').content).toBe('none');
     }
@@ -261,12 +261,12 @@ function fontSize(element: Element): number {
 
 /**
  * **A trip request on a phone**: a structure (the request) holding another
- * (the stay), a list of structures (the travellers) and two choices set as
- * segmented rows. The stay's city keeps most of the phone's width, because a
+ * (the stay), a list of structures (the travellers) and two choices, each a
+ * select in its row. The stay's city keeps most of the phone's width, because a
  * structure inside a structure hangs its fields from a rule under its name
  * rather than drawing a second box; the names read as headings over the
- * fields' labels, the request's larger than the stay's; and every option of
- * the two choices is 44 pixels tall or more.
+ * fields' labels, the request's larger than the stay's; and each choice's
+ * select is a 44 pixel touch target or more.
  */
 export const TripRequestPhone: Story = {
   name: 'A structure in a structure and its choices, phone',
@@ -288,22 +288,25 @@ export const TripRequestPhone: Story = {
     // as large as their labels and heavier.
     await expect(fontSize(request!)).toBeGreaterThan(fontSize(stay!));
     await expect(fontWeight(stay!)).toBeGreaterThan(fontWeight(cityLabel!));
-    // The currency's four options and the pace's three, in each theme pane.
-    const options = canvas.getAllByRole('radio');
-    await expect(options).toHaveLength(2 * (4 + 3));
-    for (const option of options) await expectTouchTarget(option);
+    // Every choice of the request and its travellers is in a structure's row,
+    // so each is a select, as the canvas's InputNested draws one.
+    const selects = canvas.getAllByRole('combobox');
+    await expect(selects.length).toBeGreaterThanOrEqual(2 * 2);
+    for (const select of selects) await expectTouchTarget(select);
   },
 };
 
-/** The same request on a desktop: each option 34 pixels tall, as the Studio input draws it. */
+/** The same request on a desktop: each choice's select 36 pixels tall, as a structure's row draws its controls. */
 export const TripRequestDesktop: Story = {
   name: 'A structure in a structure and its choices, desktop',
   ...pinnedTo('desktop'),
   args: { ...trip, presentation: 'app' },
   play: async ({ canvasElement }) => {
     await atWidth('desktop');
-    for (const option of within(canvasElement).getAllByRole('radio')) {
-      await expect(Math.round(option.getBoundingClientRect().height)).toBe(34);
+    const selects = within(canvasElement).getAllByRole('combobox');
+    await expect(selects.length).toBeGreaterThan(0);
+    for (const select of selects) {
+      await expect(Math.round(select.getBoundingClientRect().height)).toBe(36);
     }
   },
 };

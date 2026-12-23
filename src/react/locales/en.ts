@@ -2,8 +2,19 @@
  * The controls' strings in English: the package's defaults, and the pack every unknown or missing
  * locale falls back to (see `fieldStringsFor` in `./index.ts`).
  */
-import type { FieldStrings } from '../field-strings';
+import type { DropZoneWhat, FieldStrings } from '../field-strings';
 import type { FieldTypeWord } from '../field-type';
+
+/**
+ * What an app's drop zone asks for, one and several of each file kind, as the
+ * Pipelex Studio canvas's Input field words it: "Drop a file or browse",
+ * "Drop images or browse".
+ */
+const DROP_WHAT: Record<DropZoneWhat['kind'], readonly [string, string]> = {
+  document: ['a file', 'files'],
+  image: ['an image', 'images'],
+  audio: ['a recording', 'recordings'],
+};
 
 /** `512 bytes`, `36 KB`, `1.4 MB` — binary multiples, as a file manager counts them. */
 function formatBytes(bytes: number): string {
@@ -204,9 +215,9 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   photoNotKept: "This photo couldn't be kept. Take it again or remove it.",
   photoPagesChip: (name, count) => `${name} · ${count === 1 ? '1 page' : `${count} pages`}`,
   photoChip: (name) => `${name} · photo`,
-  chooseFromSource: "Choose from your team's files",
+  chooseFromSource: "Pick from your team's files",
   chooseFromSourceAria: (label) =>
-    label ? `Choose from your team's files for ${label}` : "Choose from your team's files",
+    label ? `Pick from your team's files for ${label}` : "Pick from your team's files",
   fileSize: formatBytes,
   fillWithExample: 'Fill with an example',
   examplesTitle: 'Examples',
@@ -352,7 +363,19 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   webpageUrlAria: (label) =>
     label ? `Address of the web page for ${label}` : 'Address of the web page',
   listUrlAria: (label) => (label ? `Link to a file to add to ${label}` : 'Link to a file to add'),
-  addLink: 'Add link',
+  addLink: 'Add',
+  dropZoneLine: ({ kind, many }) => ({
+    before: `Drop ${DROP_WHAT[kind][many ? 1 : 0]} or `,
+    link: 'browse',
+    after: '',
+  }),
+  orPasteALink: 'or paste a link',
+  givenLinkPlaceholder: 'https://… or pipelex-storage://…',
+  linkRefused: 'Use an https:// or pipelex-storage:// link.',
+  cancelLink: 'Cancel the link',
+  pasteALink: 'Paste a link',
+  linkFetchedAtRun: (host) => `${host} · fetched when the run starts`,
+  linkReadFromStorage: 'Pipelex storage · read when the run starts',
   aggregateSum: 'Total',
   aggregateAverage: 'Average',
   typeName: (type) => TYPE_NAMES[type],
