@@ -266,8 +266,8 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * The panel at the width a studio detail pane gives it — where the faults were
- * reported. The scalars share a line with their labels and end at the right
- * edge; `summary` is prose and keeps the full width; `line_items` is a table.
+ * reported. The scalars share a line with their labels and start right after
+ * them; `summary` is prose and keeps the full width; `line_items` is a table.
  */
 export const AnnualReportLedger: Story = {
   name: 'An annual report ledger',
@@ -276,19 +276,23 @@ export const AnnualReportLedger: Story = {
     const canvas = within(canvasElement);
 
     // The value shares a ROW with its label rather than sitting beneath it, and
-    // it ends at the right edge of its cell. Both are read off the rendering
-    // rather than the markup, because the stacked layout and this one render the
-    // same text in the same order - the grid template is what tells them apart.
+    // it starts right after the label column, which is sized to the labels,
+    // from 72px up to 200px. Both are read off the rendering rather than the
+    // markup, because the stacked layout and this one render the same text in
+    // the same order - the grid template is what tells them apart.
     // The harness renders every story twice, light beside dark - one is enough.
     const value = canvas.getAllByText(/Northwind Traders Inc\./)[0] as HTMLElement;
-    const cell = value.parentElement?.parentElement as HTMLElement;
+    const cell = value.closest('.text-left') as HTMLElement;
     expect(
-      Math.abs(value.getBoundingClientRect().right - cell.getBoundingClientRect().right),
+      Math.abs(value.getBoundingClientRect().left - cell.getBoundingClientRect().left),
     ).toBeLessThanOrEqual(1);
 
     const grid = cell.parentElement as HTMLElement;
     expect(grid.className).toMatch(/grid-cols-/);
-    expect(getComputedStyle(grid).gridTemplateColumns.split(' ')).toHaveLength(2);
+    const tracks = getComputedStyle(grid).gridTemplateColumns.split(' ');
+    expect(tracks).toHaveLength(2);
+    expect(Number.parseFloat(tracks[0]!)).toBeGreaterThanOrEqual(72);
+    expect(Number.parseFloat(tracks[0]!)).toBeLessThanOrEqual(200);
 
     // The list is a table, and its header is a band spanning the table's whole
     // width - not a rule stopping where the header cells happen to run out.

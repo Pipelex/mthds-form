@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **A picture result shows the picture, its JSON one toggle away**: it is sized to the column, at most 520px tall, with its caption and a muted line of its format and size ("PNG · 1240 × 1754 px"), and "Show JSON" over it switches to its data and reads "Show picture" to come back. A picture that cannot be loaded shows its data with "The picture could not be shown.". See [docs/result-view.md](docs/result-view.md#a-view-and-its-source).
+- **A text holding HTML is formatted, its source one toggle away**: a `text` or `prose` value that opens on an HTML element (a document reader's part of a page) is drawn as headings, paragraphs, lists, tables with bold header cells and numbers aligned right, and figures as a quiet box under "Figure: …", with "Show source" / "Show formatted" on the result; a list of them shows each under "Text 1", "Text 2". The markup is parsed inert and walked into elements from an allow-list, so scripts, styles, comments, event handlers and every attribute are dropped and nothing loads. See [docs/result-view.md](docs/result-view.md#a-text-holding-html).
+- **Pages show their picture beside their text and images, in both presentations**: each page opens on a "Page 1" band, its text and the pictures found on it (or "Images — 0 items") under "Text and images" on the left and its "Page view" on the right, moving above the text below 560px, with "Show JSON" / "Show pages" on the result. `app` used to show the page view only on a page with nothing else. See [docs/result-view.md](docs/result-view.md#a-page-of-an-extracted-document).
+- **An empty list reads a dash and a muted "0 items" on one line**, at every depth and on its label's line inside a structure, and a dash in a table's cell, where it was a count over "No items yet".
+- **A structure's label column is sized to its labels, from 72px up to 200px, and its values start right after them**, where the column took up to 40% of the width and one-line values sat at its right edge; a table's stacked blocks size their label column the same way, shared by every line of a block. See [docs/result-view.md](docs/result-view.md#layout-a-result-is-read-not-filled-in).
+- **A list of records inside a structure is a table that scrolls sideways and breaks no word**, under any `tableLayout`, an open row's record included, and every table that scrolls shows a soft shadow on the side that hides more. See [docs/result-view.md](docs/result-view.md#a-table-inside-a-structure).
+- **`FieldStrings` has new keys (Breaking)**: `showJson`, `showPicture`, `showSource`, `showFormatted`, `showPages`, `textNumber(position)`, `htmlFigure(caption)`, `pageView`, `textAndImages`, `pageImages` and `imageNotShown`, in English and French. A host that builds a whole `FieldStrings` without spreading one of the package's packs must add them.
+
 ## [v0.59.0] - 2026-12-23
 
 ### Changed

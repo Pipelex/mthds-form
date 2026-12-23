@@ -120,7 +120,9 @@ describe('a native.Page[] result', () => {
       // No tag, no comment, and no record of the page's members.
       expect(container.textContent).not.toMatch(/<\/?t[rdh]\b|<table|<!--|PageNumber/);
       expect(container.textContent).not.toContain('raw_html');
-      expect(container.textContent).not.toContain('Text and images');
+      // The page's own headings: its text and images, beside its picture.
+      expect(container.textContent).toContain(s.textAndImages);
+      expect(container.textContent).not.toContain('text_and_images');
     });
   }
 
@@ -130,9 +132,11 @@ describe('a native.Page[] result', () => {
     expect(container.textContent).toContain(pageViewName);
   });
 
-  it("leaves the page view out of an app's page that has text", () => {
+  it("shows the page view beside an app's page that has text, under its caption", () => {
     const { container } = panel('app', pages, payload);
-    expect(container.textContent).not.toContain(pageViewName);
+    expect(container.textContent).toContain(s.pageView);
+    // A stored picture no resolver answers is its file's reference.
+    expect(container.textContent).toContain(pageViewName);
   });
 
   it('shows the page view in an app when the extractor found nothing else', () => {
