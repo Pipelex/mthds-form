@@ -19,6 +19,8 @@ interface OptionalToggleProps {
    * only shows and hides them, and stays open to the person.
    */
   disabled?: boolean;
+  /** Where it stands among its siblings: the grid's margins, in `app`. */
+  className?: string;
 }
 
 /**
@@ -35,6 +37,7 @@ export function OptionalToggle({
   onToggle,
   noun = 'field',
   disabled,
+  className,
 }: OptionalToggleProps) {
   const s = useFieldStrings();
   const isApp = useFieldPresentation() === 'app';
@@ -45,8 +48,35 @@ export function OptionalToggle({
     : noun === 'field'
       ? s.optionalFieldsCount(count)
       : s.optionalInputsCount(count);
+  if (isApp && noun === 'input') {
+    // The form's own disclosure, under its inputs, as the canvas draws its
+    // optional inputs' toggle: 14px words beside a 16px chevron that turns
+    // down when it is open, with no fill of its own.
+    return (
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={disabled}
+        aria-expanded={expanded}
+        data-optional-inputs=""
+        className={cn(
+          'inline-flex w-fit items-center gap-2.5 rounded-md px-1 py-1.5 text-[14px] font-medium leading-[17px] text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-muted-foreground max-md:min-h-11',
+          focusOutlineClass,
+          className,
+        )}
+      >
+        <ChevronRight
+          className={cn('size-4 transition-transform', expanded && 'rotate-90')}
+          strokeWidth={1.8}
+          aria-hidden="true"
+        />
+        {text}
+      </button>
+    );
+  }
   if (isApp) {
-    // A quiet disclosure with a chevron that turns down when it is open.
+    // A structure's disclosure, quieter, with a chevron that turns down when
+    // it is open.
     return (
       <button
         type="button"

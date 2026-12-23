@@ -357,6 +357,8 @@ export interface FieldStrings {
   chooseFromSourceAria: (label: string) => string;
   /** A file's size: `340 KB`. */
   fileSize: (bytes: number) => string;
+  /** How many pages a held PDF has, on the line under its name: `24 pages`. */
+  pageCount: (count: number) => string;
 
   // The example source (docs/sources.md): "Fill with an example" and its list.
   /** The control that opens the method's examples. */

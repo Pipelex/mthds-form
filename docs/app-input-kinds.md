@@ -10,7 +10,7 @@ Every state below is a story under **App inputs** in Storybook, named after its 
 
 A slot in `boards.slots.json` may state its `file_formats`, as a method's input can, so InputDocument's inputs take "PDF, Word or Excel" as the board says.
 
-Four things a board shows cannot come from a method, and the stories do not fake them: a placeholder the method wrote (the wire carries none, so the kernel's own placeholder shows), a label's capital in the middle of a sentence ("The NDA" is the slot `the_nda`, which reads "The nda"), a document's page count, which the kernel learns only from a host, and a default on an input of the pipe itself (a default is a fact of a structure's field, so InputOptional's "Language" shows its badge where the board shows none; the structure's defaulted "Payment terms" shows the rule). InputImage's board also names HEIC, which the runtime does not take, so the kernel lists the image formats it does take.
+Three things a board shows cannot come from a method, and the stories do not fake them: a placeholder the method wrote (the wire carries none, so the kernel's own placeholder shows), a label's capital in the middle of a sentence ("The NDA" is the slot `the_nda`, which reads "The nda"), and a default on an input of the pipe itself (a default is a fact of a structure's field, so InputOptional's "Language" shows its badge where the board shows none; the structure's defaulted "Payment terms" shows the rule). InputImage's board also names HEIC, which the runtime does not take, so the kernel lists the image formats it does take.
 
 ## The rules every kind follows
 
@@ -164,3 +164,16 @@ The Input boards draw every input of a state; a whole form folds its empty optio
 ## The App boards
 
 The App boards draw whole method apps. Where they draw an input, the kernel draws it by the rules above: AppImageInput, AppImagesFilled, AppFileTooLarge, AppPasteJson, AppLinkStorage and the input of AppRecording, AppRecordingGiven, AppRecordingTooLarge, AppSpeech, AppVoiceNote and AppVoiceNotePhone. The rest is the host's: the team's files sheet in AppTeamFiles is the host's picker (`fileSource.renderPicker`), and AppLink404, AppLinkDenied and the AppRecording boards for a long, unreadable, silent or running recording are messages a run returns after Run.
+
+`App inputs/App boards` holds the lines an App board draws of a whole form, each story asserting its line in both themes:
+
+| Story | Board | What the kernel draws |
+| --- | --- | --- |
+| `Supplier due diligence` | AppSupplier | A list of files weighs as a file: beside a stack of small inputs it takes half the row. The optional inputs' toggle is in 14px words beside a 16px chevron, 22px under the grid and 14px over the optional inputs once open. |
+| `Contract clause extractor` | AppShellSpotlight, AppShellConsole | "A document" under "Contract" stays, since a document's drop zone says "file" and its formats, never "document". |
+| `A held document` | AppSpeech | A held PDF says its pages before its size, "24 pages · 1.3 MB", where the host gives `pdfWorker` ([upload-seam.md](upload-seam.md#what-the-card-says-under-a-files-name)). |
+| `A held recording` | AppRecordingGiven, AppVoiceNote, AppVoiceNotePhoneGiven | A held recording says the size its value carries beside its length. |
+| `An empty drop zone` | every App board with an empty file input, and InputDocument | The zone's edge is outlined only while its file input has the keyboard's focus; "or paste a link" stands 8px under the formats line and 6px over the team's files. |
+| `A line of text` | AppShellLetterhead | Kept from Input · Text: at most 560px wide, "Type a value…" while empty. |
+
+Two lines stay as the Input boards and the contract have them where an App board draws them otherwise. A line of text keeps Input · Text's 560px and its "Type a value…": AppShellLetterhead's sketch draws a full-width box with no placeholder, and the two boards cannot both hold. And an off switch keeps the contract's track (`--muted-foreground`), where AppSupplier draws its line colour, which reaches about 1.35:1 on the card in either theme, under the 3:1 a control's edge needs (WCAG 1.4.11).

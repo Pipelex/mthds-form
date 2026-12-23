@@ -239,6 +239,7 @@ export const FR_FIELD_STRINGS: FieldStrings = {
       ? `Choisir parmi les fichiers de l’équipe pour ${label}`
       : 'Choisir parmi les fichiers de l’équipe',
   fileSize: formatBytes,
+  pageCount: (count) => `${count} ${plural(count, 'page', 'pages')}`,
   fillWithExample: 'Remplir avec un exemple',
   examplesTitle: 'Exemples',
   examplesHint: 'En choisir un remplit le formulaire. Rien ne s’exécute avant que vous le lanciez.',

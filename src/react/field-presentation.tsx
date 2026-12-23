@@ -186,11 +186,16 @@ export function descriptionAddsToLabel(
   return words.some((word) => !said.has(word));
 }
 
-/** The words a control of each kind says by being that control. */
+/**
+ * The words a control of each kind says by being that control. A document's
+ * drop zone says "file" and names its formats, never "document", so "A
+ * document" under "Contract" says what the zone does not, and stays, as the
+ * Studio canvas shows it; an image's says "image", and "An image" goes.
+ */
 const KIND_WORDS: Record<ConceptCategory, readonly string[]> = {
   text: ['text'],
   date: ['date', 'day'],
-  document: ['document', 'file'],
+  document: ['file'],
   image: ['image', 'picture', 'photo'],
   audio: ['audio', 'recording', 'sound', 'file'],
   number: ['number'],
