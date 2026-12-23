@@ -1691,11 +1691,14 @@ function ImageValue({
           aria-haspopup="dialog"
           className={cn(
             // BLOCK when the picture fills its column. A table cell's
-            // thumbnail sizes itself, and is 44px square at the least below
-            // `sm`, where it is tapped.
-            compact
-              ? 'inline-flex items-center justify-center align-top max-sm:min-h-11 max-sm:min-w-11'
-              : 'block w-full',
+            // thumbnail sizes itself. Every picture's button is 44px square at
+            // the least below `sm`, where it is tapped, whatever the picture
+            // measures and whether or not it has arrived: a lone picture's
+            // button is as wide as its picture, which is nothing until it
+            // loads, so without the floor its hit area was the 2px of the
+            // picture's border while the picture was on its way.
+            compact ? 'inline-flex items-center justify-center align-top' : 'block w-full',
+            'max-sm:min-h-11 max-sm:min-w-11',
             'cursor-zoom-in',
             // On its own, the button is as wide as the picture it holds, so
             // its focus ring draws round the picture, not across the column.
@@ -2125,7 +2128,12 @@ function LoadingImage({
         }}
         className={cn(
           className,
-          state === 'loading' && (reserved ? 'opacity-0' : 'min-h-40 opacity-0'),
+          // A picture whose box nothing reserves stands in a 160px square
+          // while it loads, never wider than its column, so the spinner has a
+          // frame to turn in and the button holding it a width to be tapped:
+          // at its own `width: auto` an unloaded picture is as wide as its
+          // border.
+          state === 'loading' && (reserved ? 'opacity-0' : 'min-h-40 w-40 max-w-full opacity-0'),
         )}
       />
     </span>
