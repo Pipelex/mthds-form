@@ -4461,7 +4461,10 @@ function ResultNode({
   // source, pages and their data. Offered on the result itself, at depth 0,
   // where the reader asked for it, and not on every value inside a structure.
   const [raw, setRaw] = useState(false);
-  const [pictureFailed, setPictureFailed] = useState(false);
+  // The picture that failed to load, by its address: a new address (a host
+  // re-signing an expired link, another run's picture) is tried again rather
+  // than left on its data.
+  const [failedPicture, setFailedPicture] = useState<string | undefined>(undefined);
   const toggles = depth === 0;
   const flip = () => setRaw((shown) => !shown);
 
@@ -4971,14 +4974,18 @@ function ResultNode({
                     <span className="block text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">
                       {s.textNumber(index + 1)}
                     </span>
-                    {source === undefined || source === '' ? (
-                      <Absent />
-                    ) : raw && listToggle ? (
-                      <SourceText text={source} />
-                    ) : holdsHtml(source) ? (
-                      <FormattedHtml html={source} />
+                    {source !== undefined && holdsHtml(source) ? (
+                      raw && listToggle ? (
+                        <SourceText text={source} />
+                      ) : (
+                        <FormattedHtml html={source} />
+                      )
                     ) : (
-                      <Markdown text={source} />
+                      // Any other item (a plain text, one kept in storage) is
+                      // drawn by its own arm, as it is in any list of texts.
+                      <ResultAt segment={String(index)}>
+                        <ResultField field={field.item} value={item} depth={depth + 1} hideLabel />
+                      </ResultAt>
                     )}
                   </article>
                 );
@@ -5148,7 +5155,10 @@ function ResultNode({
 
       // A picture, on the result itself: the picture by default, its data one
       // toggle away, and its data with a short note when it cannot be loaded.
-      if (field.kind === 'image' && toggles && readImageContent(unwrapped)) {
+      const picture = field.kind === 'image' && toggles ? readImageContent(unwrapped) : undefined;
+      if (picture) {
+        const pictureKey = `${picture.url}\n${picture.publicUrl ?? ''}`;
+        const pictureFailed = failedPicture === pictureKey;
         return (
           <div className="space-y-2">
             {header}
@@ -5162,7 +5172,7 @@ function ResultNode({
             {raw || pictureFailed ? (
               <JsonView value={unwrapped} />
             ) : (
-              <ImageValue value={unwrapped} onFail={() => setPictureFailed(true)} />
+              <ImageValue value={unwrapped} onFail={() => setFailedPicture(pictureKey)} />
             )}
           </div>
         );

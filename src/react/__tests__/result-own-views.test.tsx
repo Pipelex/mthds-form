@@ -79,6 +79,15 @@ describe('holdsHtml', () => {
     expect(holdsHtml('<p>never closed')).toBe(false);
     expect(holdsHtml('<name> is a placeholder</name>')).toBe(false);
   });
+
+  it('leaves a Markdown page that opens on a figure or a table alone', () => {
+    const page =
+      '<!-- PageHeader="X" -->\n<figure><figcaption>Logo</figcaption></figure>\n\n# Invoice\n\n**Total**: 12 €';
+    expect(holdsHtml(page)).toBe(false);
+    expect(holdsHtml('<table><tr><td>1</td></tr></table>\n\n- first\n- second')).toBe(false);
+    // Code inside the markup is not Markdown.
+    expect(holdsHtml('<p>Run it:</p><pre># not a heading\n- not a list</pre>')).toBe(true);
+  });
 });
 
 describe('FormattedHtml', () => {
@@ -129,6 +138,15 @@ describe('a text holding HTML', () => {
     expect(screen.getAllByRole('button', { name: s.showSource })).toHaveLength(1);
   });
 
+  it('in a list, draws an item that holds no HTML as the text it is', () => {
+    render(
+      <ResultField field={list('page_texts', text('item'))} value={[PAGE_PART, '1. not a list']} />,
+    );
+    const second = screen.getByRole('article', { name: s.textNumber(2) });
+    expect(within(second).queryByRole('list')).toBeNull();
+    expect(second.textContent).toContain('1. not a list');
+  });
+
   it('inside a structure, is formatted with no toggle of its own', () => {
     render(
       <ResultField
@@ -167,6 +185,22 @@ describe('a picture result', () => {
     expect(screen.getByRole('status').textContent).toBe(s.imageNotShown);
     expect(screen.getByRole('group', { name: s.viewJson })).toBeTruthy();
     expect(screen.queryByRole('button', { name: s.showJson })).toBeNull();
+  });
+
+  it('tries a new address again after the last one failed', () => {
+    const { container, rerender } = render(
+      <ResultField field={image('page_image')} value={picture} />,
+    );
+    fireEvent.error(container.querySelector('img')!);
+    expect(container.querySelector('img')).toBeNull();
+    rerender(
+      <ResultField
+        field={image('page_image')}
+        value={{ ...picture, url: 'https://files.example/page-1.png?signed=2' }}
+      />,
+    );
+    expect(container.querySelector('img')).toBeTruthy();
+    expect(screen.getByRole('button', { name: s.showJson })).toBeTruthy();
   });
 });
 

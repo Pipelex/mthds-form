@@ -27,16 +27,40 @@ import { cn } from './utils';
  * `prose` value, and never about which kind a field is: the descriptor says
  * the value is text, and only its first characters say the text is markup.
  * A text holds HTML when, past whitespace and comments, it opens on the tag of
- * an HTML element this view draws and closes some element later on. A text
- * that merely mentions a tag (`Use <br> here`) does not open on one, and a
- * Markdown text with a table inside it opens on its words: both stay Markdown.
+ * an HTML element this view draws, closes some element later on, and writes
+ * no Markdown of its own outside its tags. A text that merely mentions a tag
+ * (`Use <br> here`) does not open on one, a Markdown text with a table inside
+ * it opens on its words, and a document reader's Markdown page that opens on
+ * a `<figure>` or a `<table>` and goes on with `# Invoice` or `**Total**`
+ * writes Markdown: all three stay Markdown, read by the Markdown walker or
+ * `splitExtractedText`, which draw their tables too.
  */
 export function holdsHtml(text: string): boolean {
   const opening = /^\s*(?:<!--[\s\S]*?-->\s*)*<([a-z][a-z0-9]*)(?=[\s/>])[^<>]*>/i.exec(text);
   if (!opening) return false;
   const name = (opening[1] ?? '').toLowerCase();
-  return OPENING_ELEMENTS.has(name) && /<\/[a-z][a-z0-9]*\s*>/i.test(text);
+  if (!OPENING_ELEMENTS.has(name) || !/<\/[a-z][a-z0-9]*\s*>/i.test(text)) return false;
+  return !writesMarkdown(text);
 }
+
+/**
+ * Whether a text writes Markdown outside its tags: a line that opens a
+ * Markdown block (a heading, a list item, a quote, a fence, a pipe table's
+ * row) or a strong span. Read with the comments and the contents of `<pre>`
+ * and `<code>` taken out, where such a line is code, not Markdown.
+ */
+function writesMarkdown(text: string): boolean {
+  const outside = text
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(pre|code)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  return MARKDOWN_BLOCK.test(outside) || MARKDOWN_STRONG.test(outside);
+}
+
+/** A line that opens a Markdown block: `# `, `- `, `* `, `+ `, `1. `, `> `, a fence, or a pipe row. */
+const MARKDOWN_BLOCK = /^[ \t]{0,3}(?:#{1,6}[ \t]|[-*+][ \t]|\d{1,9}[.)][ \t]|>|```|~~~|\|)/m;
+
+/** A strong span written in Markdown: `**Total**` or `__Total__`. */
+const MARKDOWN_STRONG = /(\*\*|__)(?=\S)[^\n]*?\S\1/;
 
 /** The elements a text holding HTML may open on: what a document reader and a model write first. */
 const OPENING_ELEMENTS: ReadonlySet<string> = new Set([
