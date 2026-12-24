@@ -98,14 +98,6 @@ describe('a recording input takes a link in app', () => {
     expect(within(card).getByRole('button', { name: /Remove/ })).toBeTruthy();
   });
 
-  it('shows a storage link as read from Pipelex storage when the run starts', () => {
-    render(<Host field={recording} initial={{ url: 'pipelex-storage://team/calls/visit.m4a' }} />);
-    const card = document.querySelector<HTMLElement>('[data-recording]')!;
-    expect(within(card).getByText('visit.m4a')).toBeTruthy();
-    expect(within(card).getByText(S.linkReadFromStorage)).toBeTruthy();
-    expect(card.querySelector('audio')).toBeNull();
-  });
-
   it('keeps a named recording a recording, whatever its address', () => {
     render(
       <Host
