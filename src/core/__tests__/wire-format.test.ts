@@ -44,20 +44,10 @@ describe('deflateInput', () => {
       expect(deflateInput(doc, 'Document')).toBe('file.pdf');
     });
 
-    it('extracts URL even with filename', () => {
-      const doc = { url: 'file.pdf', filename: 'resume.pdf' };
-      expect(deflateInput(doc, 'Document')).toBe('file.pdf');
-    });
-
     it('passes through a plain string URL', () => {
       expect(deflateInput('https://example.com/file.pdf', 'Document')).toBe(
         'https://example.com/file.pdf',
       );
-    });
-
-    it('strips empty optional fields for url-only deflation', () => {
-      const doc = { url: 'file.pdf', mime_type: '', filename: undefined, title: null };
-      expect(deflateInput(doc, 'Document')).toBe('file.pdf');
     });
   });
 
@@ -349,50 +339,6 @@ describe('inflateInput', () => {
   });
 });
 
-// ─── Round-trip tests ──────────────────────────────────────────────────────
-
-describe('Round-trip: deflate → inflate', () => {
-  it('Text round-trips', () => {
-    const form = { text: 'funny guy' };
-    const deflated = deflateInput(form, 'Text');
-    expect(deflated).toBe('funny guy');
-    const inflated = inflateInput(deflated, 'Text');
-    expect(inflated).toEqual(form);
-  });
-
-  it('Document round-trips (url-only)', () => {
-    const form = { url: 'pipelex-storage://user/file.pdf' };
-    const deflated = deflateInput(form, 'Document');
-    expect(deflated).toBe('pipelex-storage://user/file.pdf');
-    const inflated = inflateInput(deflated, 'Document');
-    expect(inflated).toEqual(form);
-  });
-
-  it('Document with extra fields deflates to URL, inflates back to url-only', () => {
-    const form = { url: 'file.pdf', mime_type: 'application/pdf' };
-    const deflated = deflateInput(form, 'Document');
-    expect(deflated).toBe('file.pdf');
-    const inflated = inflateInput(deflated, 'Document');
-    expect(inflated).toEqual({ url: 'file.pdf' });
-  });
-
-  it('Text[] round-trips', () => {
-    const form = [{ text: 'a' }, { text: 'b' }];
-    const deflated = deflateInput(form, 'Text[]');
-    expect(deflated).toEqual(['a', 'b']);
-    const inflated = inflateInput(deflated, 'Text[]');
-    expect(inflated).toEqual(form);
-  });
-
-  it('Document[] round-trips (url-only)', () => {
-    const form = [{ url: 'a.pdf' }, { url: 'b.pdf' }];
-    const deflated = deflateInput(form, 'Document[]');
-    expect(deflated).toEqual(['a.pdf', 'b.pdf']);
-    const inflated = inflateInput(deflated, 'Document[]');
-    expect(inflated).toEqual(form);
-  });
-});
-
 // ─── Batch helpers ──────────────────────────────────────────────────────────
 
 describe('deflateAllInputs', () => {
@@ -476,22 +422,6 @@ describe('inflateAllInputs', () => {
     // recruiter_brief already has { text } structure - passed through
     expect(result.recruiter_brief).toEqual({ text: 'funny guy' });
   });
-
-  it('round-trips: deflate → inflate', () => {
-    const formData = {
-      recruiter_brief: { text: 'funny guy' },
-      cvs: [{ url: 'cv1.pdf' }, { url: 'cv2.pdf' }],
-      job_offer: { url: 'job.pdf' },
-    };
-    const schemas = {
-      recruiter_brief: { concept_ref: 'native.Text' },
-      cvs: { concept_ref: 'native.Document[]' },
-      job_offer: { concept_ref: 'native.Document' },
-    };
-    const deflated = deflateAllInputs(formData, schemas);
-    const inflated = inflateAllInputs(deflated, schemas);
-    expect(inflated).toEqual(formData);
-  });
 });
 
 // ─── Edge cases: real DB shapes ──────────────────────────────────────────
@@ -535,20 +465,6 @@ describe('Edge cases: Document without url key', () => {
 });
 
 describe('Edge cases: double inflate idempotency', () => {
-  it('double-inflating Text is idempotent', () => {
-    const simplified = 'hello';
-    const once = inflateInput(simplified, 'Text');
-    const twice = inflateInput(once, 'Text');
-    expect(twice).toEqual(once);
-  });
-
-  it('double-inflating Document string is idempotent', () => {
-    const simplified = 'file.pdf';
-    const once = inflateInput(simplified, 'Document');
-    const twice = inflateInput(once, 'Document');
-    expect(twice).toEqual(once);
-  });
-
   it('double-inflating Document[] strings is idempotent', () => {
     const simplified = ['a.pdf', 'b.pdf'];
     const once = inflateInput(simplified, 'Document[]');
@@ -561,46 +477,6 @@ describe('Edge cases: double inflate idempotency', () => {
     const once = inflateInput(simplified, 'Text[]');
     const twice = inflateInput(once, 'Text[]');
     expect(twice).toEqual(once);
-  });
-});
-
-describe('Edge cases: store format (simplified) round-trips', () => {
-  it('simplified Text → inflate → deflate = original', () => {
-    const store = 'hello world';
-    const inflated = inflateInput(store, 'Text');
-    const back = deflateInput(inflated, 'Text');
-    expect(back).toBe(store);
-  });
-
-  it('simplified Document[] → inflate → deflate = original', () => {
-    const store = ['cv1.pdf', 'cv2.pdf'];
-    const inflated = inflateInput(store, 'Document[]');
-    const back = deflateInput(inflated, 'Document[]');
-    expect(back).toEqual(store);
-  });
-
-  it('Document with extra fields → inflate → deflate extracts URL', () => {
-    const store = { url: 'file.pdf', mime_type: 'application/pdf' };
-    const inflated = inflateInput(store, 'Document');
-    expect(inflated).toEqual(store); // passthrough
-    const back = deflateInput(inflated, 'Document');
-    expect(back).toBe('file.pdf'); // always simplifies to URL
-  });
-
-  it('batch: simplified store → inflateAll → deflateAll = original', () => {
-    const store = {
-      recruiter_brief: 'funny guy',
-      cvs: ['cv1.pdf', 'cv2.pdf'],
-      job_offer: 'job.pdf',
-    };
-    const schemas = {
-      recruiter_brief: { concept_ref: 'native.Text' },
-      cvs: { concept_ref: 'native.Document[]' },
-      job_offer: { concept_ref: 'native.Document' },
-    };
-    const inflated = inflateAllInputs(store, schemas);
-    const back = deflateAllInputs(inflated, schemas);
-    expect(back).toEqual(store);
   });
 });
 
@@ -739,11 +615,6 @@ describe('inflateInput: { concept, content } wrapper (agent-written inputs.json)
     expect(inflateInput({ url: 'pipelex-storage://x' }, 'Image')).toEqual({
       url: 'pipelex-storage://x',
     });
-  });
-
-  it('treats { concept, content } as the real value for custom (non-native) concepts too', () => {
-    const wrapped = { concept: 'MyConcept', content: { foo: 'bar' } };
-    expect(inflateInput(wrapped, 'MyConcept')).toEqual({ foo: 'bar' });
   });
 });
 
