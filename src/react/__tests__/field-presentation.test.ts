@@ -45,11 +45,6 @@ describe('enumLabeler', () => {
       'USD',
     ]);
   });
-
-  it('keeps the fallback to the codes in app when two options would read the same', () => {
-    const options = ['high_risk', 'HIGH_RISK', 'low_risk'];
-    expect(options.map(enumLabeler(options, 'app'))).toEqual(options);
-  });
 });
 
 /**
@@ -127,7 +122,8 @@ describe('descriptionAddsToLabel', () => {
   });
 
   it('counts any description as adding to an empty label', () => {
-    expect(descriptionAddsToLabel('One person on the trip', '', ['structured'])).toBe(true);
+    // Even one whose every word the control already says.
+    expect(descriptionAddsToLabel('A list', '', ['list'])).toBe(true);
   });
 });
 

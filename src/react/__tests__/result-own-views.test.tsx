@@ -294,6 +294,7 @@ describe('pages', () => {
     const { container } = render(
       <ResultField field={page('page')} value={{ text_and_images: { images: [] } }} hideLabel />,
     );
+    expect(screen.getAllByText(s.resultAbsent)).toHaveLength(1);
     expect(screen.queryByText(s.textAndImages)).toBeNull();
     expect(screen.queryByText(s.pageImages)).toBeNull();
     expect(container.querySelector('[data-empty-list]')).toBeNull();

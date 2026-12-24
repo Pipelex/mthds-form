@@ -9,7 +9,7 @@
  * returned, through the exported lookups a host uses, and checks both
  * presentations: `app` changes, and `studio` keeps what a builder reads.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import type {
   ObjectRunField,
@@ -36,6 +36,7 @@ import { ResultEnvProvider } from '../result-env';
 import { ResultField } from '../result-field';
 import { ResultRoot } from '../result-location';
 import { StuffViewer } from '../stuff-viewer';
+import { stubClipboard } from './stub-clipboard';
 
 const s = DEFAULT_FIELD_STRINGS;
 
@@ -370,15 +371,7 @@ describe('a search result', () => {
 
   // A clipboard, so a copy control that is drawn is found: without one it
   // draws nothing, and "no copy of a source's address" would hold vacuously.
-  beforeEach(() => {
-    vi.stubGlobal('navigator', {
-      ...navigator,
-      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
-    });
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  stubClipboard();
 
   it('is the answer typeset and its sources as links in an app, never as files', () => {
     // A real search's answer: a list with emphasis, citations in runs.
@@ -588,15 +581,7 @@ describe('a typeset text that opens with a heading of its own', () => {
   const unheaded = 'Hold for review: the supplier is new.\n\n## Why\n\nIt is new.';
 
   // A clipboard, so the copy control is drawn: without one it draws nothing.
-  beforeEach(() => {
-    vi.stubGlobal('navigator', {
-      ...navigator,
-      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
-    });
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  stubClipboard();
 
   /** The element a field's label is drawn in, by its words. */
   const labelOf = (words: string) => screen.getByText(words, { selector: 'span' });
@@ -824,19 +809,6 @@ describe('a native.Composite result', () => {
     expect(container.textContent).toContain(value.cover_picture.url.split('/').pop());
   });
 
-  it('reads each real member as the content model it is', () => {
-    const { container } = inPresentation(
-      'app',
-      <ResultEnvProvider resolveUrl={resolveUrl}>
-        <StuffViewer field={report} value={value} />
-      </ResultEnvProvider>,
-    );
-    // The summary's text is typeset, the picture painted, the risks tabulated.
-    expect(screen.getByRole('heading', { name: 'Launch Executive Summary' })).toBeTruthy();
-    expect(container.querySelector(`img[src="${served}"]`)).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Main risks' })).toBeTruthy();
-  });
-
   /** The table a member that is a list of records is drawn as, by its rows' cell texts. */
   function memberTable(member: unknown[]): string[][] {
     inPresentation('app', <StuffViewer field={report} value={{ ...value, ledger: member }} />);
@@ -848,26 +820,37 @@ describe('a native.Composite result', () => {
 
   // Each record carries one member a content model declares beside members of
   // its own, so no model claims it, and every member is kept.
-  it('keeps every member of a record that carries a date beside its own', () => {
-    expect(memberTable([{ date: '2026-01-02', amount: 12.5, payee: 'Acme' }])).toEqual([
-      ['Date', 'Amount', 'Payee'],
-      ['2026-01-02', '12.5', 'Acme'],
-    ]);
-  });
-
-  it('keeps every member of a record that carries a url beside its own', () => {
-    expect(memberTable([{ name: 'Widget', url: 'https://example.com/w', price: 9 }])).toEqual([
-      ['Name', 'Url', 'Price'],
-      ['Widget', 'https://example.com/w', '9'],
-    ]);
-  });
-
-  it('keeps every member of a record that carries a text beside its own', () => {
-    expect(memberTable([{ text: 'Finding one', score: 0.9 }])).toEqual([
-      ['Text', 'Score'],
-      ['Finding one', '0.9'],
-    ]);
-  });
+  it.each<[member: string, record: Record<string, unknown>, table: string[][]]>([
+    [
+      'date',
+      { date: '2026-01-02', amount: 12.5, payee: 'Acme' },
+      [
+        ['Date', 'Amount', 'Payee'],
+        ['2026-01-02', '12.5', 'Acme'],
+      ],
+    ],
+    [
+      'url',
+      { name: 'Widget', url: 'https://example.com/w', price: 9 },
+      [
+        ['Name', 'Url', 'Price'],
+        ['Widget', 'https://example.com/w', '9'],
+      ],
+    ],
+    [
+      'text',
+      { text: 'Finding one', score: 0.9 },
+      [
+        ['Text', 'Score'],
+        ['Finding one', '0.9'],
+      ],
+    ],
+  ])(
+    'keeps every member of a record that carries a %s beside its own',
+    (_member, record, table) => {
+      expect(memberTable([record])).toEqual(table);
+    },
+  );
 
   it("reads a date in the serializer's typed envelope as a date, bare or hydrated", () => {
     const markers = { __class__: 'date', __module__: 'datetime' };

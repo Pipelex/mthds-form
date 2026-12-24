@@ -11,7 +11,7 @@
  * The descriptors are the engine's own projection of a bundle declaring each of
  * these natives (`../../core/__tests__/stored-natives-fixtures`).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { useLayoutEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -31,6 +31,7 @@ import { DEFAULT_FIELD_STRINGS as S } from '../field-strings';
 import { ResultEnvProvider } from '../result-env';
 import { ResultField } from '../result-field';
 import { StuffViewer } from '../stuff-viewer';
+import { stubClipboard } from './stub-clipboard';
 
 const TEXT_REF = {
   url: 'pipelex-storage://runs/r1/generated/abc/value.md',
@@ -79,15 +80,7 @@ function renderResult(
 describe('a stored text in a result', () => {
   // A clipboard, so a copy control that is drawn is found: without one it
   // draws nothing, and "nothing to copy" would hold vacuously.
-  beforeEach(() => {
-    vi.stubGlobal('navigator', {
-      ...navigator,
-      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
-    });
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  stubClipboard();
 
   it('shows its start and size when the host cannot load it', () => {
     renderResult(textOutput(), TEXT_REF);

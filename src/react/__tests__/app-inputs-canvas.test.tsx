@@ -57,13 +57,7 @@ describe('a native.Date input in an app', () => {
     expect(held()).toBe('{"date":"2026-12-03"}');
   });
 
-  it('keeps the structure open when the day is cleared, so an optional one does not fold away', () => {
-    render(<DateHarness field={quoteDate(false)} initial={{ date: '2026-01-01' }} />);
-    fireEvent.change(screen.getByLabelText('Quote date'), { target: { value: '' } });
-    expect(held()).toBe('{}');
-  });
-
-  it('keeps a held time while a day is picked, and drops it with the day, so a cleared optional one is not refused', () => {
+  it('keeps a held time while a day is picked, and drops it with the day, so a cleared optional one stays open and is not refused', () => {
     render(
       <DateHarness field={quoteDate(false)} initial={{ date: '2026-01-01', time: '10:00' }} />,
     );
