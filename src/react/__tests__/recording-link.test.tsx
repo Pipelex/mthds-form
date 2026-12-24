@@ -97,6 +97,18 @@ describe('a recording input takes a link in app', () => {
     expect(within(card).getByRole('button', { name: /Replace/ })).toBeTruthy();
     expect(within(card).getByRole('button', { name: /Remove/ })).toBeTruthy();
   });
+
+  it('keeps a named recording a recording, whatever its address', () => {
+    render(
+      <Host
+        field={recording}
+        initial={{ url: 'https://media.example/a.m4a', filename: 'meeting.m4a' }}
+      />,
+    );
+    const card = document.querySelector<HTMLElement>('[data-recording]')!;
+    expect(within(card).getByText('meeting.m4a')).toBeTruthy();
+    expect(card.querySelector('[data-link-badge]')).toBeNull();
+  });
 });
 
 describe('a list of recordings takes several links in app', () => {
