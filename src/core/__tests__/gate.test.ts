@@ -310,6 +310,10 @@ describe('an optional structured input whose concept has a required child', () =
     // caller falls back to the validator's own complaint rather than a dead end.
     expect(verdict.missingInputs).toEqual([]);
     expect(verdict.errors[0]?.property).toBe('.focus.audience');
+    // It quotes the PROPERTY, not the title pydantic gives it (`Audience`): this
+    // package labels a field by its identifier, so a title names a field the
+    // user's bundle does not contain.
+    expect(verdict.errors[0]?.stack).toBe("must have required property 'audience'");
   });
 
   it('is refused by the WHOLE gate even when ajv has nothing to say about it', () => {
@@ -488,6 +492,15 @@ describe('a required structured input whose concept demands no child', () => {
       concept: 'demo.RunOptions',
       content: { notes: 'skip the pricing' },
     });
+  });
+
+  it('leaves the OPTIONAL twin out of the payload while untouched', () => {
+    // Its concept accepts an empty structure, so sending one would pass for a
+    // value the caller supplied rather than the absence the method can branch on.
+    const optionalInputs = { text: TEXT_INPUT, opts: { ...OPTS_INPUT, ...OPTIONAL_SINGLE } };
+    expect(apiInputsFromSchemaData({ text: { text: TEXT } }, optionalInputs)).not.toHaveProperty(
+      'opts',
+    );
   });
 
   it('gates a NESTED required struct that demands no child the same way', () => {

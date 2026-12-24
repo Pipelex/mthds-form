@@ -122,6 +122,7 @@ describe('descriptionAddsToLabel', () => {
   });
 
   it('counts any description as adding to an empty label', () => {
+    expect(descriptionAddsToLabel('One person on the trip', '', ['structured'])).toBe(true);
     // Even one whose every word the control already says.
     expect(descriptionAddsToLabel('A list', '', ['list'])).toBe(true);
   });
