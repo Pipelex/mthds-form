@@ -44,10 +44,20 @@ describe('deflateInput', () => {
       expect(deflateInput(doc, 'Document')).toBe('file.pdf');
     });
 
+    it('extracts URL even with filename', () => {
+      const doc = { url: 'file.pdf', filename: 'resume.pdf' };
+      expect(deflateInput(doc, 'Document')).toBe('file.pdf');
+    });
+
     it('passes through a plain string URL', () => {
       expect(deflateInput('https://example.com/file.pdf', 'Document')).toBe(
         'https://example.com/file.pdf',
       );
+    });
+
+    it('strips empty optional fields for url-only deflation', () => {
+      const doc = { url: 'file.pdf', mime_type: '', filename: undefined, title: null };
+      expect(deflateInput(doc, 'Document')).toBe('file.pdf');
     });
   });
 
@@ -465,6 +475,13 @@ describe('Edge cases: Document without url key', () => {
 });
 
 describe('Edge cases: double inflate idempotency', () => {
+  it('double-inflating Document string is idempotent', () => {
+    const simplified = 'file.pdf';
+    const once = inflateInput(simplified, 'Document');
+    const twice = inflateInput(once, 'Document');
+    expect(twice).toEqual(once);
+  });
+
   it('double-inflating Document[] strings is idempotent', () => {
     const simplified = ['a.pdf', 'b.pdf'];
     const once = inflateInput(simplified, 'Document[]');
