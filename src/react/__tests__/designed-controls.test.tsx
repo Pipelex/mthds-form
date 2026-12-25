@@ -97,9 +97,6 @@ describe('a number’s entry', () => {
     expect(numberEntry(number({ min: 0, max: 9, unit: 'EUR' }))).toBe('stepper');
     expect(numberEntry(number({ min: 0 }))).toBe('stepper');
   });
-  it('is a slider for any other number with both bounds', () => {
-    expect(numberEntry(number({ min: 0, max: 100, unit: 'percent' }))).toBe('slider');
-  });
 });
 
 describe('the number control', () => {

@@ -485,22 +485,6 @@ const inputs: RunField[] = [
 ];
 
 describe('the input blocks', () => {
-  it("fills an input with one of the method's examples from its chips", () => {
-    const store = createStateStore({ inputs: {} });
-    render(
-      <GenerativePage
-        spec={page(
-          { x: { type: 'ExampleChips', props: { path: '/inputs/question' }, children: [] } },
-          ['x'],
-        )}
-        store={store}
-        scope={{ inputs }}
-      />,
-    );
-    fireEvent.click(screen.getByRole('button', { name: /What does it cost\?/ }));
-    expect(store.get('/inputs/question')).toBe('What does it cost?');
-  });
-
   it('offers the value a reference was given last, in one tap, when the host remembers it', () => {
     const store = createStateStore({ inputs: {} });
     render(
@@ -570,6 +554,7 @@ describe('the input blocks', () => {
         examples: ['3', 'many'],
       },
       { kind: 'text', name: 'postcode', required: true, examples: [75001] },
+      inputs[0]!,
     ];
     const store = createStateStore({ inputs: {} });
     render(
@@ -578,8 +563,9 @@ describe('the input blocks', () => {
           {
             n: { type: 'ExampleChips', props: { path: '/inputs/nights' }, children: [] },
             c: { type: 'ExampleChips', props: { path: '/inputs/postcode' }, children: [] },
+            q: { type: 'ExampleChips', props: { path: '/inputs/question' }, children: [] },
           },
-          ['n', 'c'],
+          ['n', 'c', 'q'],
         )}
         store={store}
         scope={{ inputs: typed }}
@@ -591,6 +577,8 @@ describe('the input blocks', () => {
     expect(store.get('/inputs/nights')).toBe(3);
     fireEvent.click(screen.getByRole('button', { name: /75001/ }));
     expect(store.get('/inputs/postcode')).toBe('75001');
+    fireEvent.click(screen.getByRole('button', { name: /What does it cost\?/ }));
+    expect(store.get('/inputs/question')).toBe('What does it cost?');
   });
 
   it('folds the settings away until the person opens them', () => {
