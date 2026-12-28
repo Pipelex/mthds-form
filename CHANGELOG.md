@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [v0.62.0] - 2026-12-28
 
 ### Added
 
@@ -10,7 +10,7 @@
 
 ### Changed
 
-- **`FieldStrings` gains the words of a missing result** (`absenceLabel`, `resultsCount`, `positionColumn` and the rest), in English and French. A host that overrides single keys changes nothing; one that types a whole pack of its own adds them. See [docs/i18n.md](docs/i18n.md).
+- **`FieldStrings` gains the words of a missing result (Breaking)**: `absenceLabel`, `absenceExpected`, `absenceNoReason`, `outputMissing`, `outputNothing`, `absenceInData`, `missingCount`, `resultsCount` and `positionColumn`, in English and French. A host that overrides single keys changes nothing; one that types a whole pack of its own adds them. See [docs/i18n.md](docs/i18n.md).
 
 ## [v0.61.0] - 2026-12-28
 
