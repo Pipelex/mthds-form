@@ -39,6 +39,7 @@
  * text becomes.
  */
 
+import { isMissingItem } from './absence';
 import type { RunField } from './descriptor';
 import { hasOwnProp, ownProp } from './own-property';
 
@@ -243,7 +244,9 @@ export async function loadStoredValues(
       return inline ?? held;
     }
     if (node.kind === 'list' && Array.isArray(held)) {
-      return Promise.all(held.map((item) => walk(node.item, item)));
+      return Promise.all(
+        held.map((item) => (isMissingItem(node, item) ? item : walk(node.item, item))),
+      );
     }
     if (node.kind === 'list' && node.contentKey !== undefined && isRecord(held)) {
       // A plural result arrives in its `{items}` envelope, which the renderer

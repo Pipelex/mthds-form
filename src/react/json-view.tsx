@@ -3,7 +3,11 @@
 import type * as React from 'react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Check, Copy } from 'lucide-react';
+import type { RunField } from '../core';
+import { absenceLine, isMissingItem, readAbsence } from '../core/absence';
 import { useFieldStrings } from './field-strings';
+import { useReadAbsenceReason } from './result-env';
+import { unwrap } from './result-unwrap';
 import { focusOutlineClass } from './role-tokens';
 import { cn } from './utils';
 
@@ -74,9 +78,11 @@ export function stringifyValue(value: object): string | undefined {
 const JSON_TOKEN_RE =
   /("(?:\\.|[^"\\])*"\s*:)|("(?:\\.|[^"\\])*")|(\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
 
-function highlight(json: string) {
+function highlight(json: string, gaps: ReadonlyMap<string, string>) {
   const out: React.ReactNode[] = [];
   let last = 0;
+  // A gap's line is a sentence, so the comma that would follow its value goes.
+  let afterGap = false;
   for (const match of json.matchAll(JSON_TOKEN_RE)) {
     const [token, key, str, literal] = match;
     const at = match.index;
@@ -84,7 +90,7 @@ function highlight(json: string) {
       // Braces, brackets, commas and whitespace - the scaffolding.
       out.push(
         <span key={`p${last}`} className="text-muted-foreground">
-          {json.slice(last, at)}
+          {afterGap ? json.slice(last, at).replace(/^,/, '') : json.slice(last, at)}
         </span>,
       );
     }
@@ -92,13 +98,18 @@ function highlight(json: string) {
       <span
         key={at}
         className={
-          key ? 'text-muted-foreground' : str ? 'text-foreground' : 'font-semibold text-foreground'
+          key || gaps.has(token)
+            ? 'text-muted-foreground'
+            : str
+              ? 'text-foreground'
+              : 'font-semibold text-foreground'
         }
       >
-        {token}
+        {gaps.get(token) ?? token}
       </span>,
     );
     last = at + token.length;
+    afterGap = gaps.has(token);
     void literal;
   }
   if (last < json.length) {
@@ -109,6 +120,46 @@ function highlight(json: string) {
     );
   }
   return out;
+}
+
+/** Opens the text that stands for a gap while the value is written: a character no JSON text shows. */
+const GAP_MARK = '\u0000gap ';
+
+/**
+ * A list with each gap standing as a mark of its own, and the line each mark is
+ * drawn as. A gap holds a dozen members about a value that is not there, so it
+ * is drawn as one line, in its place. What is copied is the value itself.
+ */
+function markGaps(
+  field: RunField | undefined,
+  value: unknown,
+  line: (gap: Record<string, unknown>) => string,
+): { value: unknown; gaps: ReadonlyMap<string, string> } {
+  const gaps = new Map<string, string>();
+  const items = field ? unwrap(field, value) : undefined;
+  if (!field || !Array.isArray(items)) return { value, gaps };
+  const marked = items.map((item: unknown, index) => {
+    if (!isMissingItem(field, item)) return item;
+    const mark = `${GAP_MARK}${index}`;
+    gaps.set(JSON.stringify(mark), line(item));
+    return mark;
+  });
+  if (gaps.size === 0) return { value, gaps };
+  // Under the property the payload carries its items in, when it does.
+  const drawn =
+    items === value || !field.contentKey
+      ? marked
+      : { ...(value as Record<string, unknown>), [field.contentKey]: marked };
+  return { value: drawn, gaps };
+}
+
+/** A value as the text the view writes, or `undefined` for one with nothing to show. */
+function jsonText(value: unknown): string | undefined {
+  // `stringifyValue` handles the shapes `JSON.stringify` refuses (a BigInt, a
+  // circular reference) rather than throwing inside a view whose whole purpose
+  // is to show what is there.
+  if (value === null || value === undefined) return undefined;
+  return typeof value === 'object' ? stringifyValue(value) : JSON.stringify(value);
 }
 
 /** The clipboard's presence never changes while a page is open. */
@@ -125,9 +176,15 @@ const hasClipboard = () => typeof navigator !== 'undefined' && Boolean(navigator
  * than show nothing. That is a different thing from what `StuffViewer`'s JSON
  * tab was — one labelled fallback, not one of three guesses offered as a
  * choice.
+ *
+ * Given the `field` that describes the value, a missing item of a list is drawn
+ * as one line, "missing · Could not be made: …", in its place, instead of the
+ * members of its absence document. Copy hands over the value as it arrived,
+ * each gap in the standard's own form.
  */
-export function JsonView({ value }: { value: unknown }) {
+export function JsonView({ value, field }: { value: unknown; field?: RunField }) {
   const s = useFieldStrings();
+  const readReason = useReadAbsenceReason();
   const [copied, setCopied] = useState(false);
   // Whether the page can copy: `false` on the server and while hydrating,
   // the clipboard's answer after. Read while rendering, it drew the Copy JSON
@@ -142,15 +199,8 @@ export function JsonView({ value }: { value: unknown }) {
     const timer = window.setTimeout(() => setCopied(false), 1500);
     return () => window.clearTimeout(timer);
   }, [copied]);
-  // `stringifyValue` handles the shapes `JSON.stringify` refuses (a BigInt, a
-  // circular reference) rather than throwing inside a view whose whole purpose
-  // is to show what is there.
-  const text =
-    value === null || value === undefined
-      ? undefined
-      : typeof value === 'object'
-        ? stringifyValue(value)
-        : JSON.stringify(value);
+  const marked = markGaps(field, value, (gap) => absenceLine(readAbsence(gap, readReason), s));
+  const text = jsonText(marked.value);
 
   // Whether a line is wider than the block, so the block scrolls sideways: a
   // scroll is a place a keyboard must reach, so the block takes focus while it
@@ -187,7 +237,7 @@ export function JsonView({ value }: { value: unknown }) {
         <button
           type="button"
           onClick={() => {
-            void navigator.clipboard.writeText(text).then(() => setCopied(true));
+            void navigator.clipboard.writeText(jsonText(value) ?? '').then(() => setCopied(true));
           }}
           aria-label={s.copyJson}
           className={cn(
@@ -219,7 +269,7 @@ export function JsonView({ value }: { value: unknown }) {
           focusOutlineClass,
         )}
       >
-        {highlight(text)}
+        {highlight(text, marked.gaps)}
       </pre>
     </div>
   );

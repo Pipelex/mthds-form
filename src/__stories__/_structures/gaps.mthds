@@ -1,0 +1,33 @@
+domain      = "gaps"
+description = "Lists whose items may be absent (MTHDS 14.0.0): one element shape per layout the result view gives a list, so a missing item is seen in the place each layout keeps for it."
+
+# A site survey, read from its photos: a photo the model refuses is a missing item
+# of every list the survey makes from the photos.
+
+# A record a table shows whole, with an amount to total and a measure to average.
+[concept.Repair]
+description = "One repair to make on the building"
+
+[concept.Repair.structure]
+place   = { type = "text", description = "Where on the building", required = true, max_length = 40 }
+urgency = { type = "text", description = "How soon it has to be done", required = true, choices = [
+  { value = "now", label = "Now", tone = "negative" },
+  { value = "soon", label = "Soon", tone = "caution" },
+  { value = "later", label = "Later", tone = "neutral" },
+] }
+width   = { type = "number", description = "The width of the crack", unit = "mm", aggregate = "average" }
+cost    = { type = "number", description = "The estimated cost", required = true, unit = "EUR", aggregate = "sum" }
+
+# A record drawn as a card in an app: it names its title, its verdict and its summary.
+# One of its fields is called `reason`, as an absence document's is.
+[concept.Finding]
+description = "What one photo shows"
+
+[concept.Finding.structure]
+title    = { type = "text", description = "What was found, in a few words", required = true, hints = { part = "title" } }
+severity = { type = "text", description = "How serious it is", required = true, hints = { part = "verdict" }, choices = [
+  { value = "high", label = "High", tone = "negative" },
+  { value = "medium", label = "Medium", tone = "caution" },
+  { value = "low", label = "Low", tone = "neutral" },
+] }
+reason   = { type = "text", description = "Why it is that serious", required = true, hints = { intent = "prose", part = "summary" } }

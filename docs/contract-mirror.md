@@ -45,7 +45,7 @@ The one pairing a type cannot state is that a fixed count is always greater than
 - **A gap in the inputs a form is given** (a stored run, an example) is left out, so the form has no row for it. Its members are never read as a value's, although a concept may declare a `reason` or a `kind` of its own.
 - **A gap in the data `gateRunInputs` is handed is refused**, at its entry. A caller that passes on a list with gaps, which the runtime accepts, sends it to the runtime itself.
 
-`buildRunFields` and `buildResultField` carry the marker as `ListRunField.optionalItems`. The result view does not read it yet: an entry of a result that is an absence document is drawn as a value of the element's concept would be.
+`buildRunFields` and `buildResultField` carry the marker as `ListRunField.optionalItems`. The result view draws an entry that is an absence document in its place, with what happened and why ([missing-results.md](missing-results.md)).
 
 ## Two readings of plurality, and why they are not the same field
 

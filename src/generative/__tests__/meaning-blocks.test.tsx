@@ -200,6 +200,57 @@ describe('the result blocks', () => {
     expect(cells[2]).toBe('€1,000.00');
   });
 
+  it('keeps a missing row in its place, with why, and out of the total', () => {
+    const repairs: RunField = {
+      kind: 'list',
+      name: 'repairs',
+      required: true,
+      optionalItems: true,
+      item: {
+        kind: 'object',
+        name: 'repair',
+        required: true,
+        fields: [
+          { kind: 'text', name: 'place', required: true },
+          { kind: 'number', integer: true, name: 'cost', required: true, aggregate: 'sum' },
+        ],
+      },
+    };
+    const gap = { _absent: true, variable_name: 'repair', kind: 'failed', reason: 'Refused.' };
+    const { container } = render(
+      <GenerativePage
+        spec={page(
+          {
+            t: {
+              type: 'DataTable',
+              props: {
+                path: '/result',
+                columns: [
+                  { path: 'place', label: 'Place' },
+                  { path: 'cost', label: 'Cost' },
+                ],
+                caption: null,
+              },
+              children: [],
+            },
+          },
+          ['t'],
+        )}
+        store={createStateStore({
+          result: [{ place: 'Roof', cost: 40 }, gap, { place: 'Cellar', cost: 2 }],
+        })}
+        scope={{ result: repairs }}
+      />,
+    );
+    const cells = (row: Element) => [...row.children].map((cell) => cell.textContent);
+    expect([...container.querySelectorAll('tbody tr')].map(cells)).toEqual([
+      ['1', 'Roof', '40'],
+      ['2', 'Could not be made Refused.'],
+      ['3', 'Cellar', '2'],
+    ]);
+    expect(container.querySelector('tfoot')!.textContent).toBe('Total · 1 missing42');
+  });
+
   it('says what a column is on its header, and sets a title bold and a reference in mono', async () => {
     const orders: RunField = {
       kind: 'list',

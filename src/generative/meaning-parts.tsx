@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { type BaseComponentProps, useStateStore, useStateValue } from '@json-render/react';
 import type { ObjectRunField, RunField } from '../core';
+import { readListEntries } from '../core/absence';
 import { intentOf } from '../core/hints';
 import { isNativeDateNode } from '../core/native-content';
 import { formatFieldNumber } from '../core/number-format';
@@ -10,11 +11,14 @@ import { useFieldStrings } from '../react';
 import { DescribedColumn } from '../react/described';
 import { ExampleChips as KernelExampleChips } from '../react/example-chips';
 import { fieldLabel, useFieldPresentation } from '../react/field-presentation';
+import { ItemPosition, ListGap } from '../react/missing-item';
 import { numericExample } from '../react/number-field';
+import { useReadAbsenceReason } from '../react/result-env';
 import {
   Meter as KernelMeter,
   NumberText,
   ToneValue,
+  aggregateRuleName,
   columnAggregates,
   columnFace,
   columnHasCents,
@@ -308,9 +312,17 @@ function Cell({
 export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
   const { field, value, side } = useMeaningField(props.path);
   const s = useFieldStrings();
+  const readReason = useReadAbsenceReason();
   if (!field || field.kind !== 'list') return <Unresolved path={props.path} side={side} />;
   const item = field.item.kind === 'object' ? field.item : undefined;
-  const rows = Array.isArray(value) ? value : [];
+  // The records, and a gap in the place of each one the run left out: a row
+  // that says why, never a figure of the foot's.
+  const {
+    entries,
+    held: rows,
+    missing,
+  } = readListEntries(field, Array.isArray(value) ? value : [], readReason);
+  const numbered = missing > 0;
   // Each column with the member it shows, however its path is written; a total
   // or an average is the kernel's, over the item's own members.
   const shown = (props.columns ?? []).map((column) => ({
@@ -337,6 +349,15 @@ export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
           ) : null}
           <thead>
             <tr className="border-b border-border bg-muted">
+              {numbered && (
+                <th
+                  scope="col"
+                  className="w-px py-1.5 ps-2.5 pe-1 text-start font-mono text-[12px] font-medium text-muted-foreground"
+                >
+                  <span aria-hidden>#</span>
+                  <span className="sr-only">{s.positionColumn}</span>
+                </th>
+              )}
               {columns.map((column) => (
                 <th
                   key={column.path}
@@ -353,9 +374,19 @@ export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => (
-              <tr key={index} className="border-b border-border/60 last:border-b-0">
-                {columns.map((column) => (
+            {entries.map((entry) => (
+              <tr key={entry.index} className="border-b border-border/60 last:border-b-0">
+                {numbered && (
+                  <td className="py-1.5 ps-2.5 pe-1 align-top">
+                    <ItemPosition position={entry.position} />
+                  </td>
+                )}
+                {entry.gap && (
+                  <td colSpan={columns.length} className="px-2.5 py-1.5 align-top">
+                    <ListGap form="row" absence={entry.absence} count={entry.count} />
+                  </td>
+                )}
+                {(entry.gap ? [] : columns).map((column) => (
                   <td
                     key={column.path}
                     className={cn(
@@ -366,7 +397,7 @@ export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
                   >
                     <Cell
                       field={column.member}
-                      raw={valueAt(row, column.path)}
+                      raw={entry.gap ? undefined : valueAt(entry.item, column.path)}
                       format={column.format}
                       cents={column.cents}
                     />
@@ -382,14 +413,10 @@ export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
                   key={rule}
                   className="border-b border-border/60 font-semibold text-foreground last:border-b-0"
                 >
+                  {numbered && <td />}
                   {columns.map(({ path, member, face, cents }, index) => {
                     const total = member ? values.get(member) : undefined;
-                    const rowName =
-                      index === 0
-                        ? rule === 'sum'
-                          ? s.aggregateSum
-                          : s.aggregateAverage
-                        : undefined;
+                    const rowName = index === 0 ? aggregateRuleName(rule, missing, s) : undefined;
                     if (member?.kind !== 'number' || total === undefined) {
                       return rowName === undefined ? (
                         <td key={path} />
