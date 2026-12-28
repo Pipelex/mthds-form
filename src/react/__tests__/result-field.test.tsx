@@ -121,13 +121,11 @@ describe('unwrapping', () => {
 });
 
 describe('scalars', () => {
-  it('renders an absent value as the absence string, not as "undefined"', () => {
-    render(<ResultField field={text('output')} value={undefined} />);
-    expect(screen.getByText(DEFAULT_FIELD_STRINGS.resultAbsent)).toBeTruthy();
-  });
-
-  it('renders an empty string as an absence', () => {
-    render(<ResultField field={text('output')} value="" />);
+  it.each([
+    ['an absent value', undefined],
+    ['an empty string', ''],
+  ])('renders %s as the absence string', (_label, value) => {
+    render(<ResultField field={text('output')} value={value} />);
     expect(screen.getByText(DEFAULT_FIELD_STRINGS.resultAbsent)).toBeTruthy();
   });
 
@@ -137,14 +135,12 @@ describe('scalars', () => {
     expect(screen.queryByText(DEFAULT_FIELD_STRINGS.resultAbsent)).toBeNull();
   });
 
-  it('renders boolean false as No rather than as an absence', () => {
-    render(<ResultField field={flag('paid')} value={false} />);
-    expect(screen.getByText(DEFAULT_FIELD_STRINGS.no)).toBeTruthy();
-  });
-
-  it('renders boolean true as Yes', () => {
-    render(<ResultField field={flag('paid')} value={true} />);
-    expect(screen.getByText(DEFAULT_FIELD_STRINGS.yes)).toBeTruthy();
+  it.each([
+    [false, 'No, rather than as an absence', DEFAULT_FIELD_STRINGS.no],
+    [true, 'Yes', DEFAULT_FIELD_STRINGS.yes],
+  ])('renders boolean %s as %s', (value, _label, expected) => {
+    render(<ResultField field={flag('paid')} value={value} />);
+    expect(screen.getByText(expected)).toBeTruthy();
   });
 });
 

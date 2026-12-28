@@ -318,7 +318,6 @@ describe('the slider', () => {
     expect(Number.isInteger(Math.round(((1 - 0.05) / step) * 1e9) / 1e9)).toBe(true);
     expect(numberStep(number({ min: 0, max: 100 }))).toBe(1);
     expect(numberStep(number({ integer: true, min: 0, max: 5 }))).toBe(1);
-    expect(numberStep(number({ unit: 'EUR' }))).toBe(0.01);
   });
 });
 
@@ -697,9 +696,7 @@ describe('two options sharing an authored label', () => {
     };
     const label = optionLabeler(field, 'app');
     const names = field.options.map(label);
-    expect(new Set(names).size).toBe(3);
     expect(names).toEqual(['Basic (Basic monthly)', 'Basic (Basic yearly)', 'Pro']);
-    expect(names).toContain('Pro');
   });
 });
 

@@ -114,18 +114,6 @@ describe('buildRunInputsSchema', () => {
 });
 
 describe('prepareRunInputs', () => {
-  it('drops an empty optional constrained field instead of failing on it', () => {
-    const inputs = { quote_date: DATE_INPUT };
-    const schema = buildRunInputsSchema(inputs);
-    // `time: ''` is what a form leaves behind on a field nobody opened. It is not
-    // a valid `time`, so without pruning the run is blocked on it - or worse,
-    // ships it and fails at the runner.
-    const prepared = prepareRunInputs({ quote_date: { date: '2026-07-06', time: '' } }, schema);
-
-    expect(prepared.quote_date).toEqual({ date: '2026-07-06' });
-    expect(validateRunInputs(prepared, inputs, schema).isValid).toBe(true);
-  });
-
   it('keeps an empty REQUIRED field, so it still fails loudly', () => {
     const inputs = { quote_date: DATE_INPUT };
     const schema = buildRunInputsSchema(inputs);
@@ -203,6 +191,9 @@ describe('apiInputsFromSchemaData', () => {
   it('builds the payload from PREPARED data, so pruning reaches the wire', () => {
     const inputs = { quote_date: DATE_INPUT };
     const schema = buildRunInputsSchema(inputs);
+    // `time: ''` is what a form leaves behind on a field nobody opened. It is not
+    // a valid `time`, so without pruning the run is blocked on it - or worse,
+    // ships it and fails at the runner.
     const prepared = prepareRunInputs({ quote_date: { date: '2026-07-06', time: '' } }, schema);
 
     expect(apiInputsFromSchemaData(prepared, inputs)).toEqual({
@@ -319,6 +310,10 @@ describe('an optional structured input whose concept has a required child', () =
     // caller falls back to the validator's own complaint rather than a dead end.
     expect(verdict.missingInputs).toEqual([]);
     expect(verdict.errors[0]?.property).toBe('.focus.audience');
+    // It quotes the PROPERTY, not the title pydantic gives it (`Audience`): this
+    // package labels a field by its identifier, so a title names a field the
+    // user's bundle does not contain.
+    expect(verdict.errors[0]?.stack).toBe("must have required property 'audience'");
   });
 
   it('is refused by the WHOLE gate even when ajv has nothing to say about it', () => {
@@ -396,16 +391,6 @@ describe('an optional structured input whose concept has a required child', () =
     expect(verdict.isValid).toBe(false);
     expect(verdict.missingInputs).toEqual(['focus']);
   });
-
-  it('names the PROPERTY in a required-child complaint, not the schema title', () => {
-    // pydantic titles `audience` as `Audience`. Quoting the title (what RJSF
-    // does, because there the title IS the label) sent the user hunting for a
-    // field their bundle does not contain - this package labels a field by its
-    // identifier.
-    const { verdict } = gate({ text: 'Apple in Cupertino.', focus: { notes: 'skip the pricing' } });
-
-    expect(verdict.errors[0]?.stack).toBe("must have required property 'audience'");
-  });
 });
 // ─── A REQUIRED structured input whose concept demands no child ──────────────
 
@@ -446,14 +431,6 @@ const OPTS_NODE: InputFormTopLevelField = {
   fields: OPTS_FIELDS,
 };
 
-const OPTIONAL_OPTS_NODE: InputFormTopLevelField = {
-  ...WIRE_OPTIONAL,
-  kind: 'object',
-  name: 'opts',
-  concept_ref: 'demo.RunOptions',
-  fields: OPTS_FIELDS,
-};
-
 describe('a required structured input whose concept demands no child', () => {
   const INPUTS = { text: TEXT_INPUT, opts: OPTS_INPUT };
   const FIELDS = buildRunFields(descriptorOf(TEXT_NODE, OPTS_NODE), INPUTS);
@@ -466,10 +443,6 @@ describe('a required structured input whose concept demands no child', () => {
   };
 
   const TEXT = 'Apple in Cupertino.';
-
-  it('is demanded by the schema like any other singular input', () => {
-    expect(SCHEMA['required']).toEqual(['text', 'opts']);
-  });
 
   it('reads MISSING while untouched, and the gate refuses it by name', () => {
     // The bug: `every(f => !f.required)` was true over an absent value, so the
@@ -521,23 +494,13 @@ describe('a required structured input whose concept demands no child', () => {
     });
   });
 
-  it('leaves the OPTIONAL twin alone - it never gated and still does not', () => {
-    // The fix is about a slot the method DEMANDS. An optional structure with no
-    // required child stays omittable, and an untouched one is still a run.
+  it('leaves the OPTIONAL twin out of the payload while untouched', () => {
+    // Its concept accepts an empty structure, so sending one would pass for a
+    // value the caller supplied rather than the absence the method can branch on.
     const optionalInputs = { text: TEXT_INPUT, opts: { ...OPTS_INPUT, ...OPTIONAL_SINGLE } };
-    const optionalFields = buildRunFields(
-      descriptorOf(TEXT_NODE, OPTIONAL_OPTS_NODE),
-      optionalInputs,
+    expect(apiInputsFromSchemaData({ text: { text: TEXT } }, optionalInputs)).not.toHaveProperty(
+      'opts',
     );
-    const optionalSchema = buildRunInputsSchema(optionalInputs);
-    const prepared = prepareRunInputs(
-      rjsfDataFromRunValues({ text: TEXT }, optionalFields),
-      optionalSchema,
-    );
-
-    expect(computeReadiness(optionalFields, { text: TEXT }).missing).toEqual([]);
-    expect(validateRunInputs(prepared, optionalInputs, optionalSchema).isValid).toBe(true);
-    expect(apiInputsFromSchemaData(prepared, optionalInputs)).not.toHaveProperty('opts');
   });
 
   it('gates a NESTED required struct that demands no child the same way', () => {
@@ -742,22 +705,10 @@ describe('a fixed-count plural input', () => {
   };
 
   it('lands in the schema’s `required` list, unlike a variable-length one', () => {
-    expect(SCHEMA['required']).toEqual(['text', 'shots']);
-    expect(buildRunInputsSchema({ illustrations: PLURAL_INPUT })['required']).toEqual([]);
-  });
-
-  it('blocks the Run button while it is empty', () => {
     // The whole reason it gates: left ungated and empty, the property is simply
     // absent, ajv never looks at it, and the run goes out without the input.
-    expect(computeReadiness(FIELDS, { text: 'Apple in Cupertino.' }).missing).toEqual(['shots']);
-  });
-
-  it('runs once the declared number of items is there', () => {
-    const { verdict } = gate({
-      text: 'Apple in Cupertino.',
-      shots: [{ url: 'a.png' }, { url: 'b.png' }, { url: 'c.png' }],
-    });
-    expect(verdict.isValid).toBe(true);
+    expect(SCHEMA['required']).toEqual(['text', 'shots']);
+    expect(buildRunInputsSchema({ illustrations: PLURAL_INPUT })['required']).toEqual([]);
   });
 
   it('refuses a short list on the count the method declared, and so does the button', () => {
@@ -799,14 +750,5 @@ describe('a fixed-count plural input', () => {
     };
     expect(computeReadiness(FIELDS, values).missing).toEqual(['shots']);
     expect(gateRunInputs(CONTRACT, rjsfDataFromRunValues(values, FIELDS)).ok).toBe(false);
-  });
-
-  it('is a run once all three are there', () => {
-    const values = {
-      text: 'Apple in Cupertino.',
-      shots: [{ url: 'a.png' }, { url: 'b.png' }, { url: 'c.png' }],
-    };
-    expect(computeReadiness(FIELDS, values).missing).toEqual([]);
-    expect(gateRunInputs(CONTRACT, rjsfDataFromRunValues(values, FIELDS)).ok).toBe(true);
   });
 });

@@ -351,14 +351,6 @@ describe('a string of nothing but whitespace', () => {
 });
 
 describe('a name that collides with Object.prototype', () => {
-  it('does not read a required input as filled', () => {
-    // The bare index used to return the inherited `Object` constructor, which
-    // `isFilled` had no branch for and therefore called filled: a live Run
-    // button over an input holding nothing.
-    const inputs = { constructor: TEXT };
-    expect(computeReadiness(fieldsOf(inputs), {}).missing).toEqual(['constructor']);
-  });
-
   it('is named as MISSING by the gate, not reported as a type error', () => {
     // ajv is no help here, and seeing why is what puts this bug at its real
     // size. Its `required` compiles to `data.constructor === undefined`, so it
@@ -366,7 +358,7 @@ describe('a name that collides with Object.prototype', () => {
     // TYPE check on that same function fails, and the caller is told a value
     // they never sent is of the wrong type. The run is refused either way; what
     // the own-read buys is that the scan names the input the caller actually
-    // left out. (The half that was genuinely broken is readiness, above: there
+    // left out. (The half that was genuinely broken is readiness, below: there
     // nothing refused the run at all.)
     const gate = gateRunInputs(contractOf({ constructor: TEXT }), {});
     expect(gate.ok).toBe(false);
@@ -376,6 +368,9 @@ describe('a name that collides with Object.prototype', () => {
     }
   });
 
+  // The bare index used to return the inherited `Object` constructor, which
+  // `isFilled` had no branch for and therefore called filled: a live Run
+  // button over an input holding nothing.
   it.each(['constructor', 'toString', 'valueOf', 'hasOwnProperty'])(
     'reads an empty input named %s as empty',
     (name) => {

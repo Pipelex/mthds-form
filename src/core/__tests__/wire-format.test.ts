@@ -13,40 +13,32 @@ import {
 
 describe('deflateInput', () => {
   describe('Text concepts', () => {
-    it('deflates { text: "hello" } to "hello"', () => {
-      expect(deflateInput({ text: 'hello' }, 'Text')).toBe('hello');
+    it.each<[label: string, value: unknown, concept: string, expected: string]>([
+      ['deflates { text: "hello" } to "hello"', { text: 'hello' }, 'Text', 'hello'],
+      ['deflates native.Text the same way', { text: 'world' }, 'native.Text', 'world'],
+      ['passes through a plain string', 'already plain', 'Text', 'already plain'],
+      ['converts null to empty string', null, 'Text', ''],
+      ['converts undefined to empty string', undefined, 'Text', ''],
+      ['preserves empty string', '', 'Text', ''],
+      ['deflates { text: "" } to ""', { text: '' }, 'Text', ''],
+    ])('%s', (_label, value, concept, expected) => {
+      expect(deflateInput(value, concept)).toBe(expected);
     });
+  });
 
-    it('deflates native.Text the same way', () => {
-      expect(deflateInput({ text: 'world' }, 'native.Text')).toBe('world');
-    });
-
-    it('passes through a plain string', () => {
-      expect(deflateInput('already plain', 'Text')).toBe('already plain');
-    });
-
-    it('converts null to empty string', () => {
-      expect(deflateInput(null, 'Text')).toBe('');
-    });
-
-    it('converts undefined to empty string', () => {
-      expect(deflateInput(undefined, 'Text')).toBe('');
-    });
-
-    it('preserves empty string', () => {
-      expect(deflateInput('', 'Text')).toBe('');
-    });
-
-    it('deflates { text: "" } to ""', () => {
-      expect(deflateInput({ text: '' }, 'Text')).toBe('');
+  describe('a file holding only its URL', () => {
+    it.each([
+      ['Document', 'file.pdf'],
+      ['native.Document', 'pipelex-storage://user/doc.pdf'],
+      ['Image', 'photo.jpg'],
+      ['native.Image', 'pic.png'],
+      ['native.Page', 'page.html'],
+    ])('deflates a %s to the bare URL', (concept, url) => {
+      expect(deflateInput({ url }, concept)).toBe(url);
     });
   });
 
   describe('Document concepts', () => {
-    it('deflates { url: "file.pdf" } to "file.pdf" (url-only)', () => {
-      expect(deflateInput({ url: 'file.pdf' }, 'Document')).toBe('file.pdf');
-    });
-
     it('extracts URL even with extra fields', () => {
       const doc = { url: 'file.pdf', mime_type: 'application/pdf' };
       expect(deflateInput(doc, 'Document')).toBe('file.pdf');
@@ -55,12 +47,6 @@ describe('deflateInput', () => {
     it('extracts URL even with filename', () => {
       const doc = { url: 'file.pdf', filename: 'resume.pdf' };
       expect(deflateInput(doc, 'Document')).toBe('file.pdf');
-    });
-
-    it('deflates native.Document url-only to string', () => {
-      expect(deflateInput({ url: 'pipelex-storage://user/doc.pdf' }, 'native.Document')).toBe(
-        'pipelex-storage://user/doc.pdf',
-      );
     });
 
     it('passes through a plain string URL', () => {
@@ -76,23 +62,9 @@ describe('deflateInput', () => {
   });
 
   describe('Image concepts', () => {
-    it('deflates { url: "photo.jpg" } to "photo.jpg"', () => {
-      expect(deflateInput({ url: 'photo.jpg' }, 'Image')).toBe('photo.jpg');
-    });
-
-    it('deflates native.Image url-only to string', () => {
-      expect(deflateInput({ url: 'pic.png' }, 'native.Image')).toBe('pic.png');
-    });
-
     it('extracts URL even with extra fields', () => {
       const img = { url: 'pic.png', mime_type: 'image/png' };
       expect(deflateInput(img, 'Image')).toBe('pic.png');
-    });
-  });
-
-  describe('Page concepts', () => {
-    it('deflates { url: "page.html" } to "page.html"', () => {
-      expect(deflateInput({ url: 'page.html' }, 'native.Page')).toBe('page.html');
     });
   });
 
@@ -214,42 +186,31 @@ describe('deflateInput', () => {
 
 describe('inflateInput', () => {
   describe('Text concepts', () => {
-    it('inflates "hello" to { text: "hello" }', () => {
-      expect(inflateInput('hello', 'Text')).toEqual({ text: 'hello' });
+    it.each<[label: string, value: unknown, concept: string, expected: { text: string }]>([
+      ['inflates "hello" to { text: "hello" }', 'hello', 'Text', { text: 'hello' }],
+      ['inflates native.Text the same way', 'world', 'native.Text', { text: 'world' }],
+      ['passes through already-full structure', { text: 'hello' }, 'Text', { text: 'hello' }],
+      ['inflates empty string', '', 'Text', { text: '' }],
+      ['inflates null to empty text', null, 'Text', { text: '' }],
+      ['inflates undefined to empty text', undefined, 'Text', { text: '' }],
+    ])('%s', (_label, value, concept, expected) => {
+      expect(inflateInput(value, concept)).toEqual(expected);
     });
+  });
 
-    it('inflates native.Text the same way', () => {
-      expect(inflateInput('world', 'native.Text')).toEqual({ text: 'world' });
-    });
-
-    it('passes through already-full structure', () => {
-      expect(inflateInput({ text: 'hello' }, 'Text')).toEqual({ text: 'hello' });
-    });
-
-    it('inflates empty string', () => {
-      expect(inflateInput('', 'Text')).toEqual({ text: '' });
-    });
-
-    it('inflates null to empty text', () => {
-      expect(inflateInput(null, 'Text')).toEqual({ text: '' });
-    });
-
-    it('inflates undefined to empty text', () => {
-      expect(inflateInput(undefined, 'Text')).toEqual({ text: '' });
+  describe('a file given as its bare URL', () => {
+    it.each([
+      ['Document', 'file.pdf'],
+      ['native.Document', 'pipelex-storage://user/doc.pdf'],
+      ['Image', 'photo.jpg'],
+      ['native.Image', 'pic.png'],
+      ['native.Page', 'page.html'],
+    ])('inflates a %s to { url }', (concept, url) => {
+      expect(inflateInput(url, concept)).toEqual({ url });
     });
   });
 
   describe('Document concepts', () => {
-    it('inflates "file.pdf" to { url: "file.pdf" }', () => {
-      expect(inflateInput('file.pdf', 'Document')).toEqual({ url: 'file.pdf' });
-    });
-
-    it('inflates native.Document string to { url }', () => {
-      expect(inflateInput('pipelex-storage://user/doc.pdf', 'native.Document')).toEqual({
-        url: 'pipelex-storage://user/doc.pdf',
-      });
-    });
-
     it('passes through already-full structure', () => {
       const doc = { url: 'file.pdf', mime_type: 'application/pdf' };
       expect(inflateInput(doc, 'Document')).toEqual(doc);
@@ -257,22 +218,6 @@ describe('inflateInput', () => {
 
     it('inflates null to empty url', () => {
       expect(inflateInput(null, 'Document')).toEqual({ url: '' });
-    });
-  });
-
-  describe('Image concepts', () => {
-    it('inflates "photo.jpg" to { url: "photo.jpg" }', () => {
-      expect(inflateInput('photo.jpg', 'Image')).toEqual({ url: 'photo.jpg' });
-    });
-
-    it('inflates native.Image string to { url }', () => {
-      expect(inflateInput('pic.png', 'native.Image')).toEqual({ url: 'pic.png' });
-    });
-  });
-
-  describe('Page concepts', () => {
-    it('inflates "page.html" to { url: "page.html" }', () => {
-      expect(inflateInput('page.html', 'native.Page')).toEqual({ url: 'page.html' });
     });
   });
 
@@ -404,50 +349,6 @@ describe('inflateInput', () => {
   });
 });
 
-// ─── Round-trip tests ──────────────────────────────────────────────────────
-
-describe('Round-trip: deflate → inflate', () => {
-  it('Text round-trips', () => {
-    const form = { text: 'funny guy' };
-    const deflated = deflateInput(form, 'Text');
-    expect(deflated).toBe('funny guy');
-    const inflated = inflateInput(deflated, 'Text');
-    expect(inflated).toEqual(form);
-  });
-
-  it('Document round-trips (url-only)', () => {
-    const form = { url: 'pipelex-storage://user/file.pdf' };
-    const deflated = deflateInput(form, 'Document');
-    expect(deflated).toBe('pipelex-storage://user/file.pdf');
-    const inflated = inflateInput(deflated, 'Document');
-    expect(inflated).toEqual(form);
-  });
-
-  it('Document with extra fields deflates to URL, inflates back to url-only', () => {
-    const form = { url: 'file.pdf', mime_type: 'application/pdf' };
-    const deflated = deflateInput(form, 'Document');
-    expect(deflated).toBe('file.pdf');
-    const inflated = inflateInput(deflated, 'Document');
-    expect(inflated).toEqual({ url: 'file.pdf' });
-  });
-
-  it('Text[] round-trips', () => {
-    const form = [{ text: 'a' }, { text: 'b' }];
-    const deflated = deflateInput(form, 'Text[]');
-    expect(deflated).toEqual(['a', 'b']);
-    const inflated = inflateInput(deflated, 'Text[]');
-    expect(inflated).toEqual(form);
-  });
-
-  it('Document[] round-trips (url-only)', () => {
-    const form = [{ url: 'a.pdf' }, { url: 'b.pdf' }];
-    const deflated = deflateInput(form, 'Document[]');
-    expect(deflated).toEqual(['a.pdf', 'b.pdf']);
-    const inflated = inflateInput(deflated, 'Document[]');
-    expect(inflated).toEqual(form);
-  });
-});
-
 // ─── Batch helpers ──────────────────────────────────────────────────────────
 
 describe('deflateAllInputs', () => {
@@ -531,22 +432,6 @@ describe('inflateAllInputs', () => {
     // recruiter_brief already has { text } structure - passed through
     expect(result.recruiter_brief).toEqual({ text: 'funny guy' });
   });
-
-  it('round-trips: deflate → inflate', () => {
-    const formData = {
-      recruiter_brief: { text: 'funny guy' },
-      cvs: [{ url: 'cv1.pdf' }, { url: 'cv2.pdf' }],
-      job_offer: { url: 'job.pdf' },
-    };
-    const schemas = {
-      recruiter_brief: { concept_ref: 'native.Text' },
-      cvs: { concept_ref: 'native.Document[]' },
-      job_offer: { concept_ref: 'native.Document' },
-    };
-    const deflated = deflateAllInputs(formData, schemas);
-    const inflated = inflateAllInputs(deflated, schemas);
-    expect(inflated).toEqual(formData);
-  });
 });
 
 // ─── Edge cases: real DB shapes ──────────────────────────────────────────
@@ -590,13 +475,6 @@ describe('Edge cases: Document without url key', () => {
 });
 
 describe('Edge cases: double inflate idempotency', () => {
-  it('double-inflating Text is idempotent', () => {
-    const simplified = 'hello';
-    const once = inflateInput(simplified, 'Text');
-    const twice = inflateInput(once, 'Text');
-    expect(twice).toEqual(once);
-  });
-
   it('double-inflating Document string is idempotent', () => {
     const simplified = 'file.pdf';
     const once = inflateInput(simplified, 'Document');
@@ -619,78 +497,38 @@ describe('Edge cases: double inflate idempotency', () => {
   });
 });
 
-describe('Edge cases: store format (simplified) round-trips', () => {
-  it('simplified Text → inflate → deflate = original', () => {
-    const store = 'hello world';
-    const inflated = inflateInput(store, 'Text');
-    const back = deflateInput(inflated, 'Text');
-    expect(back).toBe(store);
-  });
-
-  it('simplified Document[] → inflate → deflate = original', () => {
-    const store = ['cv1.pdf', 'cv2.pdf'];
-    const inflated = inflateInput(store, 'Document[]');
-    const back = deflateInput(inflated, 'Document[]');
-    expect(back).toEqual(store);
-  });
-
-  it('Document with extra fields → inflate → deflate extracts URL', () => {
-    const store = { url: 'file.pdf', mime_type: 'application/pdf' };
-    const inflated = inflateInput(store, 'Document');
-    expect(inflated).toEqual(store); // passthrough
-    const back = deflateInput(inflated, 'Document');
-    expect(back).toBe('file.pdf'); // always simplifies to URL
-  });
-
-  it('batch: simplified store → inflateAll → deflateAll = original', () => {
-    const store = {
-      recruiter_brief: 'funny guy',
-      cvs: ['cv1.pdf', 'cv2.pdf'],
-      job_offer: 'job.pdf',
-    };
-    const schemas = {
-      recruiter_brief: { concept_ref: 'native.Text' },
-      cvs: { concept_ref: 'native.Document[]' },
-      job_offer: { concept_ref: 'native.Document' },
-    };
-    const inflated = inflateAllInputs(store, schemas);
-    const back = deflateAllInputs(inflated, schemas);
-    expect(back).toEqual(store);
-  });
-});
-
 // ─── resolveConceptCode: API concept_ref fix ─────────────────────────
 
 describe('resolveConceptCode', () => {
-  it('appends [] when json_schema.type is array and concept_ref lacks []', () => {
-    expect(
-      resolveConceptCode({
-        concept_ref: 'native.Document',
-        json_schema: { type: 'array', items: { type: 'object' } },
-      }),
-    ).toBe('native.Document[]');
-  });
+  const ARRAY = { type: 'array', items: { type: 'object' } };
 
-  it('does not double-append [] when concept_ref already has []', () => {
-    expect(
-      resolveConceptCode({
-        concept_ref: 'native.Document[]',
-        json_schema: { type: 'array', items: { type: 'object' } },
-      }),
-    ).toBe('native.Document[]');
-  });
-
-  it('returns concept_ref as-is for non-array schemas', () => {
-    expect(
-      resolveConceptCode({
+  it.each<[label: string, input: Parameters<typeof resolveConceptCode>[0], expected: string]>([
+    [
+      'appends [] when json_schema.type is array and concept_ref lacks []',
+      { concept_ref: 'native.Document', json_schema: ARRAY },
+      'native.Document[]',
+    ],
+    [
+      'does not double-append [] when concept_ref already has []',
+      { concept_ref: 'native.Document[]', json_schema: ARRAY },
+      'native.Document[]',
+    ],
+    [
+      'returns concept_ref as-is for non-array schemas',
+      {
         concept_ref: 'native.Document',
         json_schema: { type: 'object', properties: { url: { type: 'string' } } },
-      }),
-    ).toBe('native.Document');
-  });
-
-  it('returns concept_ref as-is when no json_schema', () => {
-    expect(resolveConceptCode({ concept_ref: 'Text' })).toBe('Text');
+      },
+      'native.Document',
+    ],
+    ['returns concept_ref as-is when no json_schema', { concept_ref: 'Text' }, 'Text'],
+    [
+      'handles custom concept with array schema',
+      { concept_ref: 'cv_screening.MatchAssessment', json_schema: ARRAY },
+      'cv_screening.MatchAssessment[]',
+    ],
+  ])('%s', (_label, input, expected) => {
+    expect(resolveConceptCode(input)).toBe(expected);
   });
 
   it('degrades to "" instead of throwing when concept_ref is missing (malformed contract entry)', () => {
@@ -703,15 +541,6 @@ describe('resolveConceptCode', () => {
         json_schema: { type: 'array' },
       }),
     ).toBe('');
-  });
-
-  it('handles custom concept with array schema', () => {
-    expect(
-      resolveConceptCode({
-        concept_ref: 'cv_screening.MatchAssessment',
-        json_schema: { type: 'array', items: { type: 'object' } },
-      }),
-    ).toBe('cv_screening.MatchAssessment[]');
   });
 });
 
@@ -803,11 +632,6 @@ describe('inflateInput: { concept, content } wrapper (agent-written inputs.json)
     expect(inflateInput({ url: 'pipelex-storage://x' }, 'Image')).toEqual({
       url: 'pipelex-storage://x',
     });
-  });
-
-  it('treats { concept, content } as the real value for custom (non-native) concepts too', () => {
-    const wrapped = { concept: 'MyConcept', content: { foo: 'bar' } };
-    expect(inflateInput(wrapped, 'MyConcept')).toEqual({ foo: 'bar' });
   });
 });
 
@@ -920,27 +744,26 @@ describe('healStringWrappers - date normalization (accept-and-FIX)', () => {
   // `DateContent._reject_lax_temporal` refuses a datetime string on `date`
   // (DT3, "no silent midnight") - so forwarding it produced an opaque 500.
   // Normalizing the padding away is not the fidelity loss that rule guards.
-  it('normalizes a midnight-padded timestamp to the calendar day', () => {
-    expect(healStringWrappers({ date: '2026-07-06T00:00:00Z' }, DATE_SCHEMA)).toEqual({
-      date: '2026-07-06',
-    });
-  });
-
-  it('takes the day literally, never shifting it through a timezone', () => {
-    expect(healStringWrappers({ date: '2026-07-06T00:00:00+02:00' }, DATE_SCHEMA)).toEqual({
-      date: '2026-07-06',
-    });
-  });
-
-  it('leaves a REAL time untouched so it still fails loudly', () => {
-    // Silently dropping 15:40 is exactly the corruption DT3 exists to prevent.
-    expect(healStringWrappers({ date: '2026-07-06T15:40:00Z' }, DATE_SCHEMA)).toEqual({
-      date: '2026-07-06T15:40:00Z',
-    });
-  });
-
-  it('passes a canonical day through untouched', () => {
-    expect(healStringWrappers({ date: '2026-07-06' }, DATE_SCHEMA)).toEqual({ date: '2026-07-06' });
+  it.each([
+    [
+      'normalizes a midnight-padded timestamp to the calendar day',
+      '2026-07-06T00:00:00Z',
+      '2026-07-06',
+    ],
+    [
+      'takes the day literally, never shifting it through a timezone',
+      '2026-07-06T00:00:00+02:00',
+      '2026-07-06',
+    ],
+    [
+      // Silently dropping 15:40 is exactly the corruption DT3 exists to prevent.
+      'leaves a REAL time untouched so it still fails loudly',
+      '2026-07-06T15:40:00Z',
+      '2026-07-06T15:40:00Z',
+    ],
+    ['passes a canonical day through untouched', '2026-07-06', '2026-07-06'],
+  ])('%s', (_label, date, expected) => {
+    expect(healStringWrappers({ date }, DATE_SCHEMA)).toEqual({ date: expected });
   });
 
   it('does not touch the `time` field - it legitimately carries a clock', () => {

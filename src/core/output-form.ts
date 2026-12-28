@@ -29,9 +29,8 @@
  * The two rows that used to read "nothing" are the change this package was built
  * against while it was still a proposal. The standard has the `output_form`
  * page and has yet to write `json_schema` into its output contract
- * (L-260902-d45673). The one asymmetry the language keeps is
- * `presence` versus `optional`: `!` MUST NOT appear on an output, so a
- * three-valued output marker would have an arm nothing could ever produce.
+ * (L-260902-d45673). Both sides state a `presence`, with different words: `!`
+ * marks inputs only and `??` outputs only.
  */
 
 import type { OutputForm, PipeOutputFormDescriptor } from 'mthds/protocol';

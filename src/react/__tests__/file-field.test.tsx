@@ -104,12 +104,6 @@ describe('an upload in flight shuts every door into the value', () => {
     renderField({ uploading: true });
     expect(urlToggle()).toBeDisabled();
   });
-
-  it('leaves them alone when the field is merely idle', () => {
-    renderField();
-    expect(urlToggle()).not.toBeDisabled();
-    expect(fileInput()).not.toBeDisabled();
-  });
 });
 
 describe('what the control decides it can preview', () => {

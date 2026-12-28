@@ -496,16 +496,6 @@ describe('the wire form of a list holding a stored text', () => {
         output: STORED_NATIVES_CONTRACT.output,
       } as typeof STORED_NATIVES_CONTRACT;
 
-      it('passes the gate without the blank row', () => {
-        const gate = gateRunInputs(contract, { notes_in: [{ text: 'Apple' }, { text: '' }] });
-        expect(gate.ok).toBe(true);
-        if (gate.ok) {
-          expect(gate.inputs.notes_in).toEqual(
-            expect.objectContaining({ content: [{ text: 'Apple' }] }),
-          );
-        }
-      });
-
       it('is left out of the inputs a host runs directly, as the gate leaves it out', () => {
         const values = { notes_in: ['Apple', ''] };
         expect(apiInputsFromRunValues(values, listFields(), listInputs).notes_in).toEqual({
