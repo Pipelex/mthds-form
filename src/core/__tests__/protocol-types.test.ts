@@ -73,8 +73,9 @@ const CONTRACT_TYPE_IDENTITIES: [
   Expect<Equal<PipeInputContract, StandardPipeInputContract>>,
   Expect<Equal<WithPresenceStated<PipeOutputContract>, Flat<StandardPipeOutputContract>>>,
   Expect<Equal<PipeIOContracts[string]['inputs'], StandardPipeIOContracts[string]['inputs']>>,
+  Expect<Equal<PipeIOContracts[string]['output'], PipeOutputContract>>,
   Expect<Equal<keyof PipeIOContracts[string], keyof StandardPipeIOContracts[string]>>,
-] = [true, true, true, true, true, true];
+] = [true, true, true, true, true, true, true];
 
 /**
  * An output as a runtime older than MTHDS 13.0.0 writes it, with no `presence`,
