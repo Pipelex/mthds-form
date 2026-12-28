@@ -2,6 +2,7 @@
  * The controls' strings in English: the package's defaults, and the pack every unknown or missing
  * locale falls back to (see `fieldStringsFor` in `./index.ts`).
  */
+import type { AbsenceWord } from '../../core';
 import type { DropZoneWhat, FieldStrings } from '../field-strings';
 import type { FieldTypeWord } from '../field-type';
 
@@ -98,6 +99,15 @@ const TYPE_NAMES: Readonly<Record<FieldTypeWord, string>> = {
   audio: 'Audio',
   object: 'Record',
   unknown: 'Data',
+};
+
+/** What happened to a missing item, for one and after a count of several. */
+const ABSENCE_LABELS: Record<AbsenceWord, readonly [string, string]> = {
+  failed: ['Could not be made', 'could not be made'],
+  not_attempted: ['Not started', 'not started'],
+  declared_absent: ['Nothing to show', 'with nothing to show'],
+  not_provided: ['Not given', 'not given'],
+  missing: ['Missing', 'missing'],
 };
 
 export const EN_FIELD_STRINGS: FieldStrings = {
@@ -390,6 +400,23 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   linkReadFromStorage: 'Pipelex storage · read when the run starts',
   aggregateSum: 'Total',
   aggregateAverage: 'Average',
+  positionColumn: 'Position',
+  absenceLabel: (word, count) => {
+    const [one, several] = ABSENCE_LABELS[word];
+    return count === 1 ? one : `${count} ${several}`;
+  },
+  absenceExpected: (count) =>
+    count === 1
+      ? 'This item has no result, and that is expected.'
+      : 'These items have no result, and that is expected.',
+  absenceNoReason: 'No reason was given.',
+  missingCount: (count) => `${count} missing`,
+  resultsCount: (results, missing) =>
+    `${results} ${results === 1 ? 'result' : 'results'} · ${missing} missing`,
+  outputMissing: 'The run finished, but this result is missing.',
+  outputNothing: (onlyOutput) =>
+    onlyOutput ? 'The run finished with nothing to show.' : 'This result has nothing to show.',
+  absenceInData: (label, reason) => `missing · ${label}${reason ? `: ${reason}` : ''}`,
   typeName: (type) => TYPE_NAMES[type],
   typeList: (item) => `List · ${item}`,
   verdictCountsAria: 'By verdict',

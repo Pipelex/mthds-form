@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, use, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import type { ReadAbsenceReason } from '../core/absence';
 import type { SaveFile, SaveFiles, SaveResult } from '../core/save-plan';
 import type { LoadText } from '../core/stored-value';
 import type { StuffFileKind } from '../core/stuff-files';
@@ -753,6 +754,15 @@ interface ResultEnv {
    * the transcript is drawn with no player. See {@link TranscriptRecordingFor}.
    */
   transcriptRecording?: TranscriptRecordingFor;
+  /**
+   * What the person in front of the result may read of the reason a result is
+   * missing: the reason, a part of it, or `undefined` to leave it out and show
+   * what happened alone. Asked with the reason the run wrote and the absence's
+   * kind. Unset, every reason is shown, which is right for whoever builds the
+   * method; a host that also shows results to people who only run it answers
+   * here for them, by the rule it already reads a failed run with.
+   */
+  readAbsenceReason?: ReadAbsenceReason;
 }
 
 const ResultEnvContext = createContext<ResultEnv>({});
@@ -776,6 +786,7 @@ export function ResultEnvProvider({
   renderPdf,
   framed,
   transcriptRecording,
+  readAbsenceReason,
   children,
 }: ResultEnv & { children: ReactNode }) {
   // One cache per provider, so a value shown twice (a panel and a download, a
@@ -818,6 +829,7 @@ export function ResultEnvProvider({
       renderPdf,
       framed,
       transcriptRecording,
+      readAbsenceReason,
     }),
     [
       resolveUrl,
@@ -838,6 +850,7 @@ export function ResultEnvProvider({
       renderPdf,
       framed,
       transcriptRecording,
+      readAbsenceReason,
     ],
   );
   return <ResultEnvContext value={env}>{children}</ResultEnvContext>;
@@ -1047,6 +1060,11 @@ export function useFileDownloadShown(kind: DownloadFileKind): boolean {
 /** The host's recording behind a transcript, when it supplies the seam. */
 export function useTranscriptRecordingFor(): TranscriptRecordingFor | undefined {
   return use(ResultEnvContext).transcriptRecording;
+}
+
+/** The host's reading of a missing result's reason, when it has one of its own. */
+export function useReadAbsenceReason(): ReadAbsenceReason | undefined {
+  return use(ResultEnvContext).readAbsenceReason;
 }
 
 /** Whether an HTML page carries its "Download PDF" control. */
