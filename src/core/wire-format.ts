@@ -19,7 +19,7 @@
  * - inflate: inputs.json (simplified) → form (full)  - for populating the form from inputs.json
  */
 
-import { fillableSchema } from './contracts';
+import { fillableSchema, isGap } from './contracts';
 import { asCalendarDate } from './date-format';
 import { hasOwnProp, ownProp } from './own-property';
 import { collectSchemaDefs, resolveSchemaIndirection, schemaTypeOf } from './schema-utils';
@@ -326,6 +326,16 @@ function unwrapAllWrappers(value: unknown): unknown {
   return current;
 }
 
+/**
+ * The entries of a list with gaps (`Concept?[]`) that are values. The form has
+ * no row for a missing item, and an absence document must never be read as a
+ * value: it has members a concept may declare too (`reason`, `kind`), which
+ * would fill the fields of a row and be sent.
+ */
+export function withoutGaps(items: unknown[]): unknown[] {
+  return items.filter((item) => !isGap(item));
+}
+
 // ─── Schema helpers ─────────────────────────────────────────────────────
 
 interface InputSchema {
@@ -619,8 +629,11 @@ export function inflateAllInputs(
   for (const [stuffName, value] of Object.entries(simplifiedData)) {
     const schema = ownProp(inputSchemas, stuffName);
     if (schema) {
+      // The gaps go first: inflating one makes a blank text or file of it.
+      const list = isWrappedForm(value) ? value.content : value;
+      const values = schema.optional_items && Array.isArray(list) ? withoutGaps(list) : value;
       result[stuffName] = healStringWrappers(
-        inflateInput(value, resolveConceptCode(schema)),
+        inflateInput(values, resolveConceptCode(schema)),
         fillableSchema(schema),
       );
     } else {

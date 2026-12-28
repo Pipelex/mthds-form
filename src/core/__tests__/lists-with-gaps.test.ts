@@ -43,6 +43,19 @@ const TEXT_ELEMENT = {
 };
 const TEXT_ITEM: InputFormItem = { kind: 'prose', concept_ref: 'native.Text', required: true };
 
+const NUMBER_ELEMENT = {
+  title: 'NumberContent',
+  type: 'object',
+  properties: { number: { type: 'number' } },
+  required: ['number'],
+};
+const NUMBER_ITEM: InputFormItem = {
+  kind: 'number',
+  integer: false,
+  concept_ref: 'native.Number',
+  required: true,
+};
+
 /** A structure with a member named like one of an absence document's, `reason`. */
 const $defs = {
   Finding: {
@@ -152,16 +165,21 @@ describe('the form never sends a gap', () => {
   it.each([
     ['a text', TEXT_ELEMENT, TEXT_ITEM, { text: 'one' }],
     ['a structure with a `reason` of its own', FINDING_ELEMENT, FINDING_ITEM, { reason: 'late' }],
-  ])('leaves blank the row of a gap it is handed: %s', (_name, element, item, value) => {
-    const { fields, inputs } = slotOf(element, item, true);
+    ['a number, whose blank row is sent', NUMBER_ELEMENT, NUMBER_ITEM, { number: 0 }],
+  ])('leaves out a gap it is handed: %s', (_name, element, item, value) => {
+    const { contract, fields, inputs } = slotOf(element, item, true);
     const concept = item.concept_ref;
+    const sent = { entries: { concept, content: [value] } };
     for (const values of [
       runValuesFromInputs({ entries: { concept, content: [value, GAP] } }, fields),
       runValuesFromStore({ entries: [value, GAP] }, fields, inputs),
+      runValuesFromStore({ entries: { concept, content: [value, GAP] } }, fields, inputs),
     ]) {
-      expect(values.entries).toHaveLength(2);
-      expect(apiInputsFromRunValues(values, fields, inputs)).toEqual({
-        entries: { concept, content: [value] },
+      expect(values.entries).toHaveLength(1);
+      expect(apiInputsFromRunValues(values, fields, inputs)).toEqual(sent);
+      expect(gateRunInputs(contract, rjsfDataFromRunValues(values, fields))).toEqual({
+        ok: true,
+        inputs: sent,
       });
     }
   });
@@ -175,6 +193,15 @@ describe('the form never sends a gap', () => {
       ok: false,
       errors: [{ name: 'not', property: '.entries.0' }],
     });
+  });
+});
+
+describe('the refusal of a gap', () => {
+  it('keeps the constraints the element states itself', () => {
+    const element = { ...NUMBER_ELEMENT, not: { properties: { number: { const: 0 } } } };
+    const { contract } = slotOf(element, NUMBER_ITEM, true);
+    expect(gateRunInputs(contract, { entries: [{ number: 1 }] }).ok).toBe(true);
+    expect(gateRunInputs(contract, { entries: [{ number: 0 }] }).ok).toBe(false);
   });
 });
 

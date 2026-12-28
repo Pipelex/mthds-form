@@ -21,13 +21,14 @@ import type { RunField } from './descriptor';
 import { buildRunFields } from './derive';
 import { ownProp } from './own-property';
 import { isFilled, isOptionalStructure, optionalStructureOpen } from './readiness';
-import { fillableSchema, isGap, isOptionalInput, isPluralInput } from './contracts';
+import { fillableSchema, isOptionalInput, isPluralInput } from './contracts';
 import { inlineStoredValue, readStoredReference } from './stored-value';
 import {
   deflateAllInputs,
   inflateAllInputs,
   isWrappedForm,
   pruneEmptyOptionals,
+  withoutGaps,
 } from './wire-format';
 import type { PipeIOContract, PipeInputContract } from './contracts';
 
@@ -175,12 +176,8 @@ function fromRjsf(field: RunField, value: unknown): unknown {
     }
     case 'list': {
       const arr = Array.isArray(value) ? value : [];
-      // A gap reads as a row left blank, never as a value: an absence document
-      // has members a concept may declare too (`reason`, `kind`), which would
-      // otherwise fill the row's fields and be sent as a value.
-      return arr.map((item) =>
-        fromRjsf(field.item, field.optionalItems && isGap(item) ? undefined : item),
-      );
+      const entries = field.optionalItems ? withoutGaps(arr) : arr;
+      return entries.map((item) => fromRjsf(field.item, item));
     }
     default:
       return value;

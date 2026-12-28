@@ -71,7 +71,9 @@ export function buildRunInputsSchema(inputs: Record<string, PipeInputContract>):
   for (const [varName, input] of Object.entries(inputs)) {
     const inputSchema = { ...fillableSchema(input) } as Dict;
     if (input.optional_items === true) {
-      inputSchema.items = { ...(inputSchema.items as Dict | undefined), not: GAP_SCHEMA };
+      const items = (inputSchema.items ?? {}) as Dict;
+      const allOf = Array.isArray(items.allOf) ? items.allOf : [];
+      inputSchema.items = { ...items, allOf: [...allOf, { not: GAP_SCHEMA }] };
     }
     inputSchema.title = varName;
     if (input.concept_ref && input.concept_ref !== varName) {

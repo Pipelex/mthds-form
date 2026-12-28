@@ -42,7 +42,7 @@ The one pairing a type cannot state is that a fixed count is always greater than
 
 **An input declared `Concept?[]` is filled like `Concept[]`, and the form never sends a gap.** The standard says that a form offering no way to leave an item missing is complete, since a list of values is a valid value. What differs is the schema, whose `items` are `anyOf: [<the element schema>, <the schema of an absence document>]`. `fillableSchema` (`src/core/contracts.ts`) gives the schema with the element's alone, and every walk of an input's schema in the kernel reads it through there, so the controls, the readiness, the prune of blank rows, the gate and its messages are those of `Concept[]`. Two rules keep a gap from leaving the form:
 
-- **A gap in the inputs a form is given** (a stored run, an example) reads as a blank row, which is not sent. Its members are never read as a value's, although a concept may declare a `reason` or a `kind` of its own.
+- **A gap in the inputs a form is given** (a stored run, an example) is left out, so the form has no row for it. Its members are never read as a value's, although a concept may declare a `reason` or a `kind` of its own.
 - **A gap in the data `gateRunInputs` is handed is refused**, at its entry. A caller that passes on a list with gaps, which the runtime accepts, sends it to the runtime itself.
 
 `buildRunFields` and `buildResultField` carry the marker as `ListRunField.optionalItems`. The result view does not read it yet: an entry of a result that is an absence document is drawn as a value of the element's concept would be.
