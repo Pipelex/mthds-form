@@ -38,6 +38,7 @@ import {
 } from '../core/native-content';
 import { ownProp } from '../core/own-property';
 import {
+  absenceLine,
   isAbsence,
   readAbsence,
   readListEntries,
@@ -141,11 +142,11 @@ import { humanizeEnumValue, humanizeFieldName } from '../core/humanize';
 import { fieldLabel, useFieldPresentation, type FieldPresentation } from './field-presentation';
 import { focusOutlineClass, focusOutlineInsetClass } from './role-tokens';
 import { cn } from './utils';
-import { Absent, JsonView, stringifyValue } from './json-view';
+import { Absent, JsonView, foldedText, stringifyValue } from './json-view';
 import { FormattedHtml, holdsHtml, opensWithHtmlHeading } from './formatted-html';
 import { ScrollEdgeShadows, useScrollEdges } from './scroll-edges';
 import { ViewControls } from './view-toggle';
-import { ItemPosition, ListGap, MissingOutput } from './missing-item';
+import { ItemPosition, ListGap, MissingOutput, PinnedGap } from './missing-item';
 
 /**
  * A pipe's RESULT, rendered read-only.
@@ -257,8 +258,17 @@ function Label({
   );
 }
 
-function RawValue({ value, compact }: { value: object; compact: boolean }) {
-  const text = stringifyValue(value);
+function RawValue({
+  value,
+  compact,
+  gapLine,
+}: {
+  value: object;
+  compact: boolean;
+  /** Draws a gap the value holds as one line, for a value that may hold some. */
+  gapLine?: (gap: object) => string;
+}) {
+  const text = gapLine ? foldedText(value, gapLine) : stringifyValue(value);
   // `{}` and `[]` are the EMPTY half of the rule: a value that holds nothing is
   // an absence, and printing two braces at a reader is not more honest.
   if (text === undefined) return <Absent />;
@@ -3559,7 +3569,14 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
       // A record no content model claims, a structure's or one that carries a
       // model's member beside members of its own: shown whole, never with the
       // members a model does not declare dropped.
-      return <RawValue value={value} compact={false} />;
+      // One made of other parts keeps their gaps, each told on one line.
+      return (
+        <RawValue
+          value={value}
+          compact={false}
+          gapLine={(gap) => absenceLine(readAbsence(gap, readReason), s)}
+        />
+      );
   }
 }
 
@@ -3816,7 +3833,7 @@ function RecordsTable({
               )}
               {row.gap && (
                 <td colSpan={columns.length} className="px-2.5 py-1.5 align-top">
-                  <ListGap form="row" absence={row.absence} count={row.count} />
+                  <PinnedGap absence={row.absence} count={row.count} />
                 </td>
               )}
               {(row.gap ? [] : columns).map((column) => {

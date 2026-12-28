@@ -47,6 +47,27 @@ export function skipped(variable: string, cause: AbsenceDocument): AbsenceDocume
   } as AbsenceDocument;
 }
 
+/** The credit ran out on this item, which stops the list: those after it are never started. */
+export function outOfCredit(variable: string): AbsenceDocument {
+  const reason = 'Your credit ran out while this item was being made.';
+  return {
+    _absent: true,
+    variable_name: variable,
+    kind: 'failed',
+    reason,
+    producing_pipe: variable,
+    problem: {
+      type: 'https://mthds.ai/errors/account.quota_exhausted',
+      title: 'The account has no credit left',
+      detail: reason,
+      code: 'account.quota_exhausted',
+      domain: 'config',
+      retry: 'no',
+      location: { pipe: variable, path: [`${variable}s`, variable] },
+    },
+  } as AbsenceDocument;
+}
+
 /** Another item spent what was left, so the batch never started this one. */
 export function notStarted(variable: string): AbsenceDocument {
   return {
@@ -87,15 +108,21 @@ export const REPAIRS = [
 /** Three repairs and one refused photo, in the second place. */
 export const REPAIRS_ONE_MISSING = [REPAIRS[0], refused('repair'), REPAIRS[1], REPAIRS[2]];
 
-/** Three repairs, then one refused photo, then sixteen the list never started. */
+/** Three repairs, then the one the credit ran out on, then sixteen the list never started. */
 export const REPAIRS_MANY_MISSING = [
   ...REPAIRS,
-  refused('repair'),
+  outOfCredit('repair'),
   ...Array.from({ length: 16 }, () => notStarted('repair')),
 ];
 
-/** Every photo refused or never started. */
-export const REPAIRS_ALL_MISSING = REPAIRS_MANY_MISSING.slice(REPAIRS.length);
+/**
+ * No repair at all. A list whose every item failed fails its run, so one with
+ * nothing in it is one whose items were skipped or left out on purpose.
+ */
+export const REPAIRS_ALL_MISSING = [
+  skipped('repair', refused('photo')),
+  ...Array.from({ length: 16 }, () => expected('repair')),
+];
 
 /** One gap of each kind, among results, with neighbours left out on purpose. */
 export const REPAIRS_EVERY_KIND = [

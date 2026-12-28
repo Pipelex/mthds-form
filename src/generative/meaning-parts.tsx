@@ -11,7 +11,7 @@ import { useFieldStrings } from '../react';
 import { DescribedColumn } from '../react/described';
 import { ExampleChips as KernelExampleChips } from '../react/example-chips';
 import { fieldLabel, useFieldPresentation } from '../react/field-presentation';
-import { ItemPosition, ListGap } from '../react/missing-item';
+import { ItemPosition, PinnedGap } from '../react/missing-item';
 import { numericExample } from '../react/number-field';
 import { useReadAbsenceReason } from '../react/result-env';
 import {
@@ -383,7 +383,7 @@ export function DataTable({ props }: BaseComponentProps<DataTableProps>) {
                 )}
                 {entry.gap && (
                   <td colSpan={columns.length} className="px-2.5 py-1.5 align-top">
-                    <ListGap form="row" absence={entry.absence} count={entry.count} />
+                    <PinnedGap absence={entry.absence} count={entry.count} />
                   </td>
                 )}
                 {(entry.gap ? [] : columns).map((column) => (

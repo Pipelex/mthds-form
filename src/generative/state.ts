@@ -1,5 +1,4 @@
 import type { RunField } from '../core';
-import { isMissingItem } from '../core/absence';
 import { hasOwnProp } from '../core/own-property';
 import { formatDateContent, isNativeValueNode, readDateContent } from '../core/native-content';
 
@@ -57,10 +56,7 @@ export function payloadToState(field: RunField, payload: unknown): unknown {
           ? payload.items
           : undefined;
       if (!items) return payload;
-      // A gap stands in its place as it arrived: it is no value of the item's.
-      return items.map((item) =>
-        isMissingItem(field, item) ? item : payloadToState(field.item, item),
-      );
+      return items.map((item) => payloadToState(field.item, item));
     }
     case 'object': {
       if (!isRecord(payload)) return payload;

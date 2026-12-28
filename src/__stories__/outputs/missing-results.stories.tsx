@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { createStateStore } from '@json-render/core';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import {
+  CONTRACTS as COMPOSITE_CONTRACTS,
+  OUTPUT_FORM as COMPOSITE_FORM,
+} from '../_generated/composites';
 import { CONTRACTS, OUTPUT_FORM } from '../_generated/gaps';
+import { buildResultField, getPipeIOContract, getPipeOutputForm } from '../../core';
+import { GenerativePage } from '../../generative';
 import { ResultView } from '../result-view';
 import {
   FILES_ONE_MISSING,
@@ -63,6 +70,26 @@ async function expectGaps(canvasElement: HTMLElement, form: string, count: numbe
   await expect(canvasElement.textContent).not.toContain('_absent');
 }
 
+/** Scrolls each table to both its ends, and holds the gap's words inside what shows of it. */
+async function expectWordsStayInView(canvasElement: HTMLElement, selector: string) {
+  const boxes = canvasElement.querySelectorAll<HTMLElement>(selector);
+  await expect(boxes).toHaveLength(BOTH_THEMES);
+  for (const box of boxes) {
+    await expect(box.scrollWidth).toBeGreaterThan(box.clientWidth);
+    const words = box.querySelector<HTMLElement>('[data-missing]')!;
+    for (const left of [0, box.scrollWidth]) {
+      box.scrollLeft = left;
+      const seen = box.getBoundingClientRect();
+      await waitFor(() => {
+        const drawn = words.getBoundingClientRect();
+        expect(drawn.left).toBeGreaterThanOrEqual(seen.left);
+        expect(drawn.right).toBeLessThanOrEqual(seen.right + 1);
+      });
+    }
+    box.scrollLeft = 0;
+  }
+}
+
 export const InATable: Story = {
   name: 'Table → a line across the row',
   play: async ({ canvasElement }) => {
@@ -83,18 +110,70 @@ export const InATableOnAPhone: Story = {
   name: 'Table, on a phone',
   args: { width: PHONE, presentation: 'app', name: 'repairs' },
   play: async ({ canvasElement }) => {
-    for (const box of canvasElement.querySelectorAll<HTMLElement>('[data-table-box]')) {
-      await expect(box.scrollWidth).toBeGreaterThan(box.clientWidth);
-      const words = box.querySelector<HTMLElement>('[data-missing]')!;
-      for (const left of [0, box.scrollWidth]) {
-        box.scrollLeft = left;
-        const seen = box.getBoundingClientRect();
-        const drawn = words.getBoundingClientRect();
-        await expect(drawn.left).toBeGreaterThanOrEqual(seen.left);
-        await expect(drawn.right).toBeLessThanOrEqual(seen.right + 1);
-      }
-      box.scrollLeft = 0;
-    }
+    await expectWordsStayInView(canvasElement, '[data-table-box]');
+  },
+};
+
+/** A composite declares no members, and its lists keep their gaps all the same. */
+export const InAComposite: Story = {
+  name: 'Composite, on a phone',
+  args: {
+    contracts: COMPOSITE_CONTRACTS,
+    outputForm: COMPOSITE_FORM,
+    domain: 'composites',
+    pipeCode: 'launch_report',
+    value: {
+      repairs: REPAIRS_ONE_MISSING.map((repair) => ({ ...repair, checked_by_the_inspector: true })),
+      notes: NOTES_ONE_MISSING,
+      plan: refused('plan'),
+    },
+    width: PHONE,
+    presentation: 'app',
+  },
+  play: async ({ canvasElement }) => {
+    await expectGaps(canvasElement, 'row', 3);
+    await expectWordsStayInView(canvasElement, '[data-table-box]');
+  },
+};
+
+/** The table of a layout written for one method, as wide as its columns ask. */
+export const InAGenerativeTable: Story = {
+  name: 'Generative table, on a phone',
+  render: () => (
+    <div style={{ width: PHONE }}>
+      <GenerativePage
+        spec={{
+          root: 'table',
+          elements: {
+            table: {
+              type: 'DataTable',
+              props: {
+                path: '/result',
+                columns: [
+                  { path: 'place', label: 'Place on the site' },
+                  { path: 'urgency', label: 'Urgency of the work' },
+                  { path: 'width', label: 'Width of the crack' },
+                  { path: 'cost', label: 'Cost of the repair' },
+                ],
+                caption: null,
+              },
+              children: [],
+            },
+          },
+        }}
+        store={createStateStore({ result: REPAIRS_ONE_MISSING })}
+        scope={{
+          result: buildResultField(
+            getPipeOutputForm(OUTPUT_FORM, 'gaps', 'repairs')!,
+            getPipeIOContract(CONTRACTS, 'gaps', 'repairs')!.output.json_schema,
+          ),
+        }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectGaps(canvasElement, 'row', 1);
+    await expectWordsStayInView(canvasElement, '[data-data-table] > div');
   },
 };
 

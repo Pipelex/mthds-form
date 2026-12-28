@@ -47,13 +47,15 @@ The words are keys of `FieldStrings`, in every language pack, so a host rewords 
 
 A list whose every item is missing keeps its layout: a table keeps its headers and drops its foot, and a gallery shows frames.
 
+**A generative layout names what it shows, and only its `DataTable` and the parts it hands to the result view read a gap.** A repeat, a `TextList` or a `ProportionBar` over a list with gaps would draw an empty item or leave one out without a word, so a host shows the plain result view in place of the layout when `readListEntries` finds an item missing or `isAbsence` accepts the output.
+
 ## A whole output
 
 `StuffViewer` draws an absent output as its title and the sentence above, with nothing to save, to copy or to switch to, since there is no result behind any of them. `ResultField` mounted on its own draws the same sentence.
 
 ## What is saved and copied
 
-**The data keeps the full document.** Copy, the JSON file and a composed page's data hold each gap exactly as the run wrote it, in its place, because a program reads them. Only the view of the data folds a gap to one line, "missing · Could not be made: …", in place of its inner fields. `collectStuffFiles`, `loadStoredValues` and `planStuffSave` step over a gap, and a file is still named by its item's own place in the list, so the third picture stays the third after the second went missing.
+**The data keeps the full document.** Copy, the JSON file and a composed page's data hold each gap exactly as the run wrote it, in its place, because a program reads them. Only the view of the data folds a gap to one line, "missing · Could not be made: …", in place of its inner fields. A host that mounts `JsonView` on its own hands it the `field` that describes the value, which is what says where a gap may stand; without it the value is printed as it is. `collectStuffFiles`, `loadStoredValues` and `planStuffSave` step over a gap, and a file is still named by its item's own place in the list, so the third picture stays the third after the second went missing.
 
 ## What the person may read: `readAbsenceReason`
 

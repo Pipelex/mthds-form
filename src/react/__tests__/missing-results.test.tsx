@@ -25,6 +25,7 @@ import {
   WIDTHS_ONE_MISSING,
   expected,
   refused,
+  skipped,
 } from '../../__stories__/outputs/gap-payloads';
 import {
   DEFAULT_FIELD_STRINGS,
@@ -137,7 +138,7 @@ describe('every other layout', () => {
   });
 
   it('draws frames, not file rows, when every picture is missing', () => {
-    const root = show('pictures', { items: [refused('picture')] });
+    const root = show('pictures', { items: [skipped('picture', refused('photo'))] });
     expect(gaps(root)[0]!.dataset.missing).toBe('tile');
   });
 
@@ -217,6 +218,34 @@ describe('a whole output that is missing', () => {
 
 describe('the data view', () => {
   stubClipboard();
+
+  it('tells the gaps of a composite too, and keeps from them what the host keeps', () => {
+    const composite: RunField = {
+      kind: 'unknown',
+      name: 'survey',
+      required: true,
+      conceptRef: 'native.Composite',
+    };
+    const value = {
+      repairs: REPAIRS_ONE_MISSING,
+      plan: refused('plan'),
+      visit: { notes: NOTES_ONE_MISSING, by: 'gap 0' },
+      raw: { json_obj: { _absent: true } },
+    };
+    for (const view of ['rendered', 'json'] as const) {
+      const { container } = render(
+        <ResultEnvProvider readAbsenceReason={() => undefined}>
+          <StuffViewer field={composite} value={value} defaultView={view} />
+        </ResultEnvProvider>,
+      );
+      expect(container.textContent!.match(/Could not be made/g)).toHaveLength(3);
+      expect(container.textContent).not.toContain(REFUSAL);
+      // The method's own data is shown as it is.
+      expect(container.textContent).toContain('"by": "gap 0"');
+      expect(container.textContent!.match(/_absent/g)).toHaveLength(1);
+      cleanup();
+    }
+  });
 
   it.each([
     ['repairs', REPAIRS_ONE_MISSING],

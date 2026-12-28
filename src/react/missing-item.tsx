@@ -160,6 +160,39 @@ export function ListGap({
   return <MissingItem {...place} {...absenceWords(absence, s, count)} />;
 }
 
+/**
+ * A gap's words in the cell that spans a table's columns: pinned to the edge of
+ * the box the table scrolls in, and no wider than what shows of it, so they
+ * stay whole in view however far the table is scrolled. Measured, because only
+ * the browser knows both widths; until then they wrap in the cell.
+ */
+export function PinnedGap({ absence, count }: { absence: AbsenceView; count: number }) {
+  const place = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState<number>();
+  useEffect(() => {
+    const cell = place.current?.parentElement;
+    const box = cell?.closest('table')?.parentElement;
+    if (!cell || !box || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(cell);
+      const around = Number.parseFloat(paddingInlineStart) + Number.parseFloat(paddingInlineEnd);
+      setRoom(box.clientWidth - cell.offsetLeft - around);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div
+      ref={place}
+      className="sticky start-2.5"
+      {...(room !== undefined && room > 0 ? { style: { maxWidth: room } } : {})}
+    >
+      <ListGap form="row" absence={absence} count={count} />
+    </div>
+  );
+}
+
 /** A whole output the run did not produce. */
 export function MissingOutput({
   absence,
