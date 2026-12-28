@@ -3,7 +3,14 @@
 import type * as React from 'react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Check, Copy } from 'lucide-react';
+import type { RunField } from '../core';
+import { absenceLine, isMissingItem, readAbsence } from '../core/absence';
+import { isGap } from '../core/contracts';
+import { isNativeCompositeNode } from '../core/native-content';
+import { hasOwnProp } from '../core/own-property';
 import { useFieldStrings } from './field-strings';
+import { useReadAbsenceReason } from './result-env';
+import { unwrap } from './result-unwrap';
 import { focusOutlineClass } from './role-tokens';
 import { cn } from './utils';
 
@@ -74,9 +81,11 @@ export function stringifyValue(value: object): string | undefined {
 const JSON_TOKEN_RE =
   /("(?:\\.|[^"\\])*"\s*:)|("(?:\\.|[^"\\])*")|(\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
 
-function highlight(json: string) {
+function highlight(json: string, gaps: ReadonlyMap<string, string>) {
   const out: React.ReactNode[] = [];
   let last = 0;
+  // A gap's line is a sentence, so the comma that would follow its value goes.
+  let afterGap = false;
   for (const match of json.matchAll(JSON_TOKEN_RE)) {
     const [token, key, str, literal] = match;
     const at = match.index;
@@ -84,7 +93,7 @@ function highlight(json: string) {
       // Braces, brackets, commas and whitespace - the scaffolding.
       out.push(
         <span key={`p${last}`} className="text-muted-foreground">
-          {json.slice(last, at)}
+          {afterGap ? json.slice(last, at).replace(/^,/, '') : json.slice(last, at)}
         </span>,
       );
     }
@@ -92,13 +101,18 @@ function highlight(json: string) {
       <span
         key={at}
         className={
-          key ? 'text-muted-foreground' : str ? 'text-foreground' : 'font-semibold text-foreground'
+          key || gaps.has(token)
+            ? 'text-muted-foreground'
+            : str
+              ? 'text-foreground'
+              : 'font-semibold text-foreground'
         }
       >
-        {token}
+        {gaps.get(token) ?? token}
       </span>,
     );
     last = at + token.length;
+    afterGap = gaps.has(token);
     void literal;
   }
   if (last < json.length) {
@@ -109,6 +123,108 @@ function highlight(json: string) {
     );
   }
   return out;
+}
+
+/** Draws a gap as one line. */
+type GapLine = (gap: object) => string;
+
+/** A value whose gaps each stand as a mark, and the line each mark, as JSON, is drawn as. */
+interface FoldedGaps {
+  value: unknown;
+  gaps: ReadonlyMap<string, string>;
+}
+
+/**
+ * Folds every gap of a value to one line, in its place: a gap holds a dozen
+ * members about a value that is not there. What is copied is the value itself.
+ *
+ * Where a gap may stand is the descriptor's to say, so it is what is walked: a
+ * list of items that may be absent holds some (`isMissingItem`), and so may a
+ * composite, wherever in the result it is.
+ */
+function foldGaps(field: RunField | undefined, value: unknown, line: GapLine): FoldedGaps {
+  const { fold, gaps } = marker(value, line);
+  return { value: field ? foldDescribed(field, value, fold) : value, gaps };
+}
+
+function foldDescribed(field: RunField, value: unknown, fold: GapLine): unknown {
+  if (isNativeCompositeNode(field)) return foldUndescribed(value, fold);
+  if (field.kind === 'object') {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+    const members = value as Record<string, unknown>;
+    const folded = field.fields
+      .filter(({ name }) => hasOwnProp(members, name))
+      .map((member) => [member.name, foldDescribed(member, members[member.name], fold)] as const);
+    return { ...members, ...Object.fromEntries(folded) };
+  }
+  if (field.kind !== 'list') return value;
+  const items = unwrap(field, value);
+  if (!Array.isArray(items)) return value;
+  const folded = items.map((item: unknown) =>
+    isMissingItem(field, item) ? fold(item) : foldDescribed(field.item, item, fold),
+  );
+  // Under the property the payload carries its items in, when it does.
+  return items === value || !field.contentKey
+    ? folded
+    : { ...(value as Record<string, unknown>), [field.contentKey]: folded };
+}
+
+/** The same for a composite, or a part of one, which nothing describes: at every depth. */
+function foldUndescribed(
+  value: unknown,
+  fold: GapLine,
+  ancestors: readonly object[] = [],
+): unknown {
+  // A value that holds itself is `stringifyValue`'s to answer for.
+  if (typeof value !== 'object' || value === null || ancestors.includes(value)) return value;
+  if (isGap(value)) return fold(value);
+  const within = [...ancestors, value];
+  if (Array.isArray(value)) return value.map((item) => foldUndescribed(item, fold, within));
+  const members = Object.entries(value);
+  // A `native.JSON`'s own data may hold any name, `_absent` among them.
+  if (members.length === 1 && members[0]![0] === 'json_obj') return value;
+  return Object.fromEntries(
+    members.map(([name, member]) => [name, foldUndescribed(member, fold, within)]),
+  );
+}
+
+/** Stands for the gaps of `value`, each by a text of its own that `value` does not hold. */
+function marker(
+  value: unknown,
+  line: GapLine,
+): { fold: GapLine; gaps: ReadonlyMap<string, string> } {
+  const gaps = new Map<string, string>();
+  let prefix = '';
+  const fold = (gap: object) => {
+    if (prefix === '') {
+      const text = jsonText(value) ?? '';
+      prefix = 'gap ';
+      while (text.includes(prefix)) prefix = `-${prefix}`;
+    }
+    const mark = `${prefix}${gaps.size}`;
+    gaps.set(JSON.stringify(mark), line(gap));
+    return mark;
+  };
+  return { fold, gaps };
+}
+
+/** The text of a composite, or of a part of one, each of its gaps on one line. */
+export function foldedText(value: object, line: GapLine): string | undefined {
+  const { fold, gaps } = marker(value, line);
+  // With the comma that would follow its value, since a line is a sentence.
+  return jsonText(foldUndescribed(value, fold))?.replace(
+    /("(?:\\.|[^"\\])*"),?/g,
+    (written, token: string) => gaps.get(token) ?? written,
+  );
+}
+
+/** A value as the text the view writes, or `undefined` for one with nothing to show. */
+function jsonText(value: unknown): string | undefined {
+  // `stringifyValue` handles the shapes `JSON.stringify` refuses (a BigInt, a
+  // circular reference) rather than throwing inside a view whose whole purpose
+  // is to show what is there.
+  if (value === null || value === undefined) return undefined;
+  return typeof value === 'object' ? stringifyValue(value) : JSON.stringify(value);
 }
 
 /** The clipboard's presence never changes while a page is open. */
@@ -125,9 +241,15 @@ const hasClipboard = () => typeof navigator !== 'undefined' && Boolean(navigator
  * than show nothing. That is a different thing from what `StuffViewer`'s JSON
  * tab was — one labelled fallback, not one of three guesses offered as a
  * choice.
+ *
+ * Given the `field` that describes the value, a missing item of a list is drawn
+ * as one line, "missing · Could not be made: …", in its place, instead of the
+ * members of its absence document. Copy hands over the value as it arrived,
+ * each gap in the standard's own form.
  */
-export function JsonView({ value }: { value: unknown }) {
+export function JsonView({ value, field }: { value: unknown; field?: RunField }) {
   const s = useFieldStrings();
+  const readReason = useReadAbsenceReason();
   const [copied, setCopied] = useState(false);
   // Whether the page can copy: `false` on the server and while hydrating,
   // the clipboard's answer after. Read while rendering, it drew the Copy JSON
@@ -142,15 +264,8 @@ export function JsonView({ value }: { value: unknown }) {
     const timer = window.setTimeout(() => setCopied(false), 1500);
     return () => window.clearTimeout(timer);
   }, [copied]);
-  // `stringifyValue` handles the shapes `JSON.stringify` refuses (a BigInt, a
-  // circular reference) rather than throwing inside a view whose whole purpose
-  // is to show what is there.
-  const text =
-    value === null || value === undefined
-      ? undefined
-      : typeof value === 'object'
-        ? stringifyValue(value)
-        : JSON.stringify(value);
+  const folded = foldGaps(field, value, (gap) => absenceLine(readAbsence(gap, readReason), s));
+  const text = jsonText(folded.value);
 
   // Whether a line is wider than the block, so the block scrolls sideways: a
   // scroll is a place a keyboard must reach, so the block takes focus while it
@@ -187,7 +302,7 @@ export function JsonView({ value }: { value: unknown }) {
         <button
           type="button"
           onClick={() => {
-            void navigator.clipboard.writeText(text).then(() => setCopied(true));
+            void navigator.clipboard.writeText(jsonText(value) ?? '').then(() => setCopied(true));
           }}
           aria-label={s.copyJson}
           className={cn(
@@ -219,7 +334,7 @@ export function JsonView({ value }: { value: unknown }) {
           focusOutlineClass,
         )}
       >
-        {highlight(text)}
+        {highlight(text, folded.gaps)}
       </pre>
     </div>
   );

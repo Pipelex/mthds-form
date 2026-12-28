@@ -3,12 +3,14 @@
 import { useCallback, useRef, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import type { RunField } from '../core';
+import { isAbsence, readAbsence } from '../core/absence';
 import { isNativeHtmlNode, readHtmlContent } from '../core/native-content';
 import { planFileSave, planStuffSave, splitFileName, type SavePlan } from '../core/save-plan';
 import { readStuffFile } from '../core/stuff-files';
 import { loadStoredValues } from '../core/stored-value';
 import { PanelResult, ResultField, ResultHeader, resultHeadsItself } from './result-field';
 import { JsonView } from './json-view';
+import { MissingOutput } from './missing-item';
 import { useFieldPresentation } from './field-presentation';
 import { useFieldStrings } from './field-strings';
 import { HtmlPreview } from './html-preview';
@@ -17,6 +19,7 @@ import {
   useFileDownloadShown,
   usePdfSaveShown,
   useLoadText,
+  useReadAbsenceReason,
   useResolveUrl,
   useResultDownloadShown,
   useSaveFiles,
@@ -158,6 +161,13 @@ export interface StuffViewerProps {
    * box, as on a bare page. The same seam as `MethodForm`'s `framed`.
    */
   framed?: boolean;
+  /**
+   * Whether this is the run's only output, which decides one sentence: an
+   * output left out on purpose then reads "The run finished with nothing to
+   * show." and, as one of several, "This result has nothing to show.", which is
+   * also what is said when the host does not say.
+   */
+  onlyOutput?: boolean;
   className?: string;
 }
 
@@ -227,6 +237,7 @@ function StuffPanel({
   views: viewsProp,
   defaultView = 'rendered',
   downloadBaseName,
+  onlyOutput = false,
   className,
 }: Omit<StuffViewerProps, 'downloads' | 'tableLayout' | 'framed'>) {
   const s = useFieldStrings();
@@ -356,6 +367,11 @@ function StuffPanel({
       setSaving((current) => (current === attempt ? null : current));
     }
   }, [field, value, baseName, resolveUrl, loadText, save, ask]);
+  // An output the run left absent: the panel keeps its title and says so, with
+  // nothing to save, nothing to copy and no second view, since there is no
+  // result behind any of them.
+  const readReason = useReadAbsenceReason();
+  const absence = isAbsence(value, field) ? readAbsence(value, readReason) : undefined;
   const labels: Record<StuffViewerView, string> = { rendered: s.viewRendered, json: s.viewJson };
   // The PDF is named as the page's HTML download is, with its own extension, so
   // the two files a reader saves of one page share a name.
@@ -434,6 +450,15 @@ function StuffPanel({
     </p>
   );
 
+  if (absence) {
+    return (
+      <div className={cn('space-y-2', className)}>
+        {(presentation !== 'app' || hostNamed) && <ResultHeader field={named} />}
+        <MissingOutput absence={absence} onlyOutput={onlyOutput} />
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -507,7 +532,7 @@ function StuffPanel({
       {!downloadAtFoot && missedStatus}
 
       {view === 'json' ? (
-        <JsonView value={value} />
+        <JsonView value={value} field={field} />
       ) : page ? (
         // The page is the panel's main view: drawn here rather than through
         // `ResultField`, whose page arm would add a second control row saving

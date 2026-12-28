@@ -1,0 +1,169 @@
+{
+  "description": "One case per layout a list with gaps takes: a table, cards in an app, pictures, files, texts and numbers, each `X?[]` and made as the language makes one, by a batch over a pipe declared `X??`, which is a whole output that may be absent. No pipe here is run: a gap is what a failed item leaves, and no run can be asked for each of them, so the payloads are composed in `src/__stories__/outputs/gap-payloads.ts` from items in the shapes real runs return and the standard's absence documents. Projecting this case needs a pipelex that reads `X?[]`: point PIPELEX_PYTHON at one while the sibling checkout's does not.",
+  "pipes": [
+    {
+      "code": "repair",
+      "output": "Repair??",
+      "slots": [
+        {
+          "name": "photo",
+          "concept": "Text"
+        }
+      ]
+    },
+    {
+      "code": "repairs",
+      "type": "PipeBatch",
+      "output": "Repair?[]",
+      "options": {
+        "branch_pipe_code": "repair",
+        "input_list_name": "photos",
+        "input_item_name": "photo"
+      },
+      "slots": [
+        {
+          "name": "photos",
+          "concept": "Text",
+          "multiplicity": "variable"
+        }
+      ]
+    },
+    {
+      "code": "finding",
+      "output": "Finding??",
+      "slots": [
+        {
+          "name": "photo",
+          "concept": "Text"
+        }
+      ]
+    },
+    {
+      "code": "findings",
+      "type": "PipeBatch",
+      "output": "Finding?[]",
+      "options": {
+        "branch_pipe_code": "finding",
+        "input_list_name": "photos",
+        "input_item_name": "photo"
+      },
+      "slots": [
+        {
+          "name": "photos",
+          "concept": "Text",
+          "multiplicity": "variable"
+        }
+      ]
+    },
+    {
+      "code": "picture",
+      "type": "PipeImgGen",
+      "prompt": "The photo $photo, marked.",
+      "output": "Image??",
+      "slots": [
+        {
+          "name": "photo",
+          "concept": "Text"
+        }
+      ]
+    },
+    {
+      "code": "pictures",
+      "type": "PipeBatch",
+      "output": "Image?[]",
+      "options": {
+        "branch_pipe_code": "picture",
+        "input_list_name": "photos",
+        "input_item_name": "photo"
+      },
+      "slots": [
+        {
+          "name": "photos",
+          "concept": "Text",
+          "multiplicity": "variable"
+        }
+      ]
+    },
+    {
+      "code": "file",
+      "output": "Document??",
+      "slots": [
+        {
+          "name": "photo",
+          "concept": "Text"
+        }
+      ]
+    },
+    {
+      "code": "files",
+      "type": "PipeBatch",
+      "output": "Document?[]",
+      "options": {
+        "branch_pipe_code": "file",
+        "input_list_name": "photos",
+        "input_item_name": "photo"
+      },
+      "slots": [
+        {
+          "name": "photos",
+          "concept": "Text",
+          "multiplicity": "variable"
+        }
+      ]
+    },
+    {
+      "code": "note",
+      "output": "Text??",
+      "slots": [
+        {
+          "name": "photo",
+          "concept": "Text"
+        }
+      ]
+    },
+    {
+      "code": "notes",
+      "type": "PipeBatch",
+      "output": "Text?[]",
+      "options": {
+        "branch_pipe_code": "note",
+        "input_list_name": "photos",
+        "input_item_name": "photo"
+      },
+      "slots": [
+        {
+          "name": "photos",
+          "concept": "Text",
+          "multiplicity": "variable"
+        }
+      ]
+    },
+    {
+      "code": "width",
+      "output": "Number??",
+      "slots": [
+        {
+          "name": "photo",
+          "concept": "Text"
+        }
+      ]
+    },
+    {
+      "code": "widths",
+      "type": "PipeBatch",
+      "output": "Number?[]",
+      "options": {
+        "branch_pipe_code": "width",
+        "input_list_name": "photos",
+        "input_item_name": "photo"
+      },
+      "slots": [
+        {
+          "name": "photos",
+          "concept": "Text",
+          "multiplicity": "variable"
+        }
+      ]
+    }
+  ]
+}

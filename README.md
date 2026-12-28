@@ -100,6 +100,7 @@ The controls carry Tailwind classes over the standard shadcn/ui semantic tokens 
 | [docs/upload-seam.md](docs/upload-seam.md) | what a file control and its host owe each other: accepted formats and narrowing them, write-back paths, previews, the file card |
 | [docs/camera.md](docs/camera.md) | the file control's camera on a touch screen: which inputs take photos, the page strip, how the pages become one PDF, when it is stored |
 | [docs/stored-values.md](docs/stored-values.md) | a `Text`, `Markdown`, `Html` or `JSON` value kept in the run's storage: read by concept, loaded through the host's `loadText`, shown by its start until then, kept as its reference in the form |
+| [docs/missing-results.md](docs/missing-results.md) | a result a run could not make: what an absence is, its words, how each list draws a gap, and what a host reuses |
 | [docs/sources.md](docs/sources.md) | the two optional host sources: a team's files, chosen into a file field, and a method's examples, filled into the whole form |
 | [docs/i18n.md](docs/i18n.md) | wording a form for its reader: the controls' strings, the French set and the locale switch |
 | [docs/derivation-swap.md](docs/derivation-swap.md) | the record of the swap to the wire descriptor — what changed, what survived |

@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **A missing result says what happened and why, in its place**: an item that a list declared `X?[]` could not make is drawn as a quiet line, a dashed card or a dashed picture frame, where it was an empty record or raw JSON. As soon as one is missing, every item shows its position, neighbours missing for the same reason are one entry, and counts and totals say how many are missing. A whole output that is absent says so in one sentence, with nothing to save or copy. A list with nothing missing is drawn as before, and copied and saved data keep the full absence document. See [docs/missing-results.md](docs/missing-results.md).
+- **The reading of an absence is exported**, for a host that draws its own lists or writes a line about a run: `isAbsence`, `isMissingItem`, `readAbsence`, `readListEntries`, `absenceWords`, `outputAbsenceWords` and `absenceLine` from `.`, and the drawing, `MissingItem`, from `./react`.
+- **`ResultEnvProvider` takes `readAbsenceReason`**, the host's answer to what the person in front of the page may read of a reason, and **`StuffViewer` takes `onlyOutput`**, which words an output with nothing to show. `JsonView` takes the `field` that describes its value, which folds each gap to one line.
+
+### Changed
+
+- **`FieldStrings` gains the words of a missing result** (`absenceLabel`, `resultsCount`, `positionColumn` and the rest), in English and French. A host that overrides single keys changes nothing; one that types a whole pack of its own adds them. See [docs/i18n.md](docs/i18n.md).
+
 ## [v0.61.0] - 2026-12-28
 
 ### Added

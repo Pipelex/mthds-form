@@ -94,6 +94,14 @@ export { ResultField } from './result-field';
 // tree beneath them. `ResultField` stays exported for a host composing its own.
 export type { StuffViewerProps, StuffViewerView } from './stuff-viewer';
 export { JsonView, StuffViewer } from './stuff-viewer';
+// A result that is missing, as the view draws it: a gap's line, card or frame,
+// and a whole output's. For a host that draws a list of its own, with the
+// reading and the words of the core entry (`readListEntries`, `absenceWords`,
+// `outputAbsenceWords`). `ReadAbsenceReason` is what `ResultEnvProvider` asks
+// for a reader who is not shown every reason. See docs/missing-results.md.
+export type { MissingItemForm, MissingItemProps } from './missing-item';
+export { MissingItem } from './missing-item';
+export type { ReadAbsenceReason } from '../core';
 // The default delivery for a planned save: fetch each URL and save the bytes in
 // this browser tab. What a host gets when it supplies no `saveFiles`, exported
 // for one that falls back to it. The plan itself is the core entry's

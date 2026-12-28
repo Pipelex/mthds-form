@@ -7,6 +7,7 @@ import {
   ResultEnvProvider,
   StuffViewer,
   type FieldPresentation,
+  type ReadAbsenceReason,
   type ResolveRendition,
   type ResolveUrl,
   type StuffViewerView,
@@ -75,6 +76,10 @@ export interface ResultViewProps {
   resolveRendition?: ResolveRendition;
   /** The host's locale, on `FieldStringsProvider`. The package's English when unset. */
   locale?: string;
+  /** Whether the result is the run's only output, passed to `StuffViewer`. */
+  onlyOutput?: boolean;
+  /** The host's reading of a missing result's reason, on `ResultEnvProvider`. */
+  readAbsenceReason?: ReadAbsenceReason;
 }
 
 export function resultFieldFor(
@@ -106,6 +111,8 @@ export function ResultView({
   resolveUrl,
   resolveRendition,
   locale,
+  onlyOutput,
+  readAbsenceReason,
 }: ResultViewProps) {
   const field = React.useMemo(
     () => resultFieldFor(contracts, outputForm, domain, pipeCode),
@@ -118,16 +125,21 @@ export function ResultView({
       {...(tableLayout ? { tableLayout } : {})}
       {...(name ? { name } : {})}
       {...(views ? { views } : {})}
+      {...(onlyOutput === undefined ? {} : { onlyOutput })}
     />
   );
   const env =
-    tableColumns === undefined && resolveUrl === undefined && resolveRendition === undefined ? (
+    tableColumns === undefined &&
+    resolveUrl === undefined &&
+    resolveRendition === undefined &&
+    readAbsenceReason === undefined ? (
       panel
     ) : (
       <ResultEnvProvider
         {...(tableColumns === undefined ? {} : { tableColumns })}
         {...(resolveUrl ? { resolveUrl } : {})}
         {...(resolveRendition ? { resolveRendition } : {})}
+        {...(readAbsenceReason ? { readAbsenceReason } : {})}
       >
         {panel}
       </ResultEnvProvider>

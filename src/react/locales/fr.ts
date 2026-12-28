@@ -14,6 +14,7 @@
  * Typed as `FieldStrings` rather than `Partial`, so a key added to the contract
  * fails the build here until it is translated.
  */
+import type { AbsenceWord } from '../../core';
 import type { DropZoneWhat, FieldStrings } from '../field-strings';
 import type { FieldTypeWord } from '../field-type';
 // A recording's length is written with the same units in French: "47 min", "1 h 05", "34 s".
@@ -101,6 +102,15 @@ const TYPE_NAMES: Readonly<Record<FieldTypeWord, string>> = {
   audio: 'Audio',
   object: 'Fiche',
   unknown: 'Données',
+};
+
+/** Ce qui est arrivé à un élément manquant, pour un seul puis après un nombre. */
+const ABSENCE_LABELS: Record<AbsenceWord, readonly [string, string]> = {
+  failed: ['N’a pas pu être produit', 'n’ont pas pu être produits'],
+  not_attempted: ['Non commencé', 'non commencés'],
+  declared_absent: ['Rien à afficher', 'sans rien à afficher'],
+  not_provided: ['Non fourni', 'non fournis'],
+  missing: ['Manquant', 'manquants'],
 };
 
 export const FR_FIELD_STRINGS: FieldStrings = {
@@ -416,6 +426,25 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   linkReadFromStorage: 'Stockage Pipelex · lu au lancement de l’exécution',
   aggregateSum: 'Total',
   aggregateAverage: 'Moyenne',
+  positionColumn: 'Position',
+  absenceLabel: (word, count) => {
+    const [one, several] = ABSENCE_LABELS[word];
+    return count === 1 ? one : `${count} ${several}`;
+  },
+  absenceExpected: (count) =>
+    count === 1
+      ? 'Cet élément n’a pas de résultat, et c’est normal.'
+      : 'Ces éléments n’ont pas de résultat, et c’est normal.',
+  absenceNoReason: 'Aucune raison n’a été donnée.',
+  missingCount: (count) => `${count} ${plural(count, 'manquant', 'manquants')}`,
+  resultsCount: (results, missing) =>
+    `${results} ${plural(results, 'résultat', 'résultats')} · ${missing} ${plural(missing, 'manquant', 'manquants')}`,
+  outputMissing: 'L’exécution est terminée, mais ce résultat est manquant.',
+  outputNothing: (onlyOutput) =>
+    onlyOutput
+      ? 'L’exécution s’est terminée sans rien à afficher.'
+      : 'Ce résultat n’a rien à afficher.',
+  absenceInData: (label, reason) => `manquant · ${label}${reason ? `\u00a0: ${reason}` : ''}`,
   typeName: (type) => TYPE_NAMES[type],
   typeList: (item) => `Liste · ${item}`,
   verdictCountsAria: 'Par verdict',

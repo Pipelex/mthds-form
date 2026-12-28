@@ -37,6 +37,15 @@ import {
   viewableUrl,
 } from '../core/native-content';
 import { ownProp } from '../core/own-property';
+import {
+  absenceLine,
+  isAbsence,
+  readAbsence,
+  readListEntries,
+  readUndescribedEntries,
+  type ListEntry,
+} from '../core/absence';
+import { isGap } from '../core/contracts';
 import { unwrap } from './result-unwrap';
 import { TranscriptResult, transcriptOf } from './transcript-view';
 import { hasTones, memberWithPart, partOf } from '../core/hints';
@@ -45,6 +54,7 @@ import { formatFieldNumber } from '../core/number-format';
 import { Described, DescribedColumn } from './described';
 import {
   AggregateRow,
+  aggregateRuleName,
   columnAggregates,
   columnFace,
   columnHasCents,
@@ -70,6 +80,7 @@ import {
 } from '../core/stored-value';
 import {
   useFileDownloadShown,
+  useReadAbsenceReason,
   useLoadBytes,
   useLoadText,
   useOpenExternal,
@@ -131,10 +142,11 @@ import { humanizeEnumValue, humanizeFieldName } from '../core/humanize';
 import { fieldLabel, useFieldPresentation, type FieldPresentation } from './field-presentation';
 import { focusOutlineClass, focusOutlineInsetClass } from './role-tokens';
 import { cn } from './utils';
-import { Absent, JsonView, stringifyValue } from './json-view';
+import { Absent, JsonView, foldedText, stringifyValue } from './json-view';
 import { FormattedHtml, holdsHtml, opensWithHtmlHeading } from './formatted-html';
 import { ScrollEdgeShadows, useScrollEdges } from './scroll-edges';
 import { ViewControls } from './view-toggle';
+import { ItemPosition, ListGap, MissingOutput, PinnedGap } from './missing-item';
 
 /**
  * A pipe's RESULT, rendered read-only.
@@ -246,8 +258,17 @@ function Label({
   );
 }
 
-function RawValue({ value, compact }: { value: object; compact: boolean }) {
-  const text = stringifyValue(value);
+function RawValue({
+  value,
+  compact,
+  gapLine,
+}: {
+  value: object;
+  compact: boolean;
+  /** Draws a gap the value holds as one line, for a value that may hold some. */
+  gapLine?: (gap: object) => string;
+}) {
+  const text = gapLine ? foldedText(value, gapLine) : stringifyValue(value);
   // `{}` and `[]` are the EMPTY half of the rule: a value that holds nothing is
   // an absence, and printing two braces at a reader is not more honest.
   if (text === undefined) return <Absent />;
@@ -259,6 +280,22 @@ function RawValue({ value, compact }: { value: object; compact: boolean }) {
     <pre className="overflow-x-auto whitespace-pre-wrap wrap-break-word rounded-md border border-border bg-card/40 px-2.5 py-1.5 font-mono text-[12px] leading-relaxed text-foreground">
       {text}
     </pre>
+  );
+}
+
+/**
+ * A composite, or a part of one, as JSON: it keeps the gaps of what it is made
+ * of, and each is told on one line, with the reason this reader may read.
+ */
+function UndescribedValue({ value, compact }: { value: object; compact: boolean }) {
+  const s = useFieldStrings();
+  const readReason = useReadAbsenceReason();
+  return (
+    <RawValue
+      value={value}
+      compact={compact}
+      gapLine={(gap) => absenceLine(readAbsence(gap, readReason), s)}
+    />
   );
 }
 
@@ -1620,6 +1657,7 @@ function ImageValue({
   opener,
   onFail,
   plain = false,
+  position,
 }: {
   value: unknown;
   inGallery?: boolean;
@@ -1643,6 +1681,12 @@ function ImageValue({
    * where the file's controls are.
    */
   plain?: boolean;
+  /**
+   * A tile's position, in a gallery a picture is missing from: drawn under the
+   * picture before its name, in `app` too, where the name is the payload's own
+   * `filename` without its extension, or nothing.
+   */
+  position?: string;
 }) {
   const s = useFieldStrings();
   const presentation = useFieldPresentation();
@@ -1780,8 +1824,29 @@ function ImageValue({
           file={file}
         />
       )}
+      {position !== undefined && !fileLine && (
+        <p className="truncate px-2.5 pb-1 text-[11.5px] text-muted-foreground">
+          <ItemPosition position={position} className="text-[11.5px]" />
+          {content.filename && src !== undefined && ` · ${stem(content.filename)}`}
+        </p>
+      )}
       {fileLine && (
-        <div className={inGallery ? 'px-2.5' : undefined}>
+        <div
+          className={
+            cn(
+              inGallery && 'px-2.5',
+              position !== undefined && 'flex items-center gap-1.5 *:last:min-w-0 *:last:flex-1',
+            ) || undefined
+          }
+        >
+          {position !== undefined && (
+            <>
+              <ItemPosition position={position} className="text-[11.5px]" />
+              <span aria-hidden className="text-muted-foreground">
+                ·
+              </span>
+            </>
+          )}
           <FileRef
             // `src` IS `paintableUrl(content, resolve)`, and this branch only
             // renders when it is set — so asking the gate again here would be a
@@ -1881,6 +1946,9 @@ function LeafValue({
   cents?: boolean;
 }) {
   const value = unwrap(field, raw);
+  if (isNativeCompositeNode(field) && isRecord(value)) {
+    return <UndescribedValue value={value} compact={compact} />;
+  }
   switch (field.kind) {
     case 'list': {
       const entries = Array.isArray(value) ? value : [];
@@ -2343,6 +2411,11 @@ interface StackClasses {
    */
   cell: string;
   label: string;
+  /** An item's position, in a list with gaps: the block's first line. */
+  position: string;
+  /** The two cells of a gap's row: its position, and its words beside it. */
+  gapPosition: string;
+  gapCell: string;
   /** An open row's detail: the whole record, across the block. */
   detail: string;
   detailInner: string;
@@ -2395,6 +2468,9 @@ const STACKED: Record<'phone' | 'narrow' | 'always', StackClasses> = {
     toggle: 'max-sm:absolute max-sm:top-0 max-sm:left-0 max-sm:p-0',
     cell: 'max-sm:col-span-2 max-sm:grid max-sm:grid-cols-subgrid max-sm:items-baseline max-sm:px-0 max-sm:py-0.5 max-sm:after:hidden',
     label: 'max-sm:block max-sm:min-w-18',
+    position: 'max-sm:col-span-2 max-sm:block max-sm:px-0 max-sm:py-0.5',
+    gapPosition: 'max-sm:block max-sm:px-0 max-sm:py-1.5',
+    gapCell: 'max-sm:block max-sm:px-0 max-sm:py-0.5',
     detail: 'max-sm:col-span-2 max-sm:block',
     detailInner: 'max-sm:px-0 max-sm:py-1',
   },
@@ -2409,6 +2485,9 @@ const STACKED: Record<'phone' | 'narrow' | 'always', StackClasses> = {
       '@max-[640px]:absolute @max-[640px]:top-2 @max-[640px]:left-1 @max-[640px]:p-0 max-sm:@max-[640px]:top-0 max-sm:@max-[640px]:left-0',
     cell: '@max-[640px]:col-span-2 @max-[640px]:grid @max-[640px]:grid-cols-subgrid @max-[640px]:items-baseline @max-[640px]:px-0 @max-[640px]:py-0.5 @max-[640px]:after:hidden',
     label: '@max-[640px]:block @max-[640px]:min-w-18',
+    position: '@max-[640px]:col-span-2 @max-[640px]:block @max-[640px]:px-0 @max-[640px]:py-0.5',
+    gapPosition: '@max-[640px]:block @max-[640px]:px-0 @max-[640px]:py-1.5',
+    gapCell: '@max-[640px]:block @max-[640px]:px-0 @max-[640px]:py-0.5',
     detail: '@max-[640px]:col-span-2 @max-[640px]:block',
     detailInner: '@max-[640px]:px-0 @max-[640px]:py-1',
   },
@@ -2422,6 +2501,9 @@ const STACKED: Record<'phone' | 'narrow' | 'always', StackClasses> = {
     toggle: 'absolute top-2 left-1 p-0 max-sm:top-0 max-sm:left-0',
     cell: 'col-span-2 grid grid-cols-subgrid items-baseline px-0 py-0.5 after:hidden',
     label: 'block min-w-18',
+    position: 'col-span-2 block px-0 py-0.5',
+    gapPosition: 'block px-0 py-1.5',
+    gapCell: 'block px-0 py-0.5',
     detail: 'col-span-2 block',
     detailInner: 'px-0 py-1',
   },
@@ -2681,6 +2763,16 @@ function fitsACellWhole(field: RunField): boolean {
 }
 
 /**
+ * How wide a table's column of positions is, from the longest one it shows: a
+ * folded gap's range (`105–120`) as well as a number. The mono face at 12px is
+ * about 0.46rem a character, beside the cell's own padding.
+ */
+function positionColumnWidth(entries: readonly ListEntry[]): string {
+  const longest = Math.max(1, ...entries.map(({ position }) => position.length));
+  return `${(longest * 0.46 + 1.25).toFixed(2)}rem`;
+}
+
+/**
  * A list of records, as the table it is — with the rest of each record one click
  * away.
  *
@@ -2710,7 +2802,9 @@ function fitsACellWhole(field: RunField): boolean {
 function ObjectTable({
   columns,
   element,
+  entries,
   items,
+  missing,
   label,
   aggregates,
 }: {
@@ -2718,7 +2812,12 @@ function ObjectTable({
   columns: readonly RunField[];
   /** The element descriptor, used to render an expanded row in full. */
   element: RunField;
+  /** The rows: a record each, or a gap in its place. */
+  entries: readonly ListEntry[];
+  /** The records alone, which a column's figures are read over. */
   items: readonly unknown[];
+  /** How many records are missing. Any at all, and every row shows its position. */
+  missing: number;
   /** Names the scroll region, so a screen reader says which table it is. */
   label: string;
   /** The totals and averages the element's fields ask for (`columnAggregates`). */
@@ -2761,6 +2860,10 @@ function ObjectTable({
   // named in the strip below the table rather than lost.
   const foot = footRows(aggregates.filter(({ field }) => shown.includes(field)));
   const unplaced = aggregates.filter(({ field }) => !shown.includes(field));
+  // The column of positions, which a table has only while a record is missing.
+  // Its width is stated, because what is pinned to the visible width beside it
+  // (a gap's words, an open row) takes it off.
+  const positionWidth = missing > 0 ? positionColumnWidth(entries) : undefined;
   const withCents = new Set(shown.filter((column) => columnHasCents(column, items, aggregates)));
 
   // The width of what is VISIBLE, not of the table.
@@ -2881,6 +2984,17 @@ function ObjectTable({
               fitShare,
               fitShare !== undefined && (canExpand ? FIT_CHEVRON : FIT_NO_CHEVRON),
             )}
+            // The positions take their width from the columns' shares, as the
+            // chevron does.
+            {...(positionWidth !== undefined && fitShare !== undefined
+              ? {
+                  style: {
+                    '--fit-chevron': canExpand
+                      ? `calc(${EXPAND_COLUMN} + ${positionWidth})`
+                      : positionWidth,
+                  } as React.CSSProperties,
+                }
+              : {})}
           >
             {/* Gone while the rows are blocks: each value then carries its own
             label, so the header row would only repeat them out of place. */}
@@ -2891,6 +3005,16 @@ function ObjectTable({
               rather than a literal grey so it follows the host's light and dark
               palettes - the same token the rest of the kernel's surfaces use. */}
               <tr className="border-b border-border bg-muted text-left">
+                {positionWidth !== undefined && (
+                  <th
+                    scope="col"
+                    style={{ width: positionWidth }}
+                    className="py-2 pr-1 pl-3 font-mono text-[12px] font-medium text-muted-foreground"
+                  >
+                    <span aria-hidden>#</span>
+                    <span className="sr-only">{s.positionColumn}</span>
+                  </th>
+                )}
                 {/* Named, not empty: a header cell with no text is `empty-table-header`
                 to an auditor and an unlabelled column to a screen reader. The
                 name is visually hidden because the chevron below it is the whole
@@ -2932,7 +3056,45 @@ function ObjectTable({
               </tr>
             </thead>
             <tbody className={stacked?.body}>
-              {items.map((item, index) => {
+              {entries.map((entry) => {
+                const index = entry.index;
+                if (entry.gap) {
+                  return (
+                    <tr
+                      key={index}
+                      className={cn(
+                        'border-b border-border/60 last:border-b-0',
+                        stacked?.row,
+                        canExpand && stacked?.rowWithToggle,
+                      )}
+                    >
+                      <td className={cn('py-2 pr-1 pl-3 align-top', stacked?.gapPosition)}>
+                        <ItemPosition position={entry.position} />
+                      </td>
+                      <td
+                        colSpan={shown.length + (canExpand ? 1 : 0)}
+                        className={cn('p-0 align-top', stacked?.gapCell)}
+                      >
+                        {/* Whole in view however far the table scrolls: pinned to
+                            the box's edge and as wide as what is visible, as an
+                            open row is. */}
+                        <div
+                          className={cn(
+                            !fits && 'sticky left-0',
+                            'px-3 py-2',
+                            stacked?.detailInner,
+                          )}
+                          {...(viewportWidth && !fits
+                            ? { style: { width: `calc(${viewportWidth}px - ${positionWidth})` } }
+                            : {})}
+                        >
+                          <ListGap form="row" absence={entry.absence} count={entry.count} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                }
+                const item = entry.item;
                 // Open only while there is a toggle to close it with. The host may
                 // raise the budget while a row is open, and a row whose columns
                 // then all fit would otherwise stay open with no chevron at all.
@@ -2946,6 +3108,11 @@ function ObjectTable({
                         canExpand && stacked?.rowWithToggle,
                       )}
                     >
+                      {positionWidth !== undefined && (
+                        <td className={cn('py-1.5 pr-1 pl-3 align-top', stacked?.position)}>
+                          <ItemPosition position={entry.position} />
+                        </td>
+                      )}
                       {canExpand && (
                         <td className={cn('px-1 pt-px align-top', stacked?.toggle)}>
                           <button
@@ -2991,8 +3158,9 @@ function ObjectTable({
                                     // after it, so pinning it to the FULL visible
                                     // width pushes its right edge that far past the
                                     // scroller. See `EXPAND_COLUMN`.
+                                    // The positions' column, too.
                                     width: canExpand
-                                      ? `calc(${viewportWidth}px - ${EXPAND_COLUMN})`
+                                      ? `calc(${viewportWidth}px - ${EXPAND_COLUMN}${positionWidth === undefined ? '' : ` - ${positionWidth}`})`
                                       : viewportWidth,
                                   },
                                 }
@@ -3165,15 +3333,11 @@ function ObjectTable({
                       canExpand && stacked?.rowWithToggle,
                     )}
                   >
+                    {positionWidth !== undefined && <td className={stacked?.head} />}
                     {canExpand && <td className={stacked?.head} />}
                     {shown.map((column, index) => {
                       const value = values.get(column);
-                      const rowName =
-                        index === 0
-                          ? rule === 'sum'
-                            ? s.aggregateSum
-                            : s.aggregateAverage
-                          : undefined;
+                      const rowName = index === 0 ? aggregateRuleName(rule, missing, s) : undefined;
                       if (column.kind !== 'number' || value === undefined) {
                         return rowName === undefined ? (
                           <td key={column.name} className={stacked?.head} />
@@ -3236,7 +3400,7 @@ function ObjectTable({
         </div>
         {!fits && <ScrollEdgeShadows edges={edges} />}
       </div>
-      <AggregateRow aggregates={unplaced} />
+      <AggregateRow aggregates={unplaced} missing={missing} />
     </>
   );
 }
@@ -3328,7 +3492,14 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
   const s = useFieldStrings();
   const resolve = useResolveUrl();
   const resolveAudioCopy = useResolveAudioCopy();
+  const readReason = useReadAbsenceReason();
   if (value === null || value === undefined || value === '') return <Absent />;
+  // A part the run left absent. No concept can declare `_absent`, so the mark
+  // is safe to read where no descriptor says what the part is.
+  if (isGap(value)) {
+    const absence = readAbsence(value as Record<string, unknown>, readReason);
+    return <ListGap form="row" absence={absence} count={1} />;
+  }
   // A bare string names no model, and is text: read as a date, a member that
   // is one printed Markdown as a line.
   if (typeof value === 'string') return <Markdown text={value} />;
@@ -3417,7 +3588,8 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
       // A record no content model claims, a structure's or one that carries a
       // model's member beside members of its own: shown whole, never with the
       // members a model does not declare dropped.
-      return <RawValue value={value} compact={false} />;
+      // One made of other parts keeps their gaps, each told on one line.
+      return <UndescribedValue value={value} compact={false} />;
   }
 }
 
@@ -3436,7 +3608,20 @@ function memberText(value: unknown): string | undefined {
 
 /** A composite member that is a list: a table of structures, or one content per line. */
 function NativeList({ items, label }: { items: readonly unknown[]; label: string }) {
+  const readReason = useReadAbsenceReason();
   if (items.length === 0) return <Absent />;
+  const list = readUndescribedEntries(items, readReason);
+  // A composite keeps the gaps of the lists it is made of.
+  if (list.missing > 0) {
+    if (list.held.length > 0 && list.held.every(isPlainRecord)) {
+      return <RecordsTable items={list.held} entries={list.entries} label={label} />;
+    }
+    return (
+      <NumberedLines entries={list.entries}>
+        {(item) => <NativeValue value={item} label={label} />}
+      </NumberedLines>
+    );
+  }
   // Records that are none of the content models are structures, and a list of
   // structures reads as a table, as it does wherever a descriptor states one.
   if (items.every(isPlainRecord)) return <RecordsTable items={items} label={label} />;
@@ -3597,14 +3782,19 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
  */
 function RecordsTable({
   items,
+  entries,
   label,
 }: {
   items: readonly Record<string, unknown>[];
+  /** The rows of a list with gaps, whose records are `items`. */
+  entries?: readonly ListEntry[];
   label: string;
 }) {
   const presentation = useFieldPresentation();
   const isApp = presentation === 'app';
+  const s = useFieldStrings();
   const box = useTableBox();
+  const rows = entries ?? valueEntries(items);
   const columns: string[] = [];
   for (const item of items) {
     for (const key of Object.keys(item)) if (!columns.includes(key)) columns.push(key);
@@ -3623,6 +3813,15 @@ function RecordsTable({
       <table className="min-w-full border-collapse text-[12.5px] text-foreground">
         <thead>
           <tr className="border-b border-border bg-card/40">
+            {entries && (
+              <th
+                scope="col"
+                className="w-px py-1.5 pr-1 pl-2.5 text-start align-bottom font-mono font-medium text-muted-foreground"
+              >
+                <span aria-hidden>#</span>
+                <span className="sr-only">{s.positionColumn}</span>
+              </th>
+            )}
             {columns.map((column) => (
               <th
                 key={column}
@@ -3638,10 +3837,22 @@ function RecordsTable({
           </tr>
         </thead>
         <tbody>
-          {items.map((item, index) => (
-            <tr key={index} className="border-b border-border/60 last:border-b-0">
-              {columns.map((column) => {
-                const cell = ownProp(item, column);
+          {rows.map((row) => (
+            <tr key={row.index} className="border-b border-border/60 last:border-b-0">
+              {entries && (
+                <td className="py-1.5 pr-1 pl-2.5 align-top">
+                  <ItemPosition position={row.position} />
+                </td>
+              )}
+              {row.gap && (
+                <td colSpan={columns.length} className="px-2.5 py-1.5 align-top">
+                  <PinnedGap absence={row.absence} count={row.count} />
+                </td>
+              )}
+              {(row.gap ? [] : columns).map((column) => {
+                const cell = row.gap
+                  ? undefined
+                  : ownProp(row.item as Record<string, unknown>, column);
                 return (
                   <td key={column} className="px-2.5 py-1.5 align-top">
                     {typeof cell === 'boolean' ? (
@@ -3700,6 +3911,55 @@ function ScalarLines({ field, items }: { field: RunField; items: readonly unknow
   );
 }
 
+/** The entries of a list nothing can be missing from: every item a value, in its place. */
+function valueEntries(items: readonly unknown[]): readonly ListEntry[] {
+  return items.map((item, index) => ({ gap: false, index, position: String(index + 1), item }));
+}
+
+/**
+ * A list as numbered lines: what a list of values becomes when one is missing.
+ *
+ * Chips and bare lines carry no number, because the entries of a list of values
+ * identify themselves. A missing one does not: its line says that something is
+ * not there, and which one is the first thing to ask. So every line then has
+ * its position, and a list nothing is missing from keeps none.
+ */
+function NumberedLines({
+  entries,
+  children,
+}: {
+  entries: readonly ListEntry[];
+  children: (item: unknown, index: number) => React.ReactNode;
+}) {
+  return (
+    <ol className="divide-y divide-border/60 overflow-clip rounded-lg border border-border">
+      {entries.map((entry) => (
+        <li key={entry.index} className="flex items-start gap-3 bg-card/40 px-3 py-1.5">
+          <ItemPosition position={entry.position} className="min-w-6" />
+          <div className="min-w-0 flex-1 text-[13px] leading-5">
+            {entry.gap ? (
+              <ListGap form="row" absence={entry.absence} count={entry.count} />
+            ) : (
+              children(entry.item, entry.index)
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** An item's drawing with its position before it, in a list that shows positions. */
+function Placed({ position, children }: { position?: string; children: React.ReactNode }) {
+  if (position === undefined) return children;
+  return (
+    <div className="flex items-start gap-2.5">
+      <ItemPosition position={position} />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
 /**
  * A list of IMAGES is a gallery, not a stack of cards.
  *
@@ -3715,7 +3975,14 @@ function ScalarLines({ field, items }: { field: RunField; items: readonly unknow
  * Each picture's controls in the viewer sit at that picture's place in the
  * result, so its download is named as the tile's own would be.
  */
-function ImageGallery({ items }: { items: readonly unknown[] }) {
+function ImageGallery({
+  entries,
+  numbered,
+}: {
+  entries: readonly ListEntry[];
+  /** Whether a picture is missing, so each one shows its position under it. */
+  numbered: boolean;
+}) {
   const s = useFieldStrings();
   // A grid of empty squares is not a gallery. When NOTHING here can be painted -
   // every URL a storage reference the host has no resolver for - the tiles carry
@@ -3730,7 +3997,9 @@ function ImageGallery({ items }: { items: readonly unknown[] }) {
   const [viewing, setViewing] = useState<{ entry: number; opener: number } | null>(null);
   const tiles = useRef(new Map<number, HTMLButtonElement>());
   const gallery = useRef<HTMLDivElement>(null);
-  const pictures = items.flatMap((item, entry) => {
+  const pictures = entries.flatMap((held) => {
+    if (held.gap) return [];
+    const { item, index: entry } = held;
     const content = readImageContent(item);
     const src = content ? paintableUrl(content, resolve) : undefined;
     return content && src !== undefined ? [{ entry, item, content, src }] : [];
@@ -3757,27 +4026,43 @@ function ImageGallery({ items }: { items: readonly unknown[] }) {
       {children}
     </div>
   );
-  if (pictures.length === 0) return frame(<FileRows items={items} kind="image" />);
+  // A gallery every picture is missing from has nothing it failed to paint, and
+  // keeps its frames.
+  if (pictures.length === 0 && entries.some((entry) => !entry.gap)) {
+    return frame(<FileRows entries={entries} numbered={numbered} kind="image" />);
+  }
   return frame(
     <>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
-        {items.map((item, index) => (
-          <div key={index} className="overflow-hidden rounded-lg border border-border bg-card/40">
-            <ResultAt segment={String(index)}>
-              <ImageValue
-                value={item}
-                inGallery
-                opener={{
-                  open: () => setViewing({ entry: index, opener: index }),
-                  ref: (button) => {
-                    if (button) tiles.current.set(index, button);
-                    else tiles.current.delete(index);
-                  },
-                }}
-              />
-            </ResultAt>
-          </div>
-        ))}
+        {entries.map((entry) => {
+          const index = entry.index;
+          if (entry.gap) {
+            return (
+              <div key={index} className="space-y-1">
+                <ListGap form="tile" absence={entry.absence} count={entry.count} />
+                <ItemPosition position={entry.position} className="block px-2.5 text-[11.5px]" />
+              </div>
+            );
+          }
+          return (
+            <div key={index} className="overflow-hidden rounded-lg border border-border bg-card/40">
+              <ResultAt segment={String(index)}>
+                <ImageValue
+                  value={entry.item}
+                  inGallery
+                  {...(numbered ? { position: entry.position } : {})}
+                  opener={{
+                    open: () => setViewing({ entry: index, opener: index }),
+                    ref: (button) => {
+                      if (button) tiles.current.set(index, button);
+                      else tiles.current.delete(index);
+                    },
+                  }}
+                />
+              </ResultAt>
+            </div>
+          );
+        })}
       </div>
       {viewing && shown !== -1 && (
         <ImageViewer
@@ -3825,10 +4110,13 @@ function ViewerFileActions({ value, src }: { value: unknown; src: string }) {
  * scannable, which is what a list of sources is for.
  */
 function FileRows({
-  items,
+  entries,
+  numbered,
   kind,
 }: {
-  items: readonly unknown[];
+  entries: readonly ListEntry[];
+  /** Whether a file is missing, so each row shows its position. */
+  numbered: boolean;
   kind: 'document' | 'image' | 'audio';
 }) {
   return (
@@ -3836,17 +4124,23 @@ function FileRows({
     // rounded corners without making this box a scroll container, which would
     // hold a spoken result's sticky band in place while the panel scrolls.
     <div className="divide-y divide-border overflow-clip rounded-lg border border-border">
-      {items.map((item, index) => (
-        <div key={index} className="bg-card/40 px-3.5 py-2">
-          <ResultAt segment={String(index)}>
-            {kind === 'document' ? (
-              <DocumentValue value={item} />
-            ) : kind === 'audio' ? (
-              <AudioValue value={item} />
+      {entries.map((entry) => (
+        <div key={entry.index} className="bg-card/40 px-3.5 py-2">
+          <Placed {...(numbered ? { position: entry.position } : {})}>
+            {entry.gap ? (
+              <ListGap form="row" absence={entry.absence} count={entry.count} />
             ) : (
-              <ImageValue value={item} inRow />
+              <ResultAt segment={String(entry.index)}>
+                {kind === 'document' ? (
+                  <DocumentValue value={entry.item} />
+                ) : kind === 'audio' ? (
+                  <AudioValue value={entry.item} />
+                ) : (
+                  <ImageValue value={entry.item} inRow />
+                )}
+              </ResultAt>
             )}
-          </ResultAt>
+          </Placed>
         </div>
       ))}
     </div>
@@ -4057,7 +4351,7 @@ function PageValue({ field, value }: { field: RunField; value: unknown }) {
                 <span className="block text-[13px] text-muted-foreground">{s.pageImages}</span>
                 <ResultAt segment="text_and_images">
                   <ResultAt segment="images">
-                    <ImageGallery items={content.images} />
+                    <ImageGallery entries={valueEntries(content.images)} numbered={false} />
                   </ResultAt>
                 </ResultAt>
               </>
@@ -4500,6 +4794,7 @@ function ResultNode({
   // than left on its data.
   const [failedPicture, setFailedPicture] = useState<string | undefined>(undefined);
   const resolvePicture = useResolveUrl();
+  const readReason = useReadAbsenceReason();
   // A node a host mounted, rather than one drawn inside another: see `depth`.
   const toggles = depth === 0;
   const flip = () => setRaw((shown) => !shown);
@@ -4513,6 +4808,18 @@ function ResultNode({
   // ten. The fact is worth having and is not worth printing, so it stays
   // reachable, and the dotted underline is what says it is there.
   const header = hideLabel ? null : <Label field={field} describe />;
+
+  // A whole output the run left absent, before every arm: what stands here is
+  // no value of the field's. Read on a node a host mounts, since the value of
+  // one drawn inside another is absent as a gap of its list or as nothing.
+  if (toggles && isAbsence(value, field)) {
+    return (
+      <div className="space-y-2">
+        {header}
+        <MissingOutput absence={readAbsence(value, readReason)} onlyOutput={false} />
+      </div>
+    );
+  }
 
   // A value kept in the run's storage, before every arm: a `Text`, `Markdown`,
   // `Html` or `JSON` value (or one refining it) that arrived as its reference,
@@ -4903,7 +5210,14 @@ function ResultNode({
       // unwrapped by `contentKey` above, exactly as a scalar's is, and a nested
       // array property is bare on the wire to begin with. The `items`-key sniff
       // that used to stand in for the schema is gone.
-      const items = Array.isArray(unwrapped) ? unwrapped : [];
+      const slots = Array.isArray(unwrapped) ? unwrapped : [];
+      // A list whose items may be absent holds a gap in a missing one's place.
+      // `entries` is the list as it is drawn, gaps included and neighbours
+      // folded, and `items` the results alone, which every count, total and
+      // choice of layout is made over: a gap is never a result.
+      const { entries, held: items, missing } = readListEntries(field, slots, readReason);
+      // One missing, and every item shows its position; none, and no list does.
+      const numbered = missing > 0;
       const columns = recordColumns(field.item);
       // What the method's meaning adds to a list of records (MTHDS 9.2.0):
       // the records counted by their verdict above them, the totals and
@@ -4933,7 +5247,7 @@ function ResultNode({
       // The toggle over the list's own view, where the list offers one: never
       // over an empty list, which draws its one line whichever view is chosen.
       const listToggle =
-        toggles && items.length > 0 && (asPages || asHtmlTexts)
+        toggles && slots.length > 0 && (asPages || asHtmlTexts)
           ? {
               shows: asPages
                 ? raw
@@ -4974,31 +5288,44 @@ function ResultNode({
               names draws that name, which says no count, so the list keeps
               its own under it. Every other list keeps its count, a subtree a
               generative layout delegates included (see `PanelResult`). */}
-          {isApp && hostHeaded ? null : items.length === 0 ? (
+          {isApp && hostHeaded ? null : slots.length === 0 ? (
             header
           ) : (
             <div className="flex flex-wrap items-baseline gap-x-2">
               {header}
               <span className="font-mono text-[10.5px] text-muted-foreground">
-                {s.itemsCount(items.length)}
+                {numbered ? s.resultsCount(items.length, missing) : s.itemsCount(items.length)}
               </span>
             </div>
           )}
           {countBy && <VerdictCounts verdict={countBy} items={items} />}
           {listToggle && <ViewControls toggle={listToggle} />}
-          {items.length === 0 ? (
+          {slots.length === 0 ? (
             // An empty list is one line, a dash and "0 items", never a count
             // over a sentence.
             <div>
               <EmptyList />
             </div>
           ) : raw && listToggle && asPages ? (
-            <JsonView value={items} />
+            <JsonView value={slots} field={field} />
           ) : asHtmlTexts ? (
             // Each text under its number, formatted, or as written once the
             // toggle shows the source.
             <div className="divide-y divide-border/60">
-              {items.map((item, index) => {
+              {entries.map((entry) => {
+                if (entry.gap) {
+                  return (
+                    <div key={entry.index} className="py-3 first:pt-0 last:pb-0">
+                      <ListGap
+                        form="row"
+                        absence={entry.absence}
+                        count={entry.count}
+                        position={entry.position}
+                      />
+                    </div>
+                  );
+                }
+                const { item, index } = entry;
                 const text = unwrap(field.item, item);
                 const source = typeof text === 'string' ? text : undefined;
                 return (
@@ -5029,18 +5356,35 @@ function ResultNode({
             </div>
           ) : asCards ? (
             <div data-record-cards="" className="space-y-2">
-              {items.map((item, index) => (
-                <article
-                  key={index}
-                  className="rounded-lg border border-border bg-card/40 px-3.5 py-3"
-                >
-                  <ResultAt segment={String(index)}>
-                    <RecordCardContext value={true}>
-                      <ResultField field={field.item} value={item} depth={depth + 1} hideLabel />
-                    </RecordCardContext>
-                  </ResultAt>
-                </article>
-              ))}
+              {entries.map((entry) =>
+                entry.gap ? (
+                  <ListGap
+                    key={entry.index}
+                    form="card"
+                    absence={entry.absence}
+                    count={entry.count}
+                    position={entry.position}
+                  />
+                ) : (
+                  <article
+                    key={entry.index}
+                    className="rounded-lg border border-border bg-card/40 px-3.5 py-3"
+                  >
+                    <Placed {...(numbered ? { position: entry.position } : {})}>
+                      <ResultAt segment={String(entry.index)}>
+                        <RecordCardContext value={true}>
+                          <ResultField
+                            field={field.item}
+                            value={entry.item}
+                            depth={depth + 1}
+                            hideLabel
+                          />
+                        </RecordCardContext>
+                      </ResultAt>
+                    </Placed>
+                  </article>
+                ),
+              )}
             </div>
           ) : asValues ? (
             // A list of dates, pages or composites is a list of VALUES, each read
@@ -5056,11 +5400,22 @@ function ResultNode({
             // stick to the panel, not to this box. `overflow-hidden` would make
             // the list a scroll container that never scrolls.
             <div className="divide-y divide-border/60 overflow-clip rounded-lg border border-border">
-              {items.map((item, index) => (
-                <div key={index} className="bg-card/40 px-3 py-1.5">
-                  <ResultAt segment={String(index)}>
-                    <ResultField field={field.item} value={item} depth={depth + 1} hideLabel />
-                  </ResultAt>
+              {entries.map((entry) => (
+                <div key={entry.index} className="bg-card/40 px-3 py-1.5">
+                  <Placed {...(numbered ? { position: entry.position } : {})}>
+                    {entry.gap ? (
+                      <ListGap form="row" absence={entry.absence} count={entry.count} />
+                    ) : (
+                      <ResultAt segment={String(entry.index)}>
+                        <ResultField
+                          field={field.item}
+                          value={entry.item}
+                          depth={depth + 1}
+                          hideLabel
+                        />
+                      </ResultAt>
+                    )}
+                  </Placed>
                 </div>
               ))}
             </div>
@@ -5069,34 +5424,60 @@ function ResultNode({
             // arm and captioned with its number: a page is a document's unit,
             // and a table of pages had a row per page and the text nowhere.
             <div className="space-y-3">
-              {items.map((item, index) => (
-                // An article, not a section: a named section is a landmark,
-                // and a landmark's name must be unique on the page, which
-                // "Page 1" is not once a host shows two results.
-                <article
-                  key={index}
-                  aria-label={s.pageNumber(index + 1)}
-                  className="overflow-hidden rounded-lg border border-border bg-card/40"
-                >
-                  <header className="border-b border-border bg-muted/60 px-3.5 py-2 text-[13px] font-semibold text-foreground">
-                    {s.pageNumber(index + 1)}
-                  </header>
-                  <div className="px-3.5 py-3">
-                    <ResultAt segment={String(index)}>
-                      <ResultField field={field.item} value={item} depth={depth + 1} hideLabel />
-                    </ResultAt>
-                  </div>
-                </article>
-              ))}
+              {entries.map((entry) =>
+                entry.gap ? (
+                  <ListGap
+                    key={entry.index}
+                    form="card"
+                    absence={entry.absence}
+                    count={entry.count}
+                    position={entry.position}
+                  />
+                ) : (
+                  // An article, not a section: a named section is a landmark,
+                  // and a landmark's name must be unique on the page, which
+                  // "Page 1" is not once a host shows two results.
+                  <article
+                    key={entry.index}
+                    aria-label={s.pageNumber(entry.index + 1)}
+                    className="overflow-hidden rounded-lg border border-border bg-card/40"
+                  >
+                    <header className="border-b border-border bg-muted/60 px-3.5 py-2 text-[13px] font-semibold text-foreground">
+                      {s.pageNumber(entry.index + 1)}
+                    </header>
+                    <div className="px-3.5 py-3">
+                      <ResultAt segment={String(entry.index)}>
+                        <ResultField
+                          field={field.item}
+                          value={entry.item}
+                          depth={depth + 1}
+                          hideLabel
+                        />
+                      </ResultAt>
+                    </div>
+                  </article>
+                ),
+              )}
             </div>
           ) : asVerdicts ? (
             // Verdicts in `app`, one per line, each drawn by the verdict arm.
             <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border">
-              {items.map((item, index) => (
-                <div key={index} className="bg-card/40 px-3 py-1.5">
-                  <ResultAt segment={String(index)}>
-                    <ResultField field={field.item} value={item} depth={depth + 1} hideLabel />
-                  </ResultAt>
+              {entries.map((entry) => (
+                <div key={entry.index} className="bg-card/40 px-3 py-1.5">
+                  <Placed {...(numbered ? { position: entry.position } : {})}>
+                    {entry.gap ? (
+                      <ListGap form="row" absence={entry.absence} count={entry.count} />
+                    ) : (
+                      <ResultAt segment={String(entry.index)}>
+                        <ResultField
+                          field={field.item}
+                          value={entry.item}
+                          depth={depth + 1}
+                          hideLabel
+                        />
+                      </ResultAt>
+                    )}
+                  </Placed>
                 </div>
               ))}
             </div>
@@ -5106,10 +5487,19 @@ function ResultNode({
             <ObjectTable
               columns={tableColumns}
               element={field.item}
+              entries={entries}
               items={items}
+              missing={missing}
               label={field.title ?? humanizeFieldName(field.name)}
               aggregates={aggregates}
             />
+          ) : numbered &&
+            (TABULAR_KINDS.has(field.item.kind) ||
+              field.item.kind === 'prose' ||
+              field.item.kind === 'unknown') ? (
+            <NumberedLines entries={entries}>
+              {(item) => <LeafValue field={field.item} value={item} />}
+            </NumberedLines>
           ) : TABULAR_KINDS.has(field.item.kind) ? (
             <ScalarChips field={field.item} items={items} />
           ) : field.item.kind === 'prose' || field.item.kind === 'unknown' ? (
@@ -5125,28 +5515,45 @@ function ResultNode({
             // falls through to `RawValue` either way.
             <ScalarLines field={field.item} items={items} />
           ) : field.item.kind === 'image' ? (
-            <ImageGallery items={items} />
+            <ImageGallery entries={entries} numbered={numbered} />
           ) : field.item.kind === 'document' || field.item.kind === 'audio' ? (
-            <FileRows items={items} kind={field.item.kind} />
+            <FileRows entries={entries} numbered={numbered} kind={field.item.kind} />
           ) : (
             // Nested, or carrying prose: a card per entry is what a table cell
             // cannot hold. The index label earns its place here, where the
             // entries are structures rather than values.
             <div className="space-y-2">
-              {items.map((item, index) => (
-                <div
-                  key={index}
-                  className="space-y-2 rounded-lg border border-border bg-card/40 px-3.5 py-3"
-                >
-                  <span className="font-mono text-[10px] text-muted-foreground">{index + 1}</span>
-                  <ResultAt segment={String(index)}>
-                    <ResultField field={field.item} value={item} depth={depth + 1} hideLabel />
-                  </ResultAt>
-                </div>
-              ))}
+              {entries.map((entry) =>
+                entry.gap ? (
+                  <ListGap
+                    key={entry.index}
+                    form="card"
+                    absence={entry.absence}
+                    count={entry.count}
+                    position={entry.position}
+                  />
+                ) : (
+                  <div
+                    key={entry.index}
+                    className="space-y-2 rounded-lg border border-border bg-card/40 px-3.5 py-3"
+                  >
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      {entry.position}
+                    </span>
+                    <ResultAt segment={String(entry.index)}>
+                      <ResultField
+                        field={field.item}
+                        value={entry.item}
+                        depth={depth + 1}
+                        hideLabel
+                      />
+                    </ResultAt>
+                  </div>
+                ),
+              )}
             </div>
           )}
-          {!tableColumns && <AggregateRow aggregates={aggregates} />}
+          {!tableColumns && <AggregateRow aggregates={aggregates} missing={missing} />}
         </div>
       );
     }

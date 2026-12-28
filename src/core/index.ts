@@ -310,6 +310,32 @@ export {
   isPluralInput,
 } from './contracts';
 
+// A result that is missing: a gap in a list declared `X?[]`, or a whole output
+// the run left absent. The one place that says what is an absence, what its
+// first cause is, what it is told as and how neighbours fold, for a host that
+// draws or counts results its own way. The words come from a `./react` language
+// pack (`fieldStringsFor`). See ./absence and docs/missing-results.md.
+export type {
+  AbsenceStrings,
+  AbsenceView,
+  AbsenceWord,
+  AbsenceWords,
+  ListEntries,
+  ListEntry,
+  ListGapEntry,
+  ListItemEntry,
+  ReadAbsenceReason,
+} from './absence';
+export {
+  absenceLine,
+  absenceWords,
+  isAbsence,
+  isMissingItem,
+  outputAbsenceWords,
+  readAbsence,
+  readListEntries,
+} from './absence';
+
 // The run gate. `gateRunInputs` is the whole chain as one call and is what a
 // SERVER should use - it re-applies the Run button's own emptiness rule, which
 // is the step hosts got wrong when they assembled the four themselves. The four

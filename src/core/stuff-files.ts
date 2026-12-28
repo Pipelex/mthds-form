@@ -1,3 +1,4 @@
+import { isMissingItem } from './absence';
 import { ownProp } from './own-property';
 import {
   isNativeHtmlNode,
@@ -163,7 +164,10 @@ function walk(field: RunField, raw: unknown, path: string[], out: StuffFile[]): 
       // The element descriptor's own `name` is unused by the standard, so the
       // index is what identifies an entry — the same thing the rendered list
       // shows beside each row.
-      value.forEach((entry, index) => walk(field.item, entry, [...here, String(index)], out));
+      // A gap holds no file, and the entries after it keep their own index.
+      value.forEach((entry, index) => {
+        if (!isMissingItem(field, entry)) walk(field.item, entry, [...here, String(index)], out);
+      });
       return;
     }
     default:

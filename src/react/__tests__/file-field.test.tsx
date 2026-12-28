@@ -393,6 +393,7 @@ describe('the default strings name no storage scheme', () => {
       downloadIncomplete: [['x']],
       otherAudioFormats: [['x']],
       dropZoneLine: [{ kind: 'document', many: false }],
+      absenceLabel: ['failed', 2],
     };
     const texts = Object.entries(DEFAULT_FIELD_STRINGS).map(([key, entry]) =>
       typeof entry === 'function'

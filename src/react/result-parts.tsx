@@ -16,7 +16,7 @@ import { amountsHaveCents, formatFieldNumber, isCurrencyUnit } from '../core/num
 import { ownProp } from '../core/own-property';
 import { optionLabeler } from './enum-field';
 import { fieldLabel, useFieldPresentation } from './field-presentation';
-import { useFieldStrings } from './field-strings';
+import { useFieldStrings, type FieldStrings } from './field-strings';
 import { useTableLayout } from './result-env';
 import { unwrap } from './result-unwrap';
 import { ToneBadge } from './tone-badge';
@@ -390,6 +390,19 @@ export function footRows(aggregates: readonly ColumnAggregate[]): FootRow[] {
 }
 
 /**
+ * What a total or an average is called: "Total", or "Total · 2 missing" over a
+ * list with gaps, since the figure is made over the records there are.
+ */
+export function aggregateRuleName(
+  rule: ColumnAggregate['rule'],
+  missing: number,
+  strings: FieldStrings,
+): string {
+  const name = rule === 'sum' ? strings.aggregateSum : strings.aggregateAverage;
+  return missing > 0 ? `${name} · ${strings.missingCount(missing)}` : name;
+}
+
+/**
  * How a table's column is set by what the method says of it: the record's
  * title (`part = "title"`) in bold, and a reference (`intent = "identifier"`)
  * in the mono face, a step smaller on the line height of the cells beside it.
@@ -414,7 +427,14 @@ export function columnFace(field: RunField | undefined): { cell: string; floor: 
  * list drawn as cards, and of a table's columns its budget hides. Each is
  * named by its rule and its field, its value in the field's unit.
  */
-export function AggregateRow({ aggregates }: { aggregates: readonly ColumnAggregate[] }) {
+export function AggregateRow({
+  aggregates,
+  missing = 0,
+}: {
+  aggregates: readonly ColumnAggregate[];
+  /** How many records are missing, which the figures are made without. */
+  missing?: number;
+}) {
   const s = useFieldStrings();
   const presentation = useFieldPresentation();
   if (aggregates.length === 0) return null;
@@ -430,9 +450,10 @@ export function AggregateRow({ aggregates }: { aggregates: readonly ColumnAggreg
           className="flex items-baseline gap-2 text-[13px]"
         >
           <span className="text-muted-foreground">
-            {rule === 'sum' ? s.aggregateSum : s.aggregateAverage}
+            {aggregateRuleName(rule, 0, s)}
             {' · '}
             {fieldLabel(field.title, field.name, presentation)}
+            {missing > 0 && ` · ${s.missingCount(missing)}`}
           </span>
           <span className="font-semibold tabular-nums text-foreground">
             {formatFieldNumber(field, value, s.numberLocale)}

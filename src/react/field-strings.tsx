@@ -13,6 +13,7 @@
  * rules (ICU plurals under next-intl, for instance).
  */
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import type { AbsenceStrings } from '../core';
 import type { FieldTypeWord } from './field-type';
 import { EN_FIELD_STRINGS } from './locales/en';
 import { fieldStringsFor } from './locales';
@@ -30,7 +31,8 @@ export interface DropZoneLine {
   after: string;
 }
 
-export interface FieldStrings {
+/** The words of a missing result (`absenceLabel` and the rest) are {@link AbsenceStrings}'. */
+export interface FieldStrings extends AbsenceStrings {
   /** Badge on an optional field's header row. */
   optionalBadge: string;
   selectPlaceholder: string;
@@ -676,6 +678,8 @@ export interface FieldStrings {
   aggregateSum: string;
   /** A result table's average row. */
   aggregateAverage: string;
+  /** The header of the column of positions a table gains when one of its items is missing. */
+  positionColumn: string;
   /** A column's type, in the tooltip of a result table's header: "Text", "Integer". */
   typeName: (type: FieldTypeWord) => string;
   /** The type of a column holding a list, given its item's type: "List · Text". */
