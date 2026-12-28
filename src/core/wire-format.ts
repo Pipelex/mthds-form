@@ -19,6 +19,7 @@
  * - inflate: inputs.json (simplified) → form (full)  - for populating the form from inputs.json
  */
 
+import { fillableSchema } from './contracts';
 import { asCalendarDate } from './date-format';
 import { hasOwnProp, ownProp } from './own-property';
 import { collectSchemaDefs, resolveSchemaIndirection, schemaTypeOf } from './schema-utils';
@@ -330,6 +331,7 @@ function unwrapAllWrappers(value: unknown): unknown {
 interface InputSchema {
   concept_ref: string;
   json_schema?: Record<string, unknown>;
+  optional_items?: true;
 }
 
 /**
@@ -619,7 +621,7 @@ export function inflateAllInputs(
     if (schema) {
       result[stuffName] = healStringWrappers(
         inflateInput(value, resolveConceptCode(schema)),
-        schema.json_schema,
+        fillableSchema(schema),
       );
     } else {
       // Unknown input - pass through unchanged

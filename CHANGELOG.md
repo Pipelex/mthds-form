@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **A method that declares a list whose items may be absent, `X?[]`, is accepted**: its contracts and form descriptors, which carry `optional_items: true` (MTHDS 14.0.0), compile and are read. An input declared so is filled like `X[]`, and the form never sends a gap: one held by the inputs it is given reads as a blank row, and `gateRunInputs` refuses one. `ListRunField` carries the marker as `optionalItems`. Slots without the member behave as before. See [docs/contract-mirror.md](docs/contract-mirror.md#a-list-whose-items-may-be-absent).
+
+### Changed
+
+- **The `mthds` range is `^0.52.0`**, where it was `^0.51.0`. Of the types this package takes from it, the contracts and the list node gain the optional `optional_items`, and nothing else moves.
+
 ## [v0.60.2] - 2026-12-28
 
 ### Changed

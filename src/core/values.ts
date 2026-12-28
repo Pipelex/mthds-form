@@ -21,7 +21,7 @@ import type { RunField } from './descriptor';
 import { buildRunFields } from './derive';
 import { ownProp } from './own-property';
 import { isFilled, isOptionalStructure, optionalStructureOpen } from './readiness';
-import { isOptionalInput, isPluralInput } from './contracts';
+import { fillableSchema, isGap, isOptionalInput, isPluralInput } from './contracts';
 import { inlineStoredValue, readStoredReference } from './stored-value';
 import {
   deflateAllInputs,
@@ -175,7 +175,12 @@ function fromRjsf(field: RunField, value: unknown): unknown {
     }
     case 'list': {
       const arr = Array.isArray(value) ? value : [];
-      return arr.map((item) => fromRjsf(field.item, item));
+      // A gap reads as a row left blank, never as a value: an absence document
+      // has members a concept may declare too (`reason`, `kind`), which would
+      // otherwise fill the row's fields and be sent as a value.
+      return arr.map((item) =>
+        fromRjsf(field.item, field.optionalItems && isGap(item) ? undefined : item),
+      );
     }
     default:
       return value;
@@ -353,7 +358,7 @@ export function apiInputsFromRunValues(
     // Repaired as the gate repairs it, so the inputs a host runs directly are
     // the ones `gateRunInputs` would send: an optional member left empty is
     // dropped, and so is a row of a variable list that holds nothing.
-    const content = pruneEmptyOptionals(toRjsf(field, value), schema.json_schema);
+    const content = pruneEmptyOptionals(toRjsf(field, value), fillableSchema(schema));
     out[field.name] = { concept: schema.concept_ref, content };
   }
   return out;
