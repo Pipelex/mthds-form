@@ -7,7 +7,8 @@
  * projected from the bundle exactly as committed: nothing is synthesized.
  * See scripts/generate-fixtures.mjs.
  */
-import type { InputForm, OutputForm, PipeIOContracts } from 'mthds/protocol';
+import type { InputForm, OutputForm } from 'mthds/protocol';
+import type { PipeIOContracts } from '../../core';
 
 /** Every pipe_ref this case projects, in sorted order. */
 export const PIPE_REFS = [

@@ -2,7 +2,7 @@
 
 A method's inputs reach the kernel as `pipe_io_contracts` — the artifact the MTHDS Protocol's `validate` operation reports, keyed by namespaced `pipe_ref` (`<domain>.<pipe_code>`).
 
-**The standard owns that shape, and this package no longer states it.** `pipe_io_contracts` is specified by the MTHDS page [Pipe I/O Contracts](https://mthds.ai/latest/spec/pipe-io-contracts/), and the standard's TypeScript client declares it as types in `mthds/protocol`. `src/core/contracts.ts` imports those declarations and re-exports them under the names this package has always exported, so `PipeIOContracts`, `PipeIOContract`, `PipeInputContract`, `PipeOutputContract` and `IOMultiplicity` are the standard's own types reaching a consumer through this package's entry, not a copy of them. `InputPresence` is the one renamed alias: the standard spells it `PresenceMarker`, and the old name is kept because consumers import it. This file used to say it was "the canonical TS home for this shape until the protocol specs a generated one" — the protocol specs one, so it is not any more.
+**The standard owns that shape, and this package no longer states it.** `pipe_io_contracts` is specified by the MTHDS page [Pipe I/O Contracts](https://mthds.ai/latest/spec/pipe-io-contracts/), and the standard's TypeScript client declares it as types in `mthds/protocol`. `src/core/contracts.ts` imports those declarations and exports them under the names this package has always exported, so `PipeInputContract` and `IOMultiplicity` are the standard's own types reaching a consumer through this package's entry, not a copy of them. `PipeOutputContract`, and `PipeIOContract` and `PipeIOContracts` over it, are derived from the standard's with one difference: [an output's `presence` may be left out](#an-outputs-presence-may-be-left-out). `InputPresence` is the one renamed alias: the standard spells it `PresenceMarker`, and the old name is kept because consumers import it. This file used to say it was "the canonical TS home for this shape until the protocol specs a generated one" — the protocol specs one, so it is not any more.
 
 What remains genuinely the kernel's, and what the rest of this document is about, is the reading: which predicate answers which question, why plurality is read off the schema rather than off the declared multiplicity, and what gates.
 
@@ -61,18 +61,25 @@ The count reaches the descriptor too, as `ListRunField.itemCount` and `ListRunFi
 
 **Two bounds, not one number**, and that is worth stating because a `[N]` slot makes them look interchangeable. `buildRunFields` also recurses into a structured concept's own schema, where an array property is a model's and carries whatever bounds that model declared — possibly only one. A single `itemCount` was therefore read as a minimum by readiness and as a maximum by the control that stops offering **Add**, which agree only while both bounds are equal: a nested array told "at least two" was presented as a list of exactly two. See [run-gate.md](run-gate.md).
 
-## The output side did not reshape the same way
+## The output side
 
 ```ts
 type PipeOutputContract =
-  | { concept_ref: string; multiplicity: 'single';   item_count: null;   optional: boolean }
-  | { concept_ref: string; multiplicity: 'variable'; item_count: null;   optional: false }
-  | { concept_ref: string; multiplicity: 'fixed';    item_count: number; optional: false };
+  | { concept_ref: string; json_schema: …; presence?: 'plain';                 multiplicity: 'single';   item_count: null;   optional: false }
+  | { concept_ref: string; json_schema: …; presence?: 'optional' | 'tolerant'; multiplicity: 'single';   item_count: null;   optional: true }
+  | { concept_ref: string; json_schema: …; presence?: 'plain';                 multiplicity: 'variable'; item_count: null;   optional: false }
+  | { concept_ref: string; json_schema: …; presence?: 'plain';                 multiplicity: 'fixed';    item_count: number; optional: false };
 ```
 
-An output gained the same `multiplicity`/`item_count` pair, and kept a **boolean** `optional`. That asymmetry is the wire's: output presence is genuinely two-valued because `!` is rejected on an output, so there is no third state to carry. `optional: true` there means the pipe may resolve the output as a *recorded absence* instead of a value — a successful run that produced nothing, not a run that failed. The same no-markers-with-multiplicity rule applies, which is why a plural output is never optional.
+An output carries the same `multiplicity`/`item_count` pair, and says two things about absence. **`optional`** is a boolean on every contract: `true` means a successful run may leave the output absent, its result then being an absence document. **`presence`** is the authored marker, in an output's own words: `plain`, `optional` (`?`) or `tolerant` (`??`, the output is also absent when the pipe fails with a failure the marker tolerates). `!` marks inputs only and `??` outputs only. `optional` is `true` exactly when `presence` is not `plain`, and a plural output takes no marker, so it is always `plain`.
 
-The kernel does not read the output contract at all today; it is re-exported because a consumer holding a `PipeIOContract` holds both halves.
+### An output's `presence` may be left out
+
+The standard requires `presence` on an output since MTHDS 13.0.0, and `mthds/protocol` types it so from 0.51.0. This package makes that one member optional. A project's `contracts.ts` is generated by the runtime it talks to, and a runtime older than 13.0.0 does not write the member, so both files have to compile here. A contract that states `presence` is still held to the standard's values and to their pairing with `optional` and `multiplicity`.
+
+Both forms behave the same in this package, which does not read the member. A consumer that asks "may this output be absent?" reads `optional`, which every runtime writes. One that tells `?` from `??` reads `presence` and must expect it to be missing. A contract typed by `mthds/protocol` fits this package's type; the reverse does not hold, because `presence` may be missing.
+
+The kernel does not read the output contract at all today; it is exported because a consumer holding a `PipeIOContract` holds both halves.
 
 ## The sibling artifact, now the mapper's input
 
@@ -86,6 +93,6 @@ That top-level type states more than that it carries the two. It is a **union di
 
 ## Which runtime speaks this
 
-This shape is what the engine emits after the input-semantics reshape. A runtime older than that emits the retired shape instead — a boolean `optional` on the input, no `presence`, no `item_count`, no `fixed` arm — and against one of those every `?` input reads as plain and therefore gates. That is the direction to fail in (a run is blocked, never mis-sent), but it is a real difference in what a form does, so a host on an older runtime sees optional inputs demanded until its runtime moves. There is no compatibility branch: the package reads the current contract.
+This shape is what the engine emits after the input-semantics reshape. A runtime older than that emits the retired shape instead — a boolean `optional` on the input, no `presence`, no `item_count`, no `fixed` arm — and against one of those every `?` input reads as plain and therefore gates. That is the direction to fail in (a run is blocked, never mis-sent), but it is a real difference in what a form does, so a host on an older runtime sees optional inputs demanded until its runtime moves. There is no compatibility branch for it: the package reads the current input contract. The one older shape it accepts is an [output without `presence`](#an-outputs-presence-may-be-left-out).
 
 The kernel does not parse-check what an API hands it, either. The standard rules these artifacts **closed shapes** — a producer must not emit a member the standard does not define, and a consumer may reject one — but this package validates a method's *inputs*, not the contract describing them. A malformed contract therefore reaches the predicates, and the invariant that matters is that the two halves of the gate keep agreeing about it rather than one lighting the Run button the other refuses.

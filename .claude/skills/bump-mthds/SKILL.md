@@ -17,7 +17,7 @@ description: >
 
 # Bump the `mthds` floor
 
-`@pipelex/mthds-form` rests on exactly one upstream package: **`mthds`**, the MTHDS standard's TypeScript client. The kernel reads it only through the `mthds/protocol` subpath and only with `import type` — `src/core/contracts.ts` re-exports the standard's contract declarations instead of restating them, so bumping this floor is how the package adopts a newer protocol surface. Nothing named `mthds` survives into `dist/`; what moves is the shape the types describe.
+`@pipelex/mthds-form` rests on exactly one upstream package: **`mthds`**, the MTHDS standard's TypeScript client. The kernel reads it only through the `mthds/protocol` subpath and only with `import type` — `src/core/contracts.ts` takes the standard's contract declarations instead of restating them, loosening only an output's `presence`, so bumping this floor is how the package adopts a newer protocol surface. Nothing named `mthds` survives into `dist/`; what moves is the shape the types describe.
 
 ## The floor lives at one site
 

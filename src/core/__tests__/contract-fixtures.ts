@@ -2,9 +2,9 @@
  * The wire slot facts every `pipe_io_contracts` INPUT entry carries, as fixtures.
  *
  * Inputs and outputs do not state presence the same way, and the fixtures below
- * are the input side. An input carries the authored marker verbatim as
- * `presence`; an output carries a boolean `optional`, because `!` is rejected on
- * an output and its presence is genuinely two-valued (see `SINGLE_OUTPUT`).
+ * are the input side. An input always carries the authored marker as `presence`.
+ * An output always carries a boolean `optional`, and its own `presence` only when
+ * the runtime that wrote it knows MTHDS 13.0.0 (see `SINGLE_OUTPUT`).
  *
  * `presence`, `multiplicity` and `item_count` are always on the wire, so the
  * mirror types them as required - which would otherwise put three lines of
