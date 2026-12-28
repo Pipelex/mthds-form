@@ -29,6 +29,7 @@ import type {
 } from 'mthds/protocol';
 
 import { ownProp } from './own-property';
+import { elementSchemaOf, type JsonSchema } from './schema-utils';
 
 export type { IOMultiplicity, PipeInputContract };
 
@@ -173,4 +174,37 @@ export function isFixedCountInput(input: PipeInputContract): boolean {
 export function inputMustBeFilled(input: PipeInputContract): boolean {
   if (isOptionalInput(input)) return false;
   return !isPluralInput(input) || isFixedCountInput(input);
+}
+
+/**
+ * The slot's `json_schema` as a form fills it: for a list with gaps
+ * (`Concept?[]`), the schema of `Concept[]`; for any other slot, its own schema,
+ * the same object.
+ *
+ * The items of a list with gaps are a value or an absence document, and a form
+ * only ever holds values. Everything that walks an input's schema beside its
+ * values reads it through here, so the slot is healed, pruned, gated and
+ * described exactly as `Concept[]` is.
+ */
+export function fillableSchema(
+  input: Partial<Pick<PipeInputContract, 'json_schema' | 'optional_items'>>,
+): JsonSchema | undefined {
+  const schema = input.json_schema;
+  const items = schema?.items;
+  if (input.optional_items !== true || !items || typeof items !== 'object') return schema;
+  return { ...schema, items: elementSchemaOf(items as JsonSchema) };
+}
+
+/**
+ * True for an absence document, which stands for a missing item in a list with
+ * gaps. The standard's own test, and the only one: no value ever holds the key
+ * `_absent`, while a concept may declare a field named `kind` or `reason`.
+ */
+export function isGap(value: unknown): boolean {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    ownProp(value as Record<string, unknown>, '_absent') === true
+  );
 }

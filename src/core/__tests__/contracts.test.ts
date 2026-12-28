@@ -81,8 +81,8 @@ const plural: PipeInputContract = {
 /** `Image[3]`: pipelex states the count twice - as `item_count` on the contract
  *  and as `minItems`/`maxItems` on the array wrapper it renders. */
 const fixedPlural: PipeInputContract = {
-  ...plural,
   ...plainFixed(3),
+  concept_ref: 'native.Image',
   json_schema: { type: 'array', items: { type: 'object' }, minItems: 3, maxItems: 3 },
 };
 

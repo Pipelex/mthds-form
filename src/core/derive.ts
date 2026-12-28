@@ -41,7 +41,12 @@ import { formatsForSite } from './file-formats';
 import type { RunField, RunFieldCommon } from './descriptor';
 import { hasOwnProp, ownProp } from './own-property';
 import { storedValueKeyOf } from './stored-value';
-import { collectSchemaDefs, resolveSchemaNode, type JsonSchema } from './schema-utils';
+import {
+  collectSchemaDefs,
+  elementSchemaOf,
+  resolveSchemaNode,
+  type JsonSchema,
+} from './schema-utils';
 
 /**
  * Look up a pipe's input-form descriptor by pipe code, tolerant of both key
@@ -263,7 +268,11 @@ function mapNode(
     case 'list': {
       // The item keeps the parent's name (unused for labels - the index labels
       // items), exactly as the wire's `item` carries no `name` of its own.
-      const item = mapNode(node.item, name, schema?.items as JsonSchema | undefined, defs);
+      // The items of a list with gaps are a value or an absence document, and
+      // `node.item` describes the value.
+      const items = schema?.items as JsonSchema | undefined;
+      const itemSchema = items && node.optional_items ? elementSchemaOf(items) : items;
+      const item = mapNode(node.item, name, itemSchema, defs);
       const itemCount = node.item_count ?? numOrUndef(schema?.minItems);
       const maxItemCount = numOrUndef(schema?.maxItems) ?? node.item_count;
       return {
@@ -272,6 +281,7 @@ function mapNode(
         item,
         ...(itemCount === undefined ? {} : { itemCount }),
         ...(maxItemCount === undefined ? {} : { maxItemCount }),
+        ...(node.optional_items ? { optionalItems: true } : {}),
       };
     }
     case 'unknown':

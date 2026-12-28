@@ -15,8 +15,9 @@
  *     const brief: PipeInputContract = { ...PLAIN_SINGLE, concept_ref, json_schema };
  *
  * Every fixture here is a slot the language can actually declare. A presence
- * marker may not be combined with a multiplicity suffix - `Concept[]?` and
- * `Concept[N]!` are invalid MTHDS - so there is no optional-plural fixture, and
+ * marker never follows a multiplicity suffix - `Concept[]?` and `Concept[N]!`
+ * are invalid MTHDS - so there is no optional-plural fixture (the `?` of
+ * `Concept?[]` marks the items: `VARIABLE_WITH_GAPS`), and
  * the standard's types reject the combination outright. A test that wants one
  * anyway (to assert the kernel does not fall over on a producer that emitted
  * one) builds it inline with a cast, where the cast says so.
@@ -53,6 +54,28 @@ export const PLAIN_VARIABLE = {
   multiplicity: 'variable',
   item_count: null,
 } as const;
+
+/** A list with gaps: `Concept?[]` - an item may be absent, the list never is. */
+export const VARIABLE_WITH_GAPS = { ...PLAIN_VARIABLE, optional_items: true } as const;
+
+/** The `items` of a list with gaps, as the standard states them: a value or an absence document. */
+export function itemsWithGaps(element: Record<string, unknown>) {
+  return {
+    anyOf: [
+      element,
+      {
+        type: 'object',
+        properties: {
+          _absent: { const: true },
+          variable_name: { type: 'string' },
+          kind: { type: 'string' },
+          reason: { type: 'string' },
+        },
+        required: ['_absent', 'variable_name', 'kind', 'reason'],
+      },
+    ],
+  };
+}
 
 /** A fixed-count plural input: `Concept[N]` - exactly `count` items. */
 export function plainFixed(count: number) {

@@ -27,7 +27,7 @@
  * This module is pure: no React, no toasts, no i18n. Each caller renders the
  * verdict in its own idiom.
  */
-import { inputMustBeFilled, isOptionalInput, isPluralInput } from './contracts';
+import { fillableSchema, inputMustBeFilled, isOptionalInput, isPluralInput } from './contracts';
 import { gatingFieldsFromInputs } from './gating-fields';
 import { fieldFilled, isFilled, mustBeFilled } from './readiness';
 import { validateRunInputsSchema, type RunInputError } from './gate-validator';
@@ -37,6 +37,13 @@ import { ownProp } from './own-property';
 import type { PipeIOContract, PipeInputContract } from './contracts';
 
 type Dict = Record<string, unknown>;
+
+/** What an absence document matches and no value does: `isGap`, as a schema. */
+const GAP_SCHEMA: Dict = {
+  type: 'object',
+  properties: { _absent: { const: true } },
+  required: ['_absent'],
+};
 
 /**
  * Combine the per-input schemas into one object schema.
@@ -50,13 +57,24 @@ type Dict = Record<string, unknown>;
  * list's declared count reaches the validator: pipelex states it as `minItems`/`maxItems`
  * on the array wrapper, so the count is enforced here without the kernel
  * restating it.
+ *
+ * The one exception is a list with gaps (`Concept?[]`): its items take the
+ * element's schema and refuse an absence document by name, since a form fills
+ * the list with values and never sends a gap. The refusal is stated because an
+ * element that forbids no unknown member, such as a text whose value may be
+ * stored, would let an absence document through.
  */
 export function buildRunInputsSchema(inputs: Record<string, PipeInputContract>): Dict {
   const properties: Dict = {};
   const required: string[] = [];
 
   for (const [varName, input] of Object.entries(inputs)) {
-    const inputSchema = { ...input.json_schema } as Dict;
+    const inputSchema = { ...fillableSchema(input) } as Dict;
+    if (input.optional_items === true) {
+      const items = (inputSchema.items ?? {}) as Dict;
+      const allOf = Array.isArray(items.allOf) ? items.allOf : [];
+      inputSchema.items = { ...items, allOf: [...allOf, { not: GAP_SCHEMA }] };
+    }
     inputSchema.title = varName;
     if (input.concept_ref && input.concept_ref !== varName) {
       inputSchema.description = input.concept_ref;

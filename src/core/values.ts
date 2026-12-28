@@ -21,13 +21,14 @@ import type { RunField } from './descriptor';
 import { buildRunFields } from './derive';
 import { ownProp } from './own-property';
 import { isFilled, isOptionalStructure, optionalStructureOpen } from './readiness';
-import { isOptionalInput, isPluralInput } from './contracts';
+import { fillableSchema, isOptionalInput, isPluralInput } from './contracts';
 import { inlineStoredValue, readStoredReference } from './stored-value';
 import {
   deflateAllInputs,
   inflateAllInputs,
   isWrappedForm,
   pruneEmptyOptionals,
+  withoutGaps,
 } from './wire-format';
 import type { PipeIOContract, PipeInputContract } from './contracts';
 
@@ -175,7 +176,8 @@ function fromRjsf(field: RunField, value: unknown): unknown {
     }
     case 'list': {
       const arr = Array.isArray(value) ? value : [];
-      return arr.map((item) => fromRjsf(field.item, item));
+      const entries = field.optionalItems ? withoutGaps(arr) : arr;
+      return entries.map((item) => fromRjsf(field.item, item));
     }
     default:
       return value;
@@ -353,7 +355,7 @@ export function apiInputsFromRunValues(
     // Repaired as the gate repairs it, so the inputs a host runs directly are
     // the ones `gateRunInputs` would send: an optional member left empty is
     // dropped, and so is a row of a variable list that holds nothing.
-    const content = pruneEmptyOptionals(toRjsf(field, value), schema.json_schema);
+    const content = pruneEmptyOptionals(toRjsf(field, value), fillableSchema(schema));
     out[field.name] = { concept: schema.concept_ref, content };
   }
   return out;
