@@ -36,6 +36,20 @@ export function collapseNullable(schema: JsonSchema): JsonSchema {
   return schema;
 }
 
+/**
+ * The schema of a VALUE of a list with gaps (`Concept?[]`), from the schema of
+ * its items, which the standard states as `anyOf: [<the element schema>, <the
+ * schema of an absence document>]`, in that order. A caller applies it only
+ * where the contract or the descriptor carries `optional_items`. Keys beside
+ * the `anyOf` are kept under the element's own, as `collapseNullable` keeps
+ * them; items of any other shape come back as they are.
+ */
+export function elementSchemaOf(items: JsonSchema): JsonSchema {
+  const anyOf = items.anyOf;
+  if (!Array.isArray(anyOf) || anyOf.length !== 2) return items;
+  return { ...stripAnyOf(items), ...(anyOf[0] as JsonSchema) };
+}
+
 const PRIMITIVE_TYPES = new Set(['string', 'number', 'integer', 'boolean', 'null']);
 
 /**

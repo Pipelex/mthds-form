@@ -24,7 +24,12 @@
  * `gate-agreement.test.ts`, which runs both sides over one table.
  */
 
-import { inputMustBeFilled, isOptionalInput, type PipeInputContract } from './contracts';
+import {
+  fillableSchema,
+  inputMustBeFilled,
+  isOptionalInput,
+  type PipeInputContract,
+} from './contracts';
 import type { RunField } from './descriptor';
 import {
   collapseNullable,
@@ -113,14 +118,9 @@ function gatingNode(
 export function gatingFieldsFromInputs(inputs: Record<string, PipeInputContract>): RunField[] {
   return Object.entries(inputs).map(([name, input]) => {
     const defs: Record<string, JsonSchema> = {};
-    collectSchemaDefs(input.json_schema, defs, { traverseArrays: true });
-    const node = gatingNode(
-      name,
-      (input.json_schema as JsonSchema) ?? {},
-      !isOptionalInput(input),
-      defs,
-      new Set(),
-    );
+    const schema = fillableSchema(input) ?? {};
+    collectSchemaDefs(schema, defs, { traverseArrays: true });
+    const node = gatingNode(name, schema, !isOptionalInput(input), defs, new Set());
     return { ...node, gating: inputMustBeFilled(input) };
   });
 }

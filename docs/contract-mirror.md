@@ -17,16 +17,16 @@ The consequence for a consumer is a `node_modules` entry, not a shipped byte. A 
 ```ts
 type PipeInputContract =
   | { concept_ref: string; json_schema: …; presence: PresenceMarker; multiplicity: 'single';   item_count: null }
-  | { concept_ref: string; json_schema: …; presence: 'plain';        multiplicity: 'variable'; item_count: null }
+  | { concept_ref: string; json_schema: …; presence: 'plain';        multiplicity: 'variable'; item_count: null; optional_items?: true }
   | { concept_ref: string; json_schema: …; presence: 'plain';        multiplicity: 'fixed';    item_count: number };
 ```
 
 It is a **union discriminated on `multiplicity`**, which is the standard's way of making the page's pairing rules the type rather than prose beside it. Two rules ride in that shape, and both used to be comments here:
 
 - `item_count` is non-`null` exactly on the `fixed` arm, and is always on the wire (`null` off it);
-- a presence marker may not be combined with a multiplicity suffix, so a plural slot always reports `presence: 'plain'`.
+- a list as a whole is never absent, so a plural slot always reports `presence: 'plain'`, one [whose items may be absent](#a-list-whose-items-may-be-absent) included.
 
-That second rule is worth stating loudly, because it retires a shape this package's fixtures used to carry: **`Concept[]?` and `Concept[N]?` are invalid MTHDS**, not merely unusual. The language rejects them ("markers MUST NOT be combined with multiplicity" — [MTHDS format](https://mthds.ai/latest/spec/mthds-format/)) on the grounds that a plural slot already expresses "nothing to supply" as the empty list. The kernel's predicates are still total over the combination — a producer that emitted one anyway comes out non-gating, which is what both halves of the declaration say on their own — but no fixture states it as a legal slot, and the two tests that exercise it now cast, with the cast saying why.
+That second rule is worth stating loudly, because it retires a shape this package's fixtures used to carry: **`Concept[]?` and `Concept[N]?` are invalid MTHDS**, not merely unusual. The language rejects them ([MTHDS format](https://mthds.ai/latest/spec/mthds-format/)) on the grounds that a plural slot already expresses "nothing to supply" as the empty list. The kernel's predicates are still total over the combination — a producer that emitted one anyway comes out non-gating, which is what both halves of the declaration say on their own — but no fixture states it as a legal slot, and the two tests that exercise it now cast, with the cast saying why.
 
 The one pairing a type cannot state is that a fixed count is always greater than one: `Concept[1]` is a way of writing `Concept` and reports `single`. That half stays a producer obligation.
 
@@ -35,6 +35,17 @@ The one pairing a type cannot state is that a fixed count is always greater than
 `isOptionalInput` is that place. Everything asking "may this be absent?" — the descriptor's `required`, the gate's `required` list, the two payload builders that omit an unfilled input — reads it, so a marker the wire adds later cannot come to mean one thing on one surface and something else on another.
 
 **`json_schema`** is the schema the slot's *content* must satisfy, not the slot's envelope. A plural slot's schema is an array wrapper, and on the fixed arm only it also carries `minItems` / `maxItems` equal to `item_count`.
+
+## A list whose items may be absent
+
+`Concept?[]` (MTHDS 14.0.0, `mthds/protocol` from 0.52.0) declares a list that may have **gaps**: an item that is missing keeps its slot, which holds an absence document (`_absent: true`, with the reason) in place of a value. The contract of such a slot carries `optional_items: true`, and so does the `list` node of its descriptor. The member is left out of every other slot, never written `false`, so a contract without it, any written before 14.0.0 included, reads as `false`.
+
+**An input declared `Concept?[]` is filled like `Concept[]`, and the form never sends a gap.** The standard says that a form offering no way to leave an item missing is complete, since a list of values is a valid value. What differs is the schema, whose `items` are `anyOf: [<the element schema>, <the schema of an absence document>]`. `fillableSchema` (`src/core/contracts.ts`) gives the schema with the element's alone, and every walk of an input's schema in the kernel reads it through there, so the controls, the readiness, the prune of blank rows, the gate and its messages are those of `Concept[]`. Two rules keep a gap from leaving the form:
+
+- **A gap in the inputs a form is given** (a stored run, an example) is left out, so the form has no row for it. Its members are never read as a value's, although a concept may declare a `reason` or a `kind` of its own.
+- **A gap in the data `gateRunInputs` is handed is refused**, at its entry. A caller that passes on a list with gaps, which the runtime accepts, sends it to the runtime itself.
+
+`buildRunFields` and `buildResultField` carry the marker as `ListRunField.optionalItems`. The result view does not read it yet: an entry of a result that is an absence document is drawn as a value of the element's concept would be.
 
 ## Two readings of plurality, and why they are not the same field
 
@@ -50,7 +61,7 @@ The kernel still reads only one of them per question. `isPluralInput` is a **sch
 | --- | --- | --- |
 | `Concept`, `Concept!` | yes | the method demands it |
 | `Concept?` | no | the method states it may be omitted |
-| `Concept[]` | no | the empty list is a legitimate value, and the language cannot declare "at least one" |
+| `Concept[]`, `Concept?[]` | no | the empty list is a legitimate value, and the language cannot declare "at least one" |
 | `Concept[N]` | yes | a list whose empty form the method has explicitly ruled out |
 
 The fixed-count row is the one the reshape added, and leaving it ungated would not merely be strict-vs-lenient: an absent property is a property the validator never validates, so an ungated empty `[N]` slot would let a run go out with the input missing altogether.
@@ -67,11 +78,11 @@ The count reaches the descriptor too, as `ListRunField.itemCount` and `ListRunFi
 type PipeOutputContract =
   | { concept_ref: string; json_schema: …; presence?: 'plain';                 multiplicity: 'single';   item_count: null;   optional: false }
   | { concept_ref: string; json_schema: …; presence?: 'optional' | 'tolerant'; multiplicity: 'single';   item_count: null;   optional: true }
-  | { concept_ref: string; json_schema: …; presence?: 'plain';                 multiplicity: 'variable'; item_count: null;   optional: false }
+  | { concept_ref: string; json_schema: …; presence?: 'plain';                 multiplicity: 'variable'; item_count: null;   optional: false; optional_items?: true }
   | { concept_ref: string; json_schema: …; presence?: 'plain';                 multiplicity: 'fixed';    item_count: number; optional: false };
 ```
 
-An output carries the same `multiplicity`/`item_count` pair, and says two things about absence. **`optional`** is a boolean on every contract: `true` means a successful run may leave the output absent, its result then being an absence document. **`presence`** is the authored marker, in an output's own words: `plain`, `optional` (`?`) or `tolerant` (`??`, the output is also absent when the pipe fails with a failure the marker tolerates). `!` marks inputs only and `??` outputs only. `optional` is `true` exactly when `presence` is not `plain`, and a plural output takes no marker, so it is always `plain`.
+An output carries the same `multiplicity`/`item_count` pair, and says two things about absence. **`optional`** is a boolean on every contract: `true` means a successful run may leave the output absent, its result then being an absence document. **`presence`** is the authored marker, in an output's own words: `plain`, `optional` (`?`) or `tolerant` (`??`, the output is also absent when the pipe fails with a failure the marker tolerates). `!` marks inputs only and `??` outputs only. `optional` is `true` exactly when `presence` is not `plain`, and a list as a whole is never absent, so a plural output is always `plain`. `optional_items` says that [an item of the list may be](#a-list-whose-items-may-be-absent).
 
 ### An output's `presence` may be left out
 

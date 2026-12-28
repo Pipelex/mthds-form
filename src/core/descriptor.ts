@@ -264,6 +264,12 @@ export interface ListRunField extends RunFieldCommon {
    * presented as a list of exactly two.
    */
   maxItemCount?: number;
+  /**
+   * Present, as `true`, exactly on a slot or an output authored `Concept?[]`,
+   * whose list may have gaps; the wire's `optional_items`, verbatim. The form
+   * fills such a list like any other and never sends a gap.
+   */
+  optionalItems?: true;
 }
 
 export interface UnknownRunField extends RunFieldCommon {

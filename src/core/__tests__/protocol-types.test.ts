@@ -26,8 +26,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import type {
+  InputForm,
   InputPresence,
   IOMultiplicity,
+  OutputForm,
   PipeInputContract,
   PipeIOContract,
   PipeIOContracts,
@@ -105,6 +107,75 @@ const REFUSED_OUTPUTS: PipeOutputContract[] = [
   { ...SINGLE, presence: 'plain' },
 ];
 
+/**
+ * The three artifacts as a project's generated module states them for a method
+ * that declares `X?[]` on an input and on its output. `tsc` is what reads them,
+ * through this package's own names.
+ */
+const CONTRACTS_WITH_GAPS = {
+  'demo.report': {
+    inputs: {
+      readings: {
+        concept_ref: 'demo.Reading',
+        presence: 'plain',
+        multiplicity: 'variable',
+        item_count: null,
+        optional_items: true,
+        json_schema: { type: 'array', items: { anyOf: [{ type: 'object' }, { type: 'object' }] } },
+      },
+    },
+    output: {
+      concept_ref: 'demo.Summary',
+      presence: 'plain',
+      multiplicity: 'variable',
+      item_count: null,
+      optional_items: true,
+      optional: false,
+      json_schema: { type: 'object' },
+    },
+  },
+} satisfies PipeIOContracts;
+const INPUT_FORM_WITH_GAPS = {
+  'demo.report': {
+    fields: [
+      {
+        name: 'readings',
+        kind: 'list',
+        concept_ref: 'demo.Reading',
+        required: true,
+        presence: 'plain',
+        gating: false,
+        optional_items: true,
+        item: { kind: 'object', concept_ref: 'demo.Reading', required: true, fields: [] },
+      },
+    ],
+  },
+} satisfies InputForm;
+const OUTPUT_FORM_WITH_GAPS = {
+  'demo.report': {
+    field: {
+      name: 'output',
+      kind: 'list',
+      concept_ref: 'demo.Summary',
+      required: true,
+      optional_items: true,
+      item: { kind: 'object', concept_ref: 'demo.Summary', required: true, fields: [] },
+    },
+  },
+} satisfies OutputForm;
+
+const VARIABLE = { multiplicity: 'variable', item_count: null } as const;
+const REFUSED_OPTIONAL_ITEMS: (PipeInputContract | PipeOutputContract)[] = [
+  // @ts-expect-error - the member is `true` or left out, never `false`.
+  { ...OUTPUT, ...VARIABLE, presence: 'plain', optional_items: false },
+  // @ts-expect-error - only a variable list may have gaps, never a single item...
+  { ...OUTPUT, ...PLAIN_SINGLE, optional_items: true },
+  // @ts-expect-error - ...nor a fixed count.
+  { ...OUTPUT, presence: 'plain', multiplicity: 'fixed', item_count: 3, optional_items: true },
+  // @ts-expect-error - and the same on an output.
+  { ...SINGLE, optional: false, optional_items: true },
+];
+
 describe("the contract types are the standard's", () => {
   it("types a contract built from this package's own fixtures", () => {
     // A runtime assertion over a value the ANNOTATION had to accept: if the
@@ -126,6 +197,13 @@ describe("the contract types are the standard's", () => {
   it("accepts an output with or without `presence`, and only the standard's pairings", () => {
     expect(ACCEPTED_OUTPUTS).not.toHaveLength(0);
     expect(REFUSED_OUTPUTS).not.toHaveLength(0);
+  });
+
+  it('accepts the contracts and the descriptors of a method that declares `X?[]`', () => {
+    expect(CONTRACTS_WITH_GAPS['demo.report'].inputs.readings.optional_items).toBe(true);
+    expect(INPUT_FORM_WITH_GAPS['demo.report'].fields[0]?.optional_items).toBe(true);
+    expect(OUTPUT_FORM_WITH_GAPS['demo.report'].field.optional_items).toBe(true);
+    expect(REFUSED_OPTIONAL_ITEMS).not.toHaveLength(0);
   });
 });
 
