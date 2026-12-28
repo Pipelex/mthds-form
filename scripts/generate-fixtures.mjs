@@ -767,7 +767,8 @@ function emitModule(entry, views) {
 
   const body = [
     header,
-    "import type { InputForm, OutputForm, PipeIOContracts } from 'mthds/protocol';",
+    "import type { InputForm, OutputForm } from 'mthds/protocol';",
+    "import type { PipeIOContracts } from '../../core';",
     '',
     `/** Every pipe_ref this case projects, in sorted order. */`,
     `export const PIPE_REFS = ${JSON.stringify(pipeRefs)} as const;`,

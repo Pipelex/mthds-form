@@ -4,7 +4,8 @@
  *
  * Two claims live here, and neither is visible in any other suite.
  *
- * **The contract types this package exports ARE the standard's.** They used to
+ * **The contract types this package exports ARE the standard's**, but for the
+ * output's `presence`, which may be left out. They used to
  * be a hand mirror, and a mirror drifts silently: the wire grows a slot, the
  * copy does not, and the mismatch surfaces as a rendering bug three layers
  * later. Asserting type IDENTITY (not assignability - a structural subset would
@@ -38,7 +39,6 @@ import type {
   IOMultiplicity as StandardIOMultiplicity,
   PipeInputContract as StandardPipeInputContract,
   PipeInputFormDescriptor,
-  PipeIOContract as StandardPipeIOContract,
   PipeIOContracts as StandardPipeIOContracts,
   PipeOutputContract as StandardPipeOutputContract,
   PresenceMarker,
@@ -53,9 +53,17 @@ type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;
 
+/** `T`'s members in one flat object, one arm of a union at a time, so `Equal` compares members. */
+type Flat<T> = T extends unknown ? { [K in keyof T]: T[K] } : never;
+/** This package's output contract with `presence` made required again, arm by arm. */
+type WithPresenceStated<T> = T extends { presence?: unknown }
+  ? Flat<Omit<T, 'presence'> & Required<Pick<T, 'presence'>>>
+  : never;
+
 /**
  * Every contract name this package exports, proved to be the standard's own
- * declaration. Each slot's type resolves to `true` only when the two are
+ * declaration. The output's is compared once its `presence` is required again,
+ * so that member's being optional is the one difference allowed. Each slot's type resolves to `true` only when the two are
  * identical, so a drift stops the build at this annotation. The runtime array
  * is incidental - the assertion is the type it is annotated with.
  */
@@ -63,12 +71,40 @@ const CONTRACT_TYPE_IDENTITIES: [
   Expect<Equal<IOMultiplicity, StandardIOMultiplicity>>,
   Expect<Equal<InputPresence, PresenceMarker>>,
   Expect<Equal<PipeInputContract, StandardPipeInputContract>>,
-  Expect<Equal<PipeOutputContract, StandardPipeOutputContract>>,
-  Expect<Equal<PipeIOContract, StandardPipeIOContract>>,
-  Expect<Equal<PipeIOContracts, StandardPipeIOContracts>>,
+  Expect<Equal<WithPresenceStated<PipeOutputContract>, Flat<StandardPipeOutputContract>>>,
+  Expect<Equal<PipeIOContracts[string]['inputs'], StandardPipeIOContracts[string]['inputs']>>,
+  Expect<Equal<keyof PipeIOContracts[string], keyof StandardPipeIOContracts[string]>>,
 ] = [true, true, true, true, true, true];
 
-describe('the contract types are the standard, re-exported', () => {
+/**
+ * An output as a runtime older than MTHDS 13.0.0 writes it, with no `presence`,
+ * then with each value the standard gives it. `tsc` is what reads these.
+ */
+const OUTPUT = { concept_ref: 'demo.Summary', json_schema: { type: 'object' } } as const;
+const SINGLE = { ...OUTPUT, multiplicity: 'single', item_count: null } as const;
+const ACCEPTED_OUTPUTS: PipeOutputContract[] = [
+  { ...SINGLE, optional: false },
+  { ...SINGLE, optional: true },
+  { ...OUTPUT, multiplicity: 'fixed', item_count: 3, optional: false },
+  { ...SINGLE, optional: false, presence: 'plain' },
+  { ...SINGLE, optional: true, presence: 'optional' },
+  { ...SINGLE, optional: true, presence: 'tolerant' },
+  { ...OUTPUT, multiplicity: 'variable', item_count: null, optional: false, presence: 'plain' },
+  // The standard's own type fits too: a host may hold one from `mthds/protocol`.
+  {} as StandardPipeOutputContract,
+];
+const REFUSED_OUTPUTS: PipeOutputContract[] = [
+  // @ts-expect-error - `force` marks an input, never an output.
+  { ...SINGLE, optional: true, presence: 'force' },
+  // @ts-expect-error - a stated `presence` may not contradict `optional`.
+  { ...SINGLE, optional: false, presence: 'tolerant' },
+  // @ts-expect-error - a plural output takes no marker.
+  { ...OUTPUT, multiplicity: 'variable', item_count: null, optional: false, presence: 'optional' },
+  // @ts-expect-error - `optional` is on every contract.
+  { ...SINGLE, presence: 'plain' },
+];
+
+describe("the contract types are the standard's", () => {
   it("types a contract built from this package's own fixtures", () => {
     // A runtime assertion over a value the ANNOTATION had to accept: if the
     // re-export resolved to something else, this file would not compile.
@@ -82,8 +118,13 @@ describe('the contract types are the standard, re-exported', () => {
     expect(contract.output.item_count).toBeNull();
   });
 
-  it('holds every re-exported name to type identity with `mthds/protocol`', () => {
+  it('holds every exported name to type identity with `mthds/protocol`', () => {
     expect(CONTRACT_TYPE_IDENTITIES).not.toContain(false);
+  });
+
+  it("accepts an output with or without `presence`, and only the standard's pairings", () => {
+    expect(ACCEPTED_OUTPUTS).not.toHaveLength(0);
+    expect(REFUSED_OUTPUTS).not.toHaveLength(0);
   });
 });
 
