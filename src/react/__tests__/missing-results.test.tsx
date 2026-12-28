@@ -219,27 +219,39 @@ describe('a whole output that is missing', () => {
 describe('the data view', () => {
   stubClipboard();
 
-  it('tells the gaps of a composite too, and keeps from them what the host keeps', () => {
-    const composite: RunField = {
-      kind: 'unknown',
-      name: 'survey',
-      required: true,
-      conceptRef: 'native.Composite',
-    };
-    const value = {
-      repairs: REPAIRS_ONE_MISSING,
-      plan: refused('plan'),
-      visit: { notes: NOTES_ONE_MISSING, by: 'gap 0' },
-      raw: { json_obj: { _absent: true } },
-    };
+  const composite: RunField = {
+    kind: 'unknown',
+    name: 'survey',
+    required: true,
+    conceptRef: 'native.Composite',
+  };
+  const SURVEY = {
+    repairs: REPAIRS_ONE_MISSING,
+    plan: refused('plan'),
+    visit: { notes: NOTES_ONE_MISSING, by: 'gap 0' },
+    raw: { json_obj: { _absent: true } },
+  };
+  const report: RunField = {
+    kind: 'object',
+    name: 'report',
+    required: true,
+    fields: [{ kind: 'text', name: 'site', required: true }, composite],
+  };
+  const reports: RunField = { kind: 'list', name: 'reports', required: true, item: report };
+
+  it.each([
+    ['on its own', composite, SURVEY],
+    ['in a structure', report, { site: 'North', survey: SURVEY }],
+    ['in the cell of a table', reports, [{ site: 'North', survey: SURVEY }]],
+  ])('tells the gaps of a composite, and keeps what the host keeps: %s', (_where, field, value) => {
     for (const view of ['rendered', 'json'] as const) {
       const { container } = render(
         <ResultEnvProvider readAbsenceReason={() => undefined}>
-          <StuffViewer field={composite} value={value} defaultView={view} />
+          <StuffViewer field={field} value={value} defaultView={view} />
         </ResultEnvProvider>,
       );
       expect(container.textContent!.match(/Could not be made/g)).toHaveLength(3);
-      expect(container.textContent).not.toContain(REFUSAL);
+      expect(container.innerHTML).not.toContain(REFUSAL);
       // The method's own data is shown as it is.
       expect(container.textContent).toContain('"by": "gap 0"');
       expect(container.textContent!.match(/_absent/g)).toHaveLength(1);

@@ -7,6 +7,7 @@ import type { RunField } from '../core';
 import { absenceLine, isMissingItem, readAbsence } from '../core/absence';
 import { isGap } from '../core/contracts';
 import { isNativeCompositeNode } from '../core/native-content';
+import { hasOwnProp } from '../core/own-property';
 import { useFieldStrings } from './field-strings';
 import { useReadAbsenceReason } from './result-env';
 import { unwrap } from './result-unwrap';
@@ -124,7 +125,10 @@ function highlight(json: string, gaps: ReadonlyMap<string, string>) {
   return out;
 }
 
-/** A value with each of its gaps standing as a mark, and the line each mark, as JSON, is drawn as. */
+/** Draws a gap as one line. */
+type GapLine = (gap: object) => string;
+
+/** A value whose gaps each stand as a mark, and the line each mark, as JSON, is drawn as. */
 interface FoldedGaps {
   value: unknown;
   gaps: ReadonlyMap<string, string>;
@@ -134,87 +138,84 @@ interface FoldedGaps {
  * Folds every gap of a value to one line, in its place: a gap holds a dozen
  * members about a value that is not there. What is copied is the value itself.
  *
- * Where gaps may stand is the descriptor's to say, a list of items that may be
- * absent (`isMissingItem`), except in a composite, which declares no members
- * and keeps the gaps of what it is made of: there every member and entry is
- * read, as the rendered view reads them.
+ * Where a gap may stand is the descriptor's to say, so it is what is walked: a
+ * list of items that may be absent holds some (`isMissingItem`), and so may a
+ * composite, wherever in the result it is.
  */
-function foldGaps(
-  field: RunField | undefined,
-  value: unknown,
-  line: (gap: object) => string,
-): FoldedGaps {
-  const unwrapped = field ? unwrap(field, value) : undefined;
-  if (!field || typeof unwrapped !== 'object' || unwrapped === null) {
-    return { value, gaps: new Map() };
+function foldGaps(field: RunField | undefined, value: unknown, line: GapLine): FoldedGaps {
+  const { fold, gaps } = marker(value, line);
+  return { value: field ? foldDescribed(field, value, fold) : value, gaps };
+}
+
+function foldDescribed(field: RunField, value: unknown, fold: GapLine): unknown {
+  if (isNativeCompositeNode(field)) return foldUndescribed(value, fold);
+  if (field.kind === 'object') {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+    const members = value as Record<string, unknown>;
+    const folded = field.fields
+      .filter(({ name }) => hasOwnProp(members, name))
+      .map((member) => [member.name, foldDescribed(member, members[member.name], fold)] as const);
+    return { ...members, ...Object.fromEntries(folded) };
   }
-  if (isNativeCompositeNode(field.kind === 'list' ? field.item : field)) {
-    return foldUndescribedGaps(value, line);
-  }
-  if (!Array.isArray(unwrapped)) return { value, gaps: new Map() };
-  const fold = marker(value, line);
-  const items = unwrapped.map((item: unknown) => (isMissingItem(field, item) ? fold(item) : item));
+  if (field.kind !== 'list') return value;
+  const items = unwrap(field, value);
+  if (!Array.isArray(items)) return value;
+  const folded = items.map((item: unknown) =>
+    isMissingItem(field, item) ? fold(item) : foldDescribed(field.item, item, fold),
+  );
   // Under the property the payload carries its items in, when it does.
-  const drawn =
-    unwrapped === value || !field.contentKey
-      ? items
-      : { ...(value as Record<string, unknown>), [field.contentKey]: items };
-  return { value: drawn, gaps: fold.gaps };
+  return items === value || !field.contentKey
+    ? folded
+    : { ...(value as Record<string, unknown>), [field.contentKey]: folded };
 }
 
-/** The same for a value nothing describes, a composite or a part of one, at every depth. */
-export function foldUndescribedGaps(value: unknown, line: (gap: object) => string): FoldedGaps {
-  const fold = marker(value, line);
-  const ancestors = new Set<object>();
-  const walk = (held: unknown): unknown => {
-    // A value that holds itself is `stringifyValue`'s to answer for.
-    if (typeof held !== 'object' || held === null || ancestors.has(held)) return held;
-    if (isGap(held)) return fold(held);
-    ancestors.add(held);
-    const walked = Array.isArray(held)
-      ? held.map(walk)
-      : Object.fromEntries(
-          // A `native.JSON`'s own data may hold any name, `_absent` among them.
-          Object.entries(held).map(([key, member]) => [
-            key,
-            key === 'json_obj' ? member : walk(member),
-          ]),
-        );
-    ancestors.delete(held);
-    return walked;
-  };
-  return { value: walk(value), gaps: fold.gaps };
+/** The same for a composite, or a part of one, which nothing describes: at every depth. */
+function foldUndescribed(
+  value: unknown,
+  fold: GapLine,
+  ancestors: readonly object[] = [],
+): unknown {
+  // A value that holds itself is `stringifyValue`'s to answer for.
+  if (typeof value !== 'object' || value === null || ancestors.includes(value)) return value;
+  if (isGap(value)) return fold(value);
+  const within = [...ancestors, value];
+  if (Array.isArray(value)) return value.map((item) => foldUndescribed(item, fold, within));
+  const members = Object.entries(value);
+  // A `native.JSON`'s own data may hold any name, `_absent` among them.
+  if (members.length === 1 && members[0]![0] === 'json_obj') return value;
+  return Object.fromEntries(
+    members.map(([name, member]) => [name, foldUndescribed(member, fold, within)]),
+  );
 }
 
-/** Marks the gaps of `value`, each with a text of its own that `value` does not hold. */
+/** Stands for the gaps of `value`, each by a text of its own that `value` does not hold. */
 function marker(
   value: unknown,
-  line: (gap: object) => string,
-): ((gap: object) => string) & { gaps: ReadonlyMap<string, string> } {
+  line: GapLine,
+): { fold: GapLine; gaps: ReadonlyMap<string, string> } {
   const gaps = new Map<string, string>();
-  let prefix: string | undefined;
-  const mark = (gap: object) => {
-    if (prefix === undefined) {
+  let prefix = '';
+  const fold = (gap: object) => {
+    if (prefix === '') {
       const text = jsonText(value) ?? '';
       prefix = 'gap ';
       while (text.includes(prefix)) prefix = `-${prefix}`;
     }
-    const held = `${prefix}${gaps.size}`;
-    gaps.set(JSON.stringify(held), line(gap));
-    return held;
+    const mark = `${prefix}${gaps.size}`;
+    gaps.set(JSON.stringify(mark), line(gap));
+    return mark;
   };
-  return Object.assign(mark, { gaps });
+  return { fold, gaps };
 }
 
-/** The text of a value nothing describes, each of its gaps on one line. */
-export function foldedText(value: object, line: (gap: object) => string): string | undefined {
-  const folded = foldUndescribedGaps(value, line);
-  let text = jsonText(folded.value);
+/** The text of a composite, or of a part of one, each of its gaps on one line. */
+export function foldedText(value: object, line: GapLine): string | undefined {
+  const { fold, gaps } = marker(value, line);
   // With the comma that would follow its value, since a line is a sentence.
-  for (const [mark, words] of folded.gaps) {
-    text = text?.replace(`${mark},`, () => words).replace(mark, () => words);
-  }
-  return text;
+  return jsonText(foldUndescribed(value, fold))?.replace(
+    /("(?:\\.|[^"\\])*"),?/g,
+    (written, token: string) => gaps.get(token) ?? written,
+  );
 }
 
 /** A value as the text the view writes, or `undefined` for one with nothing to show. */

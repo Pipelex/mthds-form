@@ -1,4 +1,4 @@
-import type { AbsenceDocument } from 'mthds/protocol';
+import type { KnownAbsence } from 'mthds/protocol';
 
 /**
  * Payloads for the `gaps` case: lists with a missing item, and whole outputs
@@ -9,12 +9,16 @@ import type { AbsenceDocument } from 'mthds/protocol';
  * out on purpose in one list. So each list is a bare array, as a list of a
  * bundle's own structures arrives, or the `{items}` envelope a native one
  * arrives in (`docs/result-view.md`, "The plural wrap"), and each gap is the
- * standard's absence document, typed by the standard's own client: one whose
- * members disagree with its kind does not compile.
+ * standard's absence document, typed as its writer types it: one whose members
+ * disagree with its kind does not compile. A `problem` is written by the
+ * standard's error registry.
  */
 
+/** An absence document of a kind this version of the standard defines. */
+type Gap = KnownAbsence & { _absent: true };
+
 /** The model refused the item, and the pipe's `??` tolerated it. */
-export function refused(variable: string): AbsenceDocument {
+export function refused(variable: string): Gap {
   const reason = 'The model refused this photo on policy grounds.';
   return {
     _absent: true,
@@ -29,13 +33,15 @@ export function refused(variable: string): AbsenceDocument {
       code: 'model.content_refused',
       domain: 'input',
       retry: 'no',
+      next_step: { kind: 'change_input', detail: 'Change the photo, then send the request again.' },
+      params: { model: 'vision-model' },
       location: { pipe: variable, path: [`${variable}s`, variable] },
     },
-  } as AbsenceDocument;
+  };
 }
 
 /** The step before it was refused, so this item was never made. */
-export function skipped(variable: string, cause: AbsenceDocument): AbsenceDocument {
+export function skipped(variable: string, cause: Gap): Gap {
   const { _absent: _mark, ...upstream } = cause;
   return {
     _absent: true,
@@ -44,11 +50,11 @@ export function skipped(variable: string, cause: AbsenceDocument): AbsenceDocume
     reason: `The pipe '${variable}' was skipped, since '${cause.variable_name}' is absent.`,
     producing_pipe: variable,
     upstream,
-  } as AbsenceDocument;
+  };
 }
 
 /** The credit ran out on this item, which stops the list: those after it are never started. */
-export function outOfCredit(variable: string): AbsenceDocument {
+export function outOfCredit(variable: string): Gap {
   const reason = 'Your credit ran out while this item was being made.';
   return {
     _absent: true,
@@ -58,18 +64,20 @@ export function outOfCredit(variable: string): AbsenceDocument {
     producing_pipe: variable,
     problem: {
       type: 'https://mthds.ai/errors/account.quota_exhausted',
-      title: 'The account has no credit left',
+      title: "The account's quota is used up",
       detail: reason,
       code: 'account.quota_exhausted',
-      domain: 'config',
+      domain: 'account',
       retry: 'no',
+      next_step: { kind: 'check_account', detail: 'Add credit to the account.' },
+      params: { quota: 'credit' },
       location: { pipe: variable, path: [`${variable}s`, variable] },
     },
-  } as AbsenceDocument;
+  };
 }
 
 /** Another item spent what was left, so the batch never started this one. */
-export function notStarted(variable: string): AbsenceDocument {
+export function notStarted(variable: string): Gap {
   return {
     _absent: true,
     variable_name: variable,
@@ -79,7 +87,7 @@ export function notStarted(variable: string): AbsenceDocument {
 }
 
 /** Left out on purpose. */
-export function expected(variable: string): AbsenceDocument {
+export function expected(variable: string): Gap {
   return {
     _absent: true,
     variable_name: variable,
@@ -90,7 +98,7 @@ export function expected(variable: string): AbsenceDocument {
 }
 
 /** Left out by whoever sent the list. */
-export function notGiven(variable: string): AbsenceDocument {
+export function notGiven(variable: string): Gap {
   return {
     _absent: true,
     variable_name: variable,
@@ -191,12 +199,12 @@ export const WIDTHS_ONE_MISSING = { items: [WIDTHS[0], notGiven('width'), WIDTHS
 export const OLDER_FORM = {
   absent: true,
   variable_name: 'finding',
-  kind: 'failed',
+  kind: 'skipped',
   reason: 'The model refused this photo on policy grounds.',
 };
 
 /** A gap whose reason runs to several sentences. */
-export const LONG_REASON: AbsenceDocument = {
+export const LONG_REASON: Gap = {
   _absent: true,
   variable_name: 'picture',
   kind: 'not_provided',

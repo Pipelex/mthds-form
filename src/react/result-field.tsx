@@ -284,6 +284,22 @@ function RawValue({
 }
 
 /**
+ * A composite, or a part of one, as JSON: it keeps the gaps of what it is made
+ * of, and each is told on one line, with the reason this reader may read.
+ */
+function UndescribedValue({ value, compact }: { value: object; compact: boolean }) {
+  const s = useFieldStrings();
+  const readReason = useReadAbsenceReason();
+  return (
+    <RawValue
+      value={value}
+      compact={compact}
+      gapLine={(gap) => absenceLine(readAbsence(gap, readReason), s)}
+    />
+  );
+}
+
+/**
  * A value, as text.
  *
  * `compact` is the table-cell variant: a cell is one line, so the newlines a
@@ -1930,6 +1946,9 @@ function LeafValue({
   cents?: boolean;
 }) {
   const value = unwrap(field, raw);
+  if (isNativeCompositeNode(field) && isRecord(value)) {
+    return <UndescribedValue value={value} compact={compact} />;
+  }
   switch (field.kind) {
     case 'list': {
       const entries = Array.isArray(value) ? value : [];
@@ -3570,13 +3589,7 @@ function NativeValue({ value, label }: { value: unknown; label: string }) {
       // model's member beside members of its own: shown whole, never with the
       // members a model does not declare dropped.
       // One made of other parts keeps their gaps, each told on one line.
-      return (
-        <RawValue
-          value={value}
-          compact={false}
-          gapLine={(gap) => absenceLine(readAbsence(gap, readReason), s)}
-        />
-      );
+      return <UndescribedValue value={value} compact={false} />;
   }
 }
 
