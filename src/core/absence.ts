@@ -9,8 +9,8 @@
  * Everything here is a function of the document and the descriptor, with no
  * React and no words of its own: the words come in as {@link AbsenceStrings},
  * which every language pack of the control set (`FieldStrings`) carries. So the
- * result view, a server that writes a line about a run and a host that draws
- * its own lists all say the same thing.
+ * result view and a host that draws its own lists, or writes a line about a
+ * run, say the same thing.
  */
 import { isGap } from './contracts';
 import type { RunField } from './descriptor';

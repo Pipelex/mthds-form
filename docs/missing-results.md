@@ -26,7 +26,7 @@ The rule behind every choice below: **a missing item keeps its place and says wh
 
 An absence whose document holds no reason says "No reason was given." An output with nothing to show that is the run's only one reads "The run finished with nothing to show.": a host says so with `StuffViewer`'s `onlyOutput`.
 
-The words are keys of `FieldStrings`, in every language pack, so a host rewords them as it rewords any other ([i18n.md](i18n.md)). The core reads them through `AbsenceStrings`, the part of `FieldStrings` they are, so a server can write the same sentence with `absenceWords(readAbsence(document), strings)`.
+The words are keys of `FieldStrings`, in every language pack, so a host rewords them as it rewords any other ([i18n.md](i18n.md)). The core reads them through `AbsenceStrings`, the part of `FieldStrings` they are, so `absenceWords(readAbsence(document), strings)` writes the same sentence outside the view. The packs are exported by `./react`, a client entry: a React Server Components server cannot call them, and hands the core an `AbsenceStrings` of its own.
 
 ## In a list
 
@@ -47,7 +47,7 @@ The words are keys of `FieldStrings`, in every language pack, so a host rewords 
 
 A list whose every item is missing keeps its layout: a table keeps its headers and drops its foot, and a gallery shows frames.
 
-**A generative layout names what it shows, and only its `DataTable` and the parts it hands to the result view read a gap.** A repeat, a `TextList` or a `ProportionBar` over a list with gaps would draw an empty item or leave one out without a word, so a host shows the plain result view in place of the layout when `readListEntries` finds an item missing or `isAbsence` accepts the output.
+**A generative layout names what it shows, and only its `DataTable` and the parts it hands to the result view read a gap.** A repeat, a `TextList` or a `ProportionBar` over a list with gaps would draw an empty item or leave one out without a word, so a host shows the plain result view in place of the layout when `readListEntries` finds an item missing or `isAbsence` accepts the output. `readListEntries` takes the array, which a native list holds under its descriptor's `contentKey` (`{items: […]}`).
 
 ## A whole output
 
