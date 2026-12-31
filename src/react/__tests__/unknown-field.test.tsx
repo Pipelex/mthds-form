@@ -43,12 +43,15 @@ function StoredInput({ code, name }: { code: string; name: string }) {
       >
         Load
       </button>
+      <button type="button" onClick={() => setStored({})}>
+        Clear
+      </button>
     </>
   );
 }
 
 describe('a box whose host keeps the value', () => {
-  it.each(['{"a":1}', '{}', '[1, 2', '{"b": {"c": [1,  2]}}'])(
+  it.each(['{"a":1}', '{}', '{"n": 1e309}', '[1, 2', '{"b": {"c": [1,  2]}}'])(
     'keeps %s as typed',
     async (text) => {
       render(<StoredInput code="json_inputs" name="order" />);
@@ -63,6 +66,14 @@ describe('a box whose host keeps the value', () => {
     await userEvent.type(screen.getByRole('textbox'), '{{"a":1}');
     await userEvent.click(screen.getByRole('button', { name: 'Load' }));
     expect(screen.getByRole('textbox')).toHaveValue('{\n  "from": "outside"\n}');
+  });
+
+  it('does not bring back an emptied text once the value after it is cleared', async () => {
+    render(<StoredInput code="json_inputs" name="order" />);
+    await userEvent.type(screen.getByRole('textbox'), '{{}');
+    await userEvent.click(screen.getByRole('button', { name: 'Load' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByRole('textbox')).toHaveValue('');
   });
 });
 

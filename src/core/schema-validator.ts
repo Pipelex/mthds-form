@@ -331,7 +331,8 @@ function coerceTo(data: unknown, types: readonly JSONType[]): unknown {
   for (const type of types) {
     switch (type) {
       case 'string':
-        if (typeof data === 'number' || typeof data === 'boolean') return '' + data;
+        if (typeof data === 'number' || typeof data === 'bigint' || typeof data === 'boolean')
+          return '' + data;
         if (data === null) return '';
         break;
       case 'number':

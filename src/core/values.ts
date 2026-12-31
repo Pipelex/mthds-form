@@ -20,7 +20,7 @@ import type { PipeInputFormDescriptor } from 'mthds/protocol';
 import type { RunField } from './descriptor';
 import { buildRunFields } from './derive';
 import { parseJsonExactly, stringifyJsonExactly } from './exact-json';
-import { jsonBoxText, jsonBoxValue } from './json-box';
+import { copyOfJson, jsonBoxText, jsonBoxValue, withoutBlankBoxes } from './json-box';
 import { ownProp } from './own-property';
 import {
   holdsValue,
@@ -212,7 +212,9 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
       // The box holds JSON text, and the run takes the value it writes. A value
       // that is no text (an authored default, a host's own seed) is that value
       // already.
-      return typeof value === 'string' ? jsonBoxValue(field.jsonTypes, value) : (value ?? '');
+      return typeof value === 'string'
+        ? jsonBoxValue(field.jsonTypes, value)
+        : copyOfJson(value ?? '');
     case 'document':
     case 'image':
     case 'audio': {
@@ -301,7 +303,13 @@ function isJsonInput(field: RunField): boolean {
 function storedJson(field: RunField, stored: unknown, concept: string | undefined): unknown {
   const unwrapped = (value: unknown): unknown => {
     let content = isWrappedForm(value) ? value.content : value;
-    while (isWrappedForm(content) && content.concept === concept) content = content.content;
+    // The store's own envelope has two keys, so a third is a person's.
+    while (
+      isWrappedForm(content) &&
+      content.concept === concept &&
+      Object.keys(content).length === 2
+    )
+      content = content.content;
     return content;
   };
   const content = unwrapped(stored);
@@ -345,7 +353,8 @@ export function runValuesFromStore(
  */
 export function rjsfDataFromRunValues(values: Dict, fields: RunField[]): Dict {
   const full: Dict = {};
-  for (const field of fields) full[field.name] = toRjsf(field, ownProp(values, field.name));
+  for (const field of fields)
+    full[field.name] = toRjsf(field, withoutBlankBoxes(field, ownProp(values, field.name)));
   return full;
 }
 
@@ -355,7 +364,10 @@ export function storeInputDataFromRunValues(
   fields: RunField[],
   inputSchemas: InputSchemas,
 ): Dict {
-  const full = rjsfDataFromRunValues(values, fields);
+  // Every row as it is, a blank one included: a host that stores each change
+  // would otherwise take the row away as it is added.
+  const full: Dict = {};
+  for (const field of fields) full[field.name] = toRjsf(field, ownProp(values, field.name));
   const out = deflateAllInputs(full, inputSchemas);
   for (const field of fields) {
     const schema = ownProp(inputSchemas, field.name);
@@ -406,7 +418,10 @@ export function apiInputsFromRunValues(
     // Repaired as the gate repairs it, so the inputs a host runs directly are
     // the ones `gateRunInputs` would send: an optional member left empty is
     // dropped, and so is a row of a variable list that holds nothing.
-    const content = pruneEmptyOptionals(toRjsf(field, value), fillableSchema(schema));
+    const content = pruneEmptyOptionals(
+      toRjsf(field, withoutBlankBoxes(field, value)),
+      fillableSchema(schema),
+    );
     out[field.name] = { concept: schema.concept_ref, content };
   }
   return out;

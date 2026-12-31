@@ -5,7 +5,7 @@
 
 import type { ObjectRunField, RunField } from './descriptor';
 import { isFilled, isJsonFilled } from './filled';
-import { readJsonText, readsJson } from './json-box';
+import { jsonBoxFilled, readsJson } from './json-box';
 import { hasOwnProp, ownProp } from './own-property';
 import { readStoredReference } from './stored-value';
 import {
@@ -41,10 +41,7 @@ function holds(field: RunField, value: unknown, boxes: boolean): boolean {
   if (field.kind === 'unknown') {
     if (!boxes || typeof value !== 'string' || !readsJson(field.jsonTypes))
       return isJsonFilled(value);
-    if (value.trim() === '') return false;
-    const reading = readJsonText(value);
-    const read = reading.type !== undefined && valueProblem(field, value) === undefined;
-    return read ? reading.filled : true;
+    return jsonBoxFilled(field.jsonTypes, value);
   }
   if (field.kind === 'list' && Array.isArray(value)) {
     return value.some((item) => holds(field.item, item, boxes));

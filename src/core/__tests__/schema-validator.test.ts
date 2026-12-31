@@ -222,7 +222,8 @@ describe('a bigint', () => {
     [{ type: 'integer' }, true],
     [{ type: 'number' }, true],
     [{ type: ['number', 'null'] }, true],
-    [{ type: 'string' }, false],
+    // Coerced to its digits, as any number is where a text goes.
+    [{ type: 'string' }, true],
     [{ type: 'object' }, false],
     [{ type: 'integer', minimum: 1 }, true],
     [{ type: 'integer', maximum: 10 }, false],

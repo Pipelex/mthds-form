@@ -369,7 +369,41 @@ describe('a value JSON can write and a careless reading would change', () => {
     const twice = { concept, content: { concept, content: { currency: 'EUR' } } };
     expect(load(single, twice)).toEqual({ currency: 'EUR' });
     expect(load(list, [twice])).toEqual([{ currency: 'EUR' }]);
-    const own = { concept: 'a', content: { b: 1 } };
-    expect(load(single, { concept, content: own })).toEqual(own);
+    for (const own of [
+      { concept: 'a', content: { b: 1 } },
+      { concept, content: { b: 1 }, label: 'keep' },
+    ])
+      expect(load(single, { concept, content: own })).toEqual(own);
+  });
+
+  it('still refuses a number too large once it is stored and read back', () => {
+    const values = { order: box('{"n": 1e309, "m": -1e309}') };
+    const stored = storeInputDataFromRunValues(values, order.fields, order.inputs);
+    const read = runValuesFromStore(stored, order.fields, order.inputs);
+    expect(read).toEqual({ order: box('{\n  "n": 1e999,\n  "m": -1e999\n}') });
+    expect(order.gate(read).ok).toBe(false);
+  });
+
+  it('sends no row left blank in a list of boxes, and keeps it in the store', () => {
+    const values = { record: { entries: ['a', '', undefined, '""'] } };
+    const entries = ['a', ''];
+    expect(record.gate(values)).toMatchObject({ inputs: { record: { content: { entries } } } });
+    expect(record.sent(values)).toMatchObject({ record: { content: { entries } } });
+    const stored = storeInputDataFromRunValues(values, record.fields, record.inputs);
+    expect(stored).toMatchObject({ record: { content: { entries: ['a', '', '', ''] } } });
+  });
+
+  it('counts a text sent as text as something, whatever JSON it would be', () => {
+    const [field] = settings.fields as [RunField];
+    const words = { ...field, jsonTypes: ['string', 'number'] } as RunField;
+    expect(computeReadiness([words], { settings: '{}' }).missing).toEqual([]);
+    expect(computeReadiness([words], { settings: '""' }).missing).toEqual(['settings']);
+  });
+
+  it('leaves a held value as the form has it, where the gate coerces', () => {
+    const counts = Object.freeze({ n: '5' });
+    const verdict = record.gate({ record: { entries: ['a'], counts } });
+    expect(verdict).toMatchObject({ inputs: { record: { content: { counts: { n: 5 } } } } });
+    expect(counts).toEqual({ n: '5' });
   });
 });

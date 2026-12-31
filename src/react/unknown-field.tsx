@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { stringifyJsonExactly } from '../core/exact-json';
+import { stringifyForEditing } from '../core/exact-json';
 import { jsonBoxText, jsonBoxValue } from '../core/json-box';
 import { holdsValue, shownAsOptional } from '../core/readiness';
 import { cn } from './utils';
@@ -28,7 +28,7 @@ interface UnknownFieldProps {
 function sameJson(field: UnknownRunField, a: string, b: string): boolean {
   if (a === b) return true;
   if (!holdsValue(field, a) && !holdsValue(field, b)) return true;
-  const read = (text: string) => stringifyJsonExactly(jsonBoxValue(field.jsonTypes, text));
+  const read = (text: string) => stringifyForEditing(jsonBoxValue(field.jsonTypes, text));
   return read(a) === read(b);
 }
 
@@ -50,7 +50,11 @@ export function UnknownField({ field, value, onChange, id, error, disabled }: Un
   const statusId = `${domId}-status`;
   const given = typeof value === 'string' ? value : (jsonBoxText(field, value) ?? '');
   const [typed, setTyped] = useState<string | null>(null);
-  const text = typed !== null && sameJson(field, typed, given) ? typed : given;
+  const kept = typed !== null && sameJson(field, typed, given);
+  // Another value took the place of what was typed: forget it, or clearing that
+  // value later would bring an old `{}` back, both being nothing.
+  if (typed !== null && !kept) setTyped(null);
+  const text = kept ? typed : given;
   return (
     <FieldShell
       name={field.name}

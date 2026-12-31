@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import type { ListRunField, ObjectRunField, RunField, UnknownRunField } from '../core';
-import { parseJsonExactly, stringifyJsonExactly } from '../core/exact-json';
+import { parseJsonExactly, stringifyForEditing } from '../core/exact-json';
 import { readsJson, withJsonBoxesRead, withJsonBoxesWritten } from '../core/json-box';
 import { valueProblem } from '../core/value-checks';
 import type { FieldStrings } from './field-strings';
@@ -148,7 +148,7 @@ export function PasteJsonEditor({
 }) {
   const s = useFieldStrings();
   const [text, setText] = useState(
-    () => stringifyJsonExactly(withJsonBoxesRead(field, startingValue(field, value)), 2) ?? '',
+    () => stringifyForEditing(withJsonBoxesRead(field, startingValue(field, value)), 2) ?? '',
   );
   const statusId = useId();
   const parsed = parseJson(text);

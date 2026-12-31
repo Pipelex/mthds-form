@@ -53,31 +53,56 @@ export function parseJsonExactly(text: string): unknown {
   );
 }
 
+/** The JSON a value `JSON.stringify` has no spelling for is written as; `undefined` leaves it to `JSON.stringify`. */
+type Spell = (value: unknown) => string | undefined;
+
+const spellBigInt: Spell = (value) => (typeof value === 'bigint' ? String(value) : undefined);
+
+/** An infinity as a number no double holds, which reads back as that infinity. */
+const spellOverflow: Spell = (value) => {
+  if (value === Infinity) return '1e999';
+  return value === -Infinity ? '-1e999' : spellBigInt(value);
+};
+
+function stringifySpelling(
+  value: unknown,
+  spell: Spell,
+  space: number | undefined,
+): string | undefined {
+  let held = false;
+  const write = (mark: string | undefined): string | undefined =>
+    JSON.stringify(
+      value,
+      function (this: unknown, key: string, member: unknown): unknown {
+        // Read off its holder: a page that gave `BigInt` a `toJSON` has already
+        // made a string of `member`.
+        const spelt = spell((this as Record<string, unknown>)[key]);
+        if (spelt === undefined) return member;
+        held = true;
+        return mark === undefined ? null : `${mark}${spelt}`;
+      },
+      space,
+    );
+  const text = write(undefined);
+  if (!held || text === undefined) return text;
+  const mark = freeMark(text);
+  return write(mark)?.replace(new RegExp(`"${mark}([^"]+)"`, 'g'), '$1');
+}
+
 /**
  * `JSON.stringify`, with each `bigint` written as its digits, where
  * `JSON.stringify` throws on one. Throws what `JSON.stringify` throws for
  * anything else, a cycle for instance.
  */
 export function stringifyJsonExactly(value: unknown, space?: number): string | undefined {
-  let held = false;
-  const writeBigInts = (write: (digits: bigint) => unknown): string | undefined =>
-    JSON.stringify(
-      value,
-      function (this: unknown, key: string, member: unknown): unknown {
-        // Read off its holder: a page that gave `BigInt` a `toJSON` has already
-        // made a string of `member`.
-        const own = (this as Record<string, unknown>)[key];
-        if (typeof own !== 'bigint') return member;
-        held = true;
-        return write(own);
-      },
-      space,
-    );
-  const text = writeBigInts(() => null);
-  if (!held || text === undefined) return text;
-  const mark = freeMark(text);
-  return writeBigInts((digits) => `${mark}${digits}`)?.replace(
-    new RegExp(`"${mark}(-?\\d+)"`, 'g'),
-    '$1',
-  );
+  return stringifySpelling(value, spellBigInt, space);
+}
+
+/**
+ * The same for text a person reads and edits: a number too large for a double
+ * is written as one still (`1e999`), where `JSON.stringify` writes `null`. As
+ * `null` it would be a value of another type, which nothing then refuses.
+ */
+export function stringifyForEditing(value: unknown, space?: number): string | undefined {
+  return stringifySpelling(value, spellOverflow, space);
 }
