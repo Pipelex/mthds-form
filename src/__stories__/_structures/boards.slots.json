@@ -138,25 +138,45 @@
           "concept": "Text",
           "presence": "optional",
           "description": "Who discloses what under this NDA.",
-          "choices": ["mutual", "we_disclose", "we_receive"]
+          "choices": [
+            "mutual",
+            "we_disclose",
+            "we_receive"
+          ]
         },
         {
           "name": "cover",
           "concept": "Text",
           "description": "As written on the policy.",
-          "choices": ["third_party", "third_party_fire_theft", "comprehensive"]
+          "choices": [
+            "third_party",
+            "third_party_fire_theft",
+            "comprehensive"
+          ]
         },
         {
           "name": "energy_rating",
           "concept": "Text",
-          "choices": ["A", "B", "C", "D", "E", "F", "G"],
+          "choices": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ],
           "description": "Energy rating."
         },
         {
           "name": "written_for",
           "concept": "Text",
           "description": "Sets the tone and what comes first.",
-          "choices": ["first_time_buyers", "families", "investors"]
+          "choices": [
+            "first_time_buyers",
+            "families",
+            "investors"
+          ]
         }
       ]
     },
@@ -194,14 +214,22 @@
           "name": "the_nda",
           "concept": "Document",
           "description": "As you received it, PDF or Word.",
-          "file_formats": ["pdf", "docx", "xlsx"]
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
         },
         {
           "name": "data_room",
           "concept": "Document",
           "multiplicity": "variable",
           "description": "Accounts, statutes, contracts, anything relevant.",
-          "file_formats": ["pdf", "docx", "xlsx"]
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
         }
       ]
     },
@@ -312,7 +340,11 @@
           "concept": "Text",
           "presence": "optional",
           "description": "The report's language.",
-          "choices": ["english", "french", "german"]
+          "choices": [
+            "english",
+            "french",
+            "german"
+          ]
         },
         {
           "name": "terms",
@@ -339,7 +371,11 @@
           "concept": "Document",
           "multiplicity": "variable",
           "description": "Accounts, statutes, contracts, anything relevant.",
-          "file_formats": ["pdf", "docx", "xlsx"]
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
         },
         {
           "name": "company",
@@ -368,7 +404,11 @@
           "concept": "Document",
           "presence": "optional",
           "description": "Its last filed accounts.",
-          "file_formats": ["pdf", "docx", "xlsx"]
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
         }
       ]
     },
@@ -378,7 +418,11 @@
         {
           "name": "contract",
           "concept": "Document",
-          "file_formats": ["pdf", "docx", "xlsx"]
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
         }
       ]
     },
@@ -389,7 +433,11 @@
           "name": "the_document",
           "concept": "Document",
           "description": "What you would like to hear about.",
-          "file_formats": ["pdf", "docx", "xlsx"]
+          "file_formats": [
+            "pdf",
+            "docx",
+            "xlsx"
+          ]
         }
       ]
     }
