@@ -4,12 +4,12 @@
 
 ### Added
 
-- **`parseJsonExactly` and `stringifyJsonExactly`**, from `.`: `JSON.parse` and `JSON.stringify` with an integer past `Number.MAX_SAFE_INTEGER` as a `bigint`, digit for digit, on any browser.
+- **`parseJsonExactly` and `stringifyJsonExactly`**, from `.`: `JSON.parse` and `JSON.stringify` with an integer past `Number.MAX_SAFE_INTEGER` as a `bigint`, digit for digit, and a number too large for a double written as `1e999` rather than `null`, on any browser.
 
 ### Changed
 
 - **An integer past `Number.MAX_SAFE_INTEGER` typed in a box of JSON leaves the form as a `bigint` (Breaking)**, in `gateRunInputs`' `inputs`, `form.inputs` and what `storeInputDataFromRunValues` returns. `JSON.stringify` throws on one: write them with `stringifyJsonExactly`. See [docs/stored-values.md](docs/stored-values.md#a-json-input).
-- **`storeInputDataFromRunValues` returns the value of a box of JSON (Breaking)**, where it returned its text. Inputs stored as text are still read.
+- **`storeInputDataFromRunValues` returns the value of a box of JSON (Breaking)**, where it returned its text. Inputs stored as text are still read. `runValuesFromStore` takes one `{concept, content}` off such a value, where it took off every one it found, so a person's own JSON of that shape survives.
 - **`FieldStrings` gains `problemNotJson`, `problemJsonType` and `jsonSentAsText` (Breaking)**, in English and French, and `ValueProblem` the codes `not_json` and `json_type`. A host that overrides single keys changes nothing.
 
 ### Fixed

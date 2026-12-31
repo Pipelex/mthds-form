@@ -167,6 +167,21 @@ describe('a form with a JSON input', () => {
       },
     });
   });
+
+  it('opens Paste JSON without a row left blank, which would come back as null', async () => {
+    const onRun = vi.fn();
+    render(<Form code="json_inputs" only="record" onRun={onRun} />);
+    const optional = screen.queryByRole('button', { name: /optional/ });
+    if (optional) await userEvent.click(optional);
+    const add = screen.getAllByRole('button', { name: /^Add/ })[0]!;
+    await userEvent.click(add);
+    const [first] = screen.getAllByRole('textbox');
+    await userEvent.type(first!, 'a');
+    await userEvent.click(add);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Paste JSON' })[0]!);
+    const opened = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Paste JSON' }).value;
+    expect(JSON.parse(opened)).toMatchObject({ entries: ['a'] });
+  });
 });
 
 it('words every JSON type in both languages', () => {

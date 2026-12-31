@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { stringifyForEditing } from '../core/exact-json';
+import { stringifyJsonExactly } from '../core/exact-json';
 import { jsonBoxText, jsonBoxValue } from '../core/json-box';
 import { holdsValue, shownAsOptional } from '../core/readiness';
 import { cn } from './utils';
@@ -28,7 +28,7 @@ interface UnknownFieldProps {
 function sameJson(field: UnknownRunField, a: string, b: string): boolean {
   if (a === b) return true;
   if (!holdsValue(field, a) && !holdsValue(field, b)) return true;
-  const read = (text: string) => stringifyForEditing(jsonBoxValue(field.jsonTypes, text));
+  const read = (text: string) => stringifyJsonExactly(jsonBoxValue(field.jsonTypes, text));
   return read(a) === read(b);
 }
 

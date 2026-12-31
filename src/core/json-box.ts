@@ -20,7 +20,7 @@
  */
 
 import type { JsonType, RunField, UnknownRunField } from './descriptor';
-import { parseJsonExactly, stringifyForEditing } from './exact-json';
+import { parseJsonExactly, stringifyJsonExactly } from './exact-json';
 import { isJsonFilled } from './filled';
 
 type JsonTypes = readonly JsonType[] | undefined;
@@ -101,7 +101,8 @@ export function holdsNonFinite(value: unknown): boolean {
  *
  * A string is shown as it is, but where the box would read that text as
  * another value: in a box that takes anything, the string `7` is shown with
- * its quotes, so it does not become the number.
+ * its quotes, so it does not become the number, and so is one of spaces alone,
+ * which the box would read as blank.
  */
 export function jsonBoxText(
   field: Pick<UnknownRunField, 'jsonTypes' | 'required'>,
@@ -111,11 +112,13 @@ export function jsonBoxText(
   if (value === undefined) return undefined;
   if (value === null) return field.required && types?.includes('null') ? 'null' : undefined;
   if (typeof value === 'string') {
-    const misread = readsJson(types) && types.includes('string') && parsed(value) !== undefined;
+    const blank = value !== '' && value.trim() === '';
+    const misread =
+      readsJson(types) && types.includes('string') && (blank || parsed(value) !== undefined);
     return misread ? JSON.stringify(value) : value;
   }
   try {
-    return stringifyForEditing(value, 2);
+    return stringifyJsonExactly(value, 2);
   } catch {
     return undefined;
   }
@@ -162,25 +165,29 @@ export function jsonBoxFilled(types: readonly JsonType[], text: string): boolean
   return takes(types, type) ? filled : true;
 }
 
-/** Whether a box holds no text and no value at all. */
-function isBlankBox(value: unknown): boolean {
-  return (
-    value === null || value === undefined || (typeof value === 'string' && value.trim() === '')
-  );
+/**
+ * Whether a row of boxes was left blank. An empty text is one only where the
+ * method takes no string: where it does, it may be the string `""`, given on
+ * purpose, and a row never written holds nothing at all.
+ */
+function isBlankRow(types: JsonTypes, value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  if (typeof value !== 'string' || !readsJson(types) || types.includes('string')) return false;
+  return value.trim() === '';
 }
 
 /**
  * `value` without the rows left blank in a list of boxes: a person who adds a
- * row and leaves it says there is no item there. The gate's own prune cannot
- * tell, since to a schema that takes anything `''` is a value. A list that
- * states a count keeps its rows, as the prune has it (`pruneEmptyOptionals`).
+ * row and leaves it says there is no item there, and the gate would refuse it.
+ * A list that states a count keeps its rows, as the gate's own prune has it
+ * (`pruneEmptyOptionals`).
  */
 export function withoutBlankBoxes(field: RunField, value: unknown): unknown {
   if (field.kind === 'list' && Array.isArray(value)) {
-    if (field.item.kind !== 'unknown')
-      return value.map((item) => withoutBlankBoxes(field.item, item));
+    const { item: row } = field;
+    if (row.kind !== 'unknown') return value.map((item) => withoutBlankBoxes(row, item));
     const counted = field.itemCount !== undefined || field.maxItemCount !== undefined;
-    return counted ? value : value.filter((item) => !isBlankBox(item));
+    return counted ? value : value.filter((item) => !isBlankRow(row.jsonTypes, item));
   }
   if (field.kind === 'object' && jsonTypeOf(value) === 'object') {
     const members = new Map(field.fields.map((member) => [member.name, member]));

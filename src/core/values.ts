@@ -31,6 +31,7 @@ import {
 import { fillableSchema, isOptionalInput, isPluralInput } from './contracts';
 import { inlineStoredValue, readStoredReference } from './stored-value';
 import {
+  resolveConceptCode,
   deflateAllInputs,
   inflateAllInputs,
   isWrappedForm,
@@ -292,26 +293,15 @@ export function loadedRunValue(field: RunField, value: unknown, text: string): u
  * The store keeps such a value as the JSON it is, under one
  * `{ concept, content }`, and it is the one value whose own members may be
  * called `content`, or `concept` and `content`. The store's general reading
- * strips every such layer it finds, which heals the double wraps older saves
- * hold and would eat those members, so these inputs take one off, and another
- * only where it names the input's own concept, which is what a double wrap is.
+ * strips every such layer it finds, which would eat those members, so these
+ * inputs take off the one layer the store writes and no other.
  */
 function isJsonInput(field: RunField): boolean {
   return field.kind === 'unknown' || (field.kind === 'list' && field.item.kind === 'unknown');
 }
 
-function storedJson(field: RunField, stored: unknown, concept: string | undefined): unknown {
-  const unwrapped = (value: unknown): unknown => {
-    let content = isWrappedForm(value) ? value.content : value;
-    // The store's own envelope has two keys, so a third is a person's.
-    while (
-      isWrappedForm(content) &&
-      content.concept === concept &&
-      Object.keys(content).length === 2
-    )
-      content = content.content;
-    return content;
-  };
+function storedJson(field: RunField, stored: unknown): unknown {
+  const unwrapped = (value: unknown): unknown => (isWrappedForm(value) ? value.content : value);
   const content = unwrapped(stored);
   if (field.kind !== 'list') return content;
   // One value where a list goes is a list of it, as `inflateInput` has it.
@@ -322,7 +312,7 @@ function storedJson(field: RunField, stored: unknown, concept: string | undefine
 
 /** The concept a stored value of this input names: an item's, for a list. */
 function storedConcept(schema: InputSchemas[string]): string {
-  return schema.concept_ref.replace(/\[\]$/, '');
+  return resolveConceptCode(schema).replace(/\[\]$/, '');
 }
 
 /** Seed the runner's form values from the method-store's simplified inputData. */
@@ -334,9 +324,8 @@ export function runValuesFromStore(
   const full = inflateAllInputs(inputData ?? {}, inputSchemas);
   const out: Dict = {};
   for (const field of fields) {
-    const schema = ownProp(inputSchemas, field.name);
     const held = isJsonInput(field)
-      ? storedJson(field, ownProp(inputData ?? {}, field.name), schema && storedConcept(schema))
+      ? storedJson(field, ownProp(inputData ?? {}, field.name))
       : ownProp(full, field.name);
     out[field.name] = fromRjsf(field, held);
   }
@@ -458,12 +447,19 @@ export function runValuesFromInputs(inputs: Readonly<Dict> | undefined, fields: 
  * optional structure opened and left empty is the closed one it was. What
  * "Fill with an example" asks before replacing is the work a person did, and
  * a value that sends nothing is no work to lose.
+ *
+ * JSON nested too deep to be written out counts as different: this is asked
+ * while a form renders, where a throw would take down all that was typed in it.
  */
 export function sameRunValues(a: Dict, b: Dict, fields: RunField[]): boolean {
-  return (
-    stringifyJsonExactly(rjsfDataFromRunValues(a, fields)) ===
-    stringifyJsonExactly(rjsfDataFromRunValues(b, fields))
-  );
+  try {
+    return (
+      stringifyJsonExactly(rjsfDataFromRunValues(a, fields)) ===
+      stringifyJsonExactly(rjsfDataFromRunValues(b, fields))
+    );
+  } catch {
+    return false;
+  }
 }
 
 // ─── Pipe output → result entries ────────────────────────────────────────────

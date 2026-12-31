@@ -19,7 +19,9 @@ import {
   rjsfDataFromRunValues,
   runValuesFromInputs,
   runValuesFromStore,
+  parseJsonExactly,
   sameRunValues,
+  stringifyJsonExactly,
   seedObjectValue,
   storeInputDataFromRunValues,
 } from '..';
@@ -356,7 +358,7 @@ describe('a value JSON can write and a careless reading would change', () => {
     expect(sent).toMatchObject({ record: { entries: authored } });
   });
 
-  it('reads one stored value where a list goes, and heals a double wrap of its concept', () => {
+  it('reads one stored value where a list goes, and takes off one envelope only', () => {
     const [single] = settings.fields as [RunField];
     const list = { ...single, kind: 'list', item: single } as RunField;
     const concept = 'native.Dynamic';
@@ -366,31 +368,58 @@ describe('a value JSON can write and a careless reading would change', () => {
       ]).settings;
     expect(load(list, { a: 1 })).toEqual([{ a: 1 }]);
     expect(load(list, { concept, content: { a: 1 } })).toEqual([{ a: 1 }]);
-    const twice = { concept, content: { concept, content: { currency: 'EUR' } } };
-    expect(load(single, twice)).toEqual({ currency: 'EUR' });
-    expect(load(list, [twice])).toEqual([{ currency: 'EUR' }]);
     for (const own of [
       { concept: 'a', content: { b: 1 } },
-      { concept, content: { b: 1 }, label: 'keep' },
-    ])
+      { concept, content: { b: 1 } },
+    ]) {
       expect(load(single, { concept, content: own })).toEqual(own);
+      expect(load(list, [{ concept, content: own }])).toEqual([own]);
+    }
   });
 
   it('still refuses a number too large once it is stored and read back', () => {
     const values = { order: box('{"n": 1e309, "m": -1e309}') };
     const stored = storeInputDataFromRunValues(values, order.fields, order.inputs);
-    const read = runValuesFromStore(stored, order.fields, order.inputs);
+    const kept = parseJsonExactly(stringifyJsonExactly(stored)!) as typeof stored;
+    const read = runValuesFromStore(kept, order.fields, order.inputs);
     expect(read).toEqual({ order: box('{\n  "n": 1e999,\n  "m": -1e999\n}') });
     expect(order.gate(read).ok).toBe(false);
   });
 
-  it('sends no row left blank in a list of boxes, and keeps it in the store', () => {
-    const values = { record: { entries: ['a', '', undefined, '""'] } };
-    const entries = ['a', ''];
+  it('sends no row left blank in a list of boxes, and every empty string given', () => {
+    const values = { record: { entries: ['a', undefined, '""', '" "'] } };
+    const entries = ['a', '', ' '];
     expect(record.gate(values)).toMatchObject({ inputs: { record: { content: { entries } } } });
     expect(record.sent(values)).toMatchObject({ record: { content: { entries } } });
+    expect(record.gate(runValuesFromInputs(record.sent(values), record.fields))).toMatchObject({
+      inputs: { record: { content: { entries } } },
+    });
+    // The store keeps the blank row, so a host that stores each change does not lose it.
     const stored = storeInputDataFromRunValues(values, record.fields, record.inputs);
-    expect(stored).toMatchObject({ record: { content: { entries: ['a', '', '', ''] } } });
+    expect(stored).toMatchObject({ record: { content: { entries: ['a', '', '', ' '] } } });
+
+    const [single] = settings.fields as [RunField];
+    const objects = {
+      ...single,
+      kind: 'list',
+      item: { ...single, jsonTypes: ['object'] },
+    } as RunField;
+    const rows = { settings: ['{"a": 1}', '', undefined] };
+    expect(rjsfDataFromRunValues(rows, [objects])).toEqual({ settings: [{ a: 1 }] });
+  });
+
+  it('reads and stores an input whose contract entry names no concept', () => {
+    const partial = { settings: { json_schema: {} } } as unknown as typeof settings.inputs;
+    const stored = storeInputDataFromRunValues({ settings: '{"a":1}' }, settings.fields, partial);
+    expect(stored).toEqual({ settings: { concept: '', content: { a: 1 } } });
+    expect(runValuesFromStore(stored, settings.fields, partial)).toEqual({
+      settings: '{\n  "a": 1\n}',
+    });
+  });
+
+  it('compares JSON nested too deep to write out without throwing', () => {
+    const deep = '['.repeat(100_000) + ']'.repeat(100_000);
+    expect(sameRunValues({ settings: deep }, {}, settings.fields)).toBe(false);
   });
 
   it('counts a text sent as text as something, whatever JSON it would be', () => {
