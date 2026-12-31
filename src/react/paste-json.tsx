@@ -1,12 +1,21 @@
 'use client';
 
 import { useId, useState } from 'react';
-import type { ListRunField, ObjectRunField, RunField } from '../core';
+import type { ListRunField, ObjectRunField, RunField, UnknownRunField } from '../core';
+import { parseJsonExactly, stringifyJsonExactly } from '../core/exact-json';
+import {
+  readsJson,
+  withJsonBoxesRead,
+  withJsonBoxesWritten,
+  withoutBlankBoxes,
+} from '../core/json-box';
+import { valueProblem } from '../core/value-checks';
 import type { FieldStrings } from './field-strings';
 import { useFieldStrings } from './field-strings';
 import { appControlClass, appMiniButtonClass } from './field-styles';
 import { focusOutlineClass, successFillClass } from './role-tokens';
 import { cn } from './utils';
+import { problemMessage } from './value-problem';
 
 /**
  * Paste JSON: the other way to fill a structure or a list in an app. The
@@ -26,12 +35,22 @@ export interface JsonStatusLine {
 
 /**
  * The line under a raw JSON value: "Enter this value as raw JSON." until
- * something is typed, then "Valid JSON" or "Not valid JSON yet".
+ * something is typed, then "Valid JSON", "Not valid JSON yet", what the JSON
+ * should have been when it is of a type the field does not take, or "Sent as
+ * text" for words in a field that takes any value.
  */
-export function jsonStatusOf(text: string, s: FieldStrings): JsonStatusLine {
+export function jsonStatusOf(
+  field: UnknownRunField,
+  text: string,
+  s: FieldStrings,
+): JsonStatusLine {
   if (text.trim() === '') return { text: s.jsonHint, tone: 'idle' };
-  return parseJson(text).ok
-    ? { text: s.validJson, tone: 'ok' }
+  const problem = valueProblem(field, text);
+  if (problem !== undefined && problem.code !== 'not_json')
+    return { text: problemMessage(field, problem, s), tone: 'bad' };
+  if (parseJson(text).ok) return { text: s.validJson, tone: 'ok' };
+  return readsJson(field.jsonTypes) && problem === undefined
+    ? { text: s.jsonSentAsText, tone: 'idle' }
     : { text: s.notValidJsonYet, tone: 'bad' };
 }
 
@@ -133,7 +152,13 @@ export function PasteJsonEditor({
   disabled?: boolean;
 }) {
   const s = useFieldStrings();
-  const [text, setText] = useState(() => JSON.stringify(startingValue(field, value), null, 2));
+  const [text, setText] = useState(
+    () =>
+      stringifyJsonExactly(
+        withJsonBoxesRead(field, startingValue(field, withoutBlankBoxes(field, value))),
+        2,
+      ) ?? '',
+  );
   const statusId = useId();
   const parsed = parseJson(text);
   const check = checkShape(field, parsed, s);
@@ -158,7 +183,7 @@ export function PasteJsonEditor({
           type="button"
           disabled={disabled || !check.usable}
           onClick={() => {
-            if (parsed.ok && check.usable) onUse(parsed.value);
+            if (parsed.ok && check.usable) onUse(withJsonBoxesWritten(field, parsed.value));
           }}
           className={cn(appMiniButtonClass, focusOutlineClass)}
         >
@@ -173,7 +198,7 @@ type Parsed = { ok: true; value: unknown } | { ok: false };
 
 function parseJson(text: string): Parsed {
   try {
-    return { ok: true, value: JSON.parse(text) as unknown };
+    return { ok: true, value: parseJsonExactly(text) };
   } catch {
     return { ok: false };
   }
@@ -262,9 +287,17 @@ function misshapen(field: RunField, value: unknown, path: string): string | null
 /** What the box opens on: the form's value, or an outline of the input's fields. */
 function startingValue(field: ObjectRunField | ListRunField, value: unknown): unknown {
   if (field.kind === 'list') {
-    return Array.isArray(value) && value.length > 0 ? value : [outline(field.item)];
+    return Array.isArray(value) && value.length > 0 ? value : outlineRows(field);
   }
   return isRecord(value) && Object.keys(value).length > 0 ? value : outline(field);
+}
+
+/**
+ * One item to write over, but none where items may be anything: the `""` there
+ * would be an item, and sent.
+ */
+function outlineRows(field: ListRunField): unknown[] {
+  return field.item.kind === 'unknown' ? [] : [outline(field.item)];
 }
 
 /** An empty value of a field's shape, to write over: `""`, `0`, `false`, a structure's fields. */
@@ -273,7 +306,7 @@ function outline(field: RunField): unknown {
     case 'object':
       return Object.fromEntries(field.fields.map((child) => [child.name, outline(child)]));
     case 'list':
-      return [outline(field.item)];
+      return outlineRows(field);
     case 'number':
       return 0;
     case 'boolean':

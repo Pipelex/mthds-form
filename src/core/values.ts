@@ -19,11 +19,27 @@ import type { PipeInputFormDescriptor } from 'mthds/protocol';
 
 import type { RunField } from './descriptor';
 import { buildRunFields } from './derive';
+import { parseJsonExactly, stringifyJsonExactly } from './exact-json';
+import {
+  copyOfJson,
+  jsonBoxText,
+  jsonBoxValue,
+  jsonRowText,
+  withoutBlankBoxes,
+  withRowsToStore,
+  withStoredRowsRead,
+} from './json-box';
 import { ownProp } from './own-property';
-import { isFilled, isOptionalStructure, optionalStructureOpen } from './readiness';
+import {
+  holdsValue,
+  isOptionalStructure,
+  optionalStructureOpen,
+  sentHoldsValue,
+} from './readiness';
 import { fillableSchema, isOptionalInput, isPluralInput } from './contracts';
 import { inlineStoredValue, readStoredReference } from './stored-value';
 import {
+  resolveConceptCode,
   deflateAllInputs,
   inflateAllInputs,
   isWrappedForm,
@@ -94,7 +110,8 @@ const MAX_UNWRAP_DEPTH = 8;
 function textFromStored(value: unknown, depth = 0): string | undefined {
   if (value == null) return undefined;
   if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (typeof value === 'number' || typeof value === 'bigint' || typeof value === 'boolean')
+    return String(value);
   if (typeof value !== 'object' || depth >= MAX_UNWRAP_DEPTH) return undefined;
   const envelope = value as { text?: unknown; content?: unknown };
   if ('text' in envelope) return textFromStored(envelope.text, depth + 1);
@@ -118,6 +135,8 @@ function fromRjsf(field: RunField, value: unknown): unknown {
       // because that is what a hand-written inputs.json tends to carry; anything
       // else empties the field rather than feeding NaN to a number input.
       const raw = unwrapContent(field, value);
+      // A host that reads its store exactly hands back a large integer as one.
+      if (typeof raw === 'bigint') return Number(raw);
       if (typeof raw === 'number') return Number.isFinite(raw) ? raw : undefined;
       if (typeof raw === 'string' && raw.trim() !== '') {
         const parsed = Number(raw);
@@ -133,19 +152,9 @@ function fromRjsf(field: RunField, value: unknown): unknown {
       return typeof raw === 'boolean' ? raw : undefined;
     }
     case 'unknown':
-      // The escape hatch is a raw-JSON textarea, so a structured value belongs
-      // there as JSON - `String(value)` would have shown "[object Object]" and
-      // thrown the actual value away.
-      if (typeof value === 'string') return value;
-      if (value == null) return undefined;
-      if (typeof value === 'object') {
-        try {
-          return JSON.stringify(value, null, 2);
-        } catch {
-          return undefined;
-        }
-      }
-      return String(value);
+      // The escape hatch is a raw-JSON textarea, so a value belongs there as
+      // the JSON that writes it (`./json-box`).
+      return jsonBoxText(field, value);
     case 'document':
     case 'image':
     case 'audio': {
@@ -177,7 +186,10 @@ function fromRjsf(field: RunField, value: unknown): unknown {
     case 'list': {
       const arr = Array.isArray(value) ? value : [];
       const entries = field.optionalItems ? withoutGaps(arr) : arr;
-      return entries.map((item) => fromRjsf(field.item, item));
+      const row = field.item;
+      return entries.map((item) =>
+        row.kind === 'unknown' && item === '' ? jsonRowText(row, item) : fromRjsf(row, item),
+      );
     }
     default:
       return value;
@@ -212,7 +224,12 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
       // truthiness one.
       return typeof value === 'boolean' ? wrapContent(field, value) : undefined;
     case 'unknown':
-      return typeof value === 'string' ? value : '';
+      // The box holds JSON text, and the run takes the value it writes. A value
+      // that is no text (an authored default, a host's own seed) is that value
+      // already.
+      return typeof value === 'string'
+        ? jsonBoxValue(field.jsonTypes, value)
+        : copyOfJson(value ?? '');
     case 'document':
     case 'image':
     case 'audio': {
@@ -242,7 +259,7 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
       // against the concept's full schema and rejected the run for a child the
       // user was never asked to fill.
       //
-      // Emptiness is `isFilled`, the SAME predicate readiness and the wire
+      // Emptiness is `isFilled` read by the field, the SAME predicate readiness and the wire
       // payload use, so the three cannot disagree about whether this input is
       // there. Which also says what the touch is NOT: opening the optional
       // disclosure is local view state the value never sees, so a section
@@ -250,7 +267,7 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
       // keeps a structure is a VALUE in it - and then the whole shell survives,
       // empty children and all, so a required child left blank still fails, and
       // loudly.
-      return collapseEmpty && !isFilled(out) ? undefined : out;
+      return collapseEmpty && !sentHoldsValue(field, out) ? undefined : out;
     }
     case 'list': {
       const arr = Array.isArray(value) ? value : [];
@@ -278,11 +295,39 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
  */
 export function loadedRunValue(field: RunField, value: unknown, text: string): unknown {
   if (!readStoredReference(field, value)) return undefined;
-  const inline = inlineStoredValue(field, value, text);
+  const inline = inlineStoredValue(field, value, text, parseJsonExactly);
   return inline === undefined ? undefined : fromRjsf(field, inline);
 }
 
 // ─── Store  ↔  RunField values ──────────────────────────────────────────────
+
+/**
+ * Whether an input is itself a box of JSON, or a list of them (`native.Dynamic`).
+ *
+ * The store keeps such a value as the JSON it is, under one
+ * `{ concept, content }`, and it is the one value whose own members may be
+ * called `content`, or `concept` and `content`. The store's general reading
+ * strips every such layer it finds, which would eat those members, so these
+ * inputs take off the one layer the store writes and no other.
+ */
+function isJsonInput(field: RunField): boolean {
+  return field.kind === 'unknown' || (field.kind === 'list' && field.item.kind === 'unknown');
+}
+
+function storedJson(field: RunField, stored: unknown): unknown {
+  const unwrapped = (value: unknown): unknown => (isWrappedForm(value) ? value.content : value);
+  const content = unwrapped(stored);
+  if (field.kind !== 'list') return content;
+  // One value where a list goes is a list of it, as `inflateInput` has it.
+  if (!Array.isArray(content))
+    return content !== null && typeof content === 'object' ? [content] : content;
+  return (field.optionalItems ? withoutGaps(content) : content).map(unwrapped);
+}
+
+/** The concept a stored value of this input names: an item's, for a list. */
+function storedConcept(schema: InputSchemas[string]): string {
+  return resolveConceptCode(schema).replace(/\[\]$/, '');
+}
 
 /** Seed the runner's form values from the method-store's simplified inputData. */
 export function runValuesFromStore(
@@ -292,7 +337,12 @@ export function runValuesFromStore(
 ): Dict {
   const full = inflateAllInputs(inputData ?? {}, inputSchemas);
   const out: Dict = {};
-  for (const field of fields) out[field.name] = fromRjsf(field, ownProp(full, field.name));
+  for (const field of fields) {
+    const held = isJsonInput(field)
+      ? storedJson(field, ownProp(inputData ?? {}, field.name))
+      : ownProp(full, field.name);
+    out[field.name] = fromRjsf(field, withStoredRowsRead(field, held));
+  }
   return out;
 }
 
@@ -306,7 +356,8 @@ export function runValuesFromStore(
  */
 export function rjsfDataFromRunValues(values: Dict, fields: RunField[]): Dict {
   const full: Dict = {};
-  for (const field of fields) full[field.name] = toRjsf(field, ownProp(values, field.name));
+  for (const field of fields)
+    full[field.name] = toRjsf(field, withoutBlankBoxes(field, ownProp(values, field.name)));
   return full;
 }
 
@@ -316,7 +367,23 @@ export function storeInputDataFromRunValues(
   fields: RunField[],
   inputSchemas: InputSchemas,
 ): Dict {
-  return deflateAllInputs(rjsfDataFromRunValues(values, fields), inputSchemas);
+  // Every row as it is, a blank one included: a host that stores each change
+  // would otherwise take the row away as it is added.
+  const full: Dict = {};
+  for (const field of fields)
+    full[field.name] = toRjsf(field, withRowsToStore(field, ownProp(values, field.name)));
+  const out = deflateAllInputs(full, inputSchemas);
+  for (const field of fields) {
+    const schema = ownProp(inputSchemas, field.name);
+    if (!schema || !isJsonInput(field)) continue;
+    const concept = storedConcept(schema);
+    const content = full[field.name];
+    out[field.name] =
+      field.kind === 'list' && Array.isArray(content)
+        ? content.map((item) => ({ concept, content: item }))
+        : { concept, content };
+  }
+  return out;
 }
 
 /**
@@ -347,15 +414,18 @@ export function apiInputsFromRunValues(
     const schema = ownProp(inputSchemas, field.name);
     if (!schema) continue;
     const value = ownProp(values, field.name);
-    if (isOptionalInput(schema) && !isFilled(value)) continue;
-    if (isPluralInput(schema) && !isFilled(value)) {
+    if (isOptionalInput(schema) && !holdsValue(field, value)) continue;
+    if (isPluralInput(schema) && !holdsValue(field, value)) {
       out[field.name] = [];
       continue;
     }
     // Repaired as the gate repairs it, so the inputs a host runs directly are
     // the ones `gateRunInputs` would send: an optional member left empty is
     // dropped, and so is a row of a variable list that holds nothing.
-    const content = pruneEmptyOptionals(toRjsf(field, value), fillableSchema(schema));
+    const content = pruneEmptyOptionals(
+      toRjsf(field, withoutBlankBoxes(field, value)),
+      fillableSchema(schema),
+    );
     out[field.name] = { concept: schema.concept_ref, content };
   }
   return out;
@@ -392,12 +462,19 @@ export function runValuesFromInputs(inputs: Readonly<Dict> | undefined, fields: 
  * optional structure opened and left empty is the closed one it was. What
  * "Fill with an example" asks before replacing is the work a person did, and
  * a value that sends nothing is no work to lose.
+ *
+ * JSON nested too deep to be written out counts as different: this is asked
+ * while a form renders, where a throw would take down all that was typed in it.
  */
 export function sameRunValues(a: Dict, b: Dict, fields: RunField[]): boolean {
-  return (
-    JSON.stringify(rjsfDataFromRunValues(a, fields)) ===
-    JSON.stringify(rjsfDataFromRunValues(b, fields))
-  );
+  try {
+    return (
+      stringifyJsonExactly(rjsfDataFromRunValues(a, fields)) ===
+      stringifyJsonExactly(rjsfDataFromRunValues(b, fields))
+    );
+  } catch {
+    return false;
+  }
 }
 
 // ─── Pipe output → result entries ────────────────────────────────────────────

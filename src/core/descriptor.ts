@@ -272,8 +272,19 @@ export interface ListRunField extends RunFieldCommon {
   optionalItems?: true;
 }
 
+/** The types of a JSON value, as JSON Schema's `type` names them. */
+export type JsonType = 'null' | 'boolean' | 'integer' | 'number' | 'string' | 'array' | 'object';
+
 export interface UnknownRunField extends RunFieldCommon {
   kind: 'unknown';
+  /**
+   * The JSON types the contract's schema takes here, every one of them where
+   * it states none. It says what the box's text is (`./json-box`): JSON or
+   * refused, where no string is taken, and possibly the string itself where
+   * one is. Absent when no schema was there to read, and the text is then the
+   * value, unread.
+   */
+  jsonTypes?: readonly JsonType[];
 }
 
 export type RunField =

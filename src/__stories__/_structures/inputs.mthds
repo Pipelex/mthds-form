@@ -213,3 +213,13 @@ damaged_items       = { type = "list", item_type = "concept", item_concept_ref =
 police_report_filed = { type = "boolean", description = "A police report was filed", required = true }
 adjuster_notes      = { type = "text", description = "Notes for the adjuster" }
 extra               = { type = "dict", key_type = "text", value_type = "text", description = "Anything else the claims system holds" }
+
+# JSON: values no field of a form names. A list whose items state no type, and
+# a dict, whose keys the method does not declare.
+
+[concept.JsonRecord]
+description = "A record as another system exports it."
+
+[concept.JsonRecord.structure]
+entries = { type = "list", description = "Entries of any type", required = true }
+counts  = { type = "dict", key_type = "text", value_type = "integer", description = "A whole number by name" }

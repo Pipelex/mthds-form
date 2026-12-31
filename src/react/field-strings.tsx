@@ -468,6 +468,8 @@ export interface FieldStrings extends AbsenceStrings {
   /** The line under a raw JSON value: "Valid JSON", "Not valid JSON yet". */
   validJson: string;
   notValidJsonYet: string;
+  /** Under a box that takes any value, once it holds words that are not JSON: they are sent as text. */
+  jsonSentAsText: string;
   /** Paste JSON's line for a structure: "Valid JSON · 2 of 3 fields match". */
   validJsonFields: (matched: number, total: number) => string;
   /** Paste JSON's line for a list: "Valid JSON · 3 items". */
@@ -595,6 +597,10 @@ export interface FieldStrings extends AbsenceStrings {
   problemPattern: string;
   /** A text that is not of its format, given the standard's format name (`email`, `uri`, …). */
   problemFormat: (format: string) => string;
+  /** A box of JSON whose text is not JSON. */
+  problemNotJson: string;
+  /** A box of JSON holding JSON of another type, given the types it takes, as JSON Schema names them. */
+  problemJsonType: (types: readonly string[]) => string;
   /** Under a text with a maximum length: how many characters it holds, of how many. */
   lengthCounter: (count: number, max: number) => string;
   /** What a screen reader hears of that counter: how many are left, or how many too many. */

@@ -210,3 +210,46 @@ describe('a stack overflow while checking a schema', () => {
     expect(validateWithSchema(refused!, {})).toEqual([]);
   });
 });
+
+// ajv never met a `bigint`, so these verdicts are this module's own: the form
+// reads an integer past the safe range as one (docs/stored-values.md).
+describe('a bigint', () => {
+  const LARGE = BigInt('12345678901234567891');
+  const verdict = (schema: Record<string, unknown>, value: unknown) =>
+    validateWithSchema({ type: 'object', properties: { v: schema } }, { v: value }).length === 0;
+
+  it.each([
+    [{ type: 'integer' }, true],
+    [{ type: 'number' }, true],
+    [{ type: ['number', 'null'] }, true],
+    // Coerced to its digits, as any number is where a text goes.
+    [{ type: 'string' }, true],
+    [{ type: 'object' }, false],
+    [{ type: 'integer', minimum: 1 }, true],
+    [{ type: 'integer', maximum: 10 }, false],
+    [{ type: 'integer', multipleOf: 3 }, LARGE % BigInt(3) === BigInt(0)],
+    [{ type: 'integer', multipleOf: 10 }, false],
+    [{ enum: [1, 12345678901234567000] }, false],
+    [{ const: 1 }, false],
+  ])('is judged as the integer it is by %j', (schema, valid) => {
+    expect(verdict(schema, LARGE)).toBe(valid);
+  });
+
+  it('is divided exactly, by a whole number or a decimal one', () => {
+    expect(verdict({ multipleOf: 10 }, BigInt('12345678901234567890'))).toBe(true);
+    expect(verdict({ multipleOf: 1e3 }, BigInt('12345678901234567000'))).toBe(true);
+    expect(verdict({ multipleOf: 1.5 }, BigInt('9007199254740996'))).toBe(true);
+    expect(verdict({ multipleOf: 1.5 }, BigInt('9007199254740995'))).toBe(false);
+  });
+
+  it('is one item with the double that is the same number', () => {
+    const unique = { type: 'array', items: { type: 'number' }, uniqueItems: true };
+    expect(verdict(unique, [BigInt('1000000000000000128'), 1.0000000000000001e18])).toBe(false);
+    expect(verdict(unique, [LARGE, LARGE + BigInt(1)])).toBe(true);
+  });
+
+  it('equals the double that is the same number', () => {
+    expect(verdict({ const: 9007199254740992 }, BigInt('9007199254740992'))).toBe(true);
+    expect(verdict({ enum: [9007199254740992] }, BigInt('9007199254740993'))).toBe(false);
+  });
+});

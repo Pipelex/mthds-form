@@ -29,7 +29,8 @@
  */
 import { fillableSchema, inputMustBeFilled, isOptionalInput, isPluralInput } from './contracts';
 import { gatingFieldsFromInputs } from './gating-fields';
-import { fieldFilled, isFilled, mustBeFilled } from './readiness';
+import { holdsNonFinite } from './json-box';
+import { fieldFilled, mustBeFilled, sentHoldsValue } from './readiness';
 import { validateRunInputsSchema, type RunInputError } from './gate-validator';
 import { healStringWrappers, pruneEmptyOptionals } from './wire-format';
 import { prepareSchemaForRjsf } from './normalize-schema';
@@ -203,10 +204,12 @@ export function apiInputsFromSchemaData(
   inputs: Record<string, PipeInputContract>,
 ): Dict {
   const out: Dict = {};
+  const fields = new Map(gatingFieldsFromInputs(inputs).map((field) => [field.name, field]));
   for (const [varName, input] of Object.entries(inputs)) {
     const raw = ownProp(preparedData, varName);
-    if (isOptionalInput(input) && !isFilled(raw)) continue;
-    if (isPluralInput(input) && !isFilled(raw)) {
+    const filled = sentHoldsValue(fields.get(varName)!, raw);
+    if (isOptionalInput(input) && !filled) continue;
+    if (isPluralInput(input) && !filled) {
       out[varName] = [];
       continue;
     }
@@ -319,6 +322,24 @@ export function gateRunInputs(contract: PipeIOContract, data: unknown): RunInput
     };
   }
 
+  // JSON writes `NaN` and the infinities as `null`, so a run sent one would
+  // receive nothing where the caller gave a number. The schema cannot refuse
+  // it: to the validator an infinity is a number, and under a schema that
+  // states no type it is anything.
+  const nonFinite = Object.keys(contract.inputs).filter((name) =>
+    holdsNonFinite(ownProp(preparedData, name)),
+  );
+  if (nonFinite.length) {
+    const message = 'must hold only finite numbers';
+    const errors = nonFinite.map((name) => ({
+      name: 'finite',
+      property: `.${name}`,
+      message,
+      stack: `.${name} ${message}`,
+    }));
+    return { ok: false, missingInputs: [], errors, preparedData };
+  }
+
   // The SELECTION is half the rule, and leaving it out is what made the two
   // halves disagree. `computeReadiness` reckons with an input the method
   // demands AND one it left optional that the user has touched - because a
@@ -328,7 +349,7 @@ export function gateRunInputs(contract: PipeIOContract, data: unknown): RunInput
   //
   // The validator cannot cover for it: a required child that is a plain string arrives as
   // `''`, which satisfies `required`. And the payload builder below then SENDS
-  // that input, because `isFilled` is exactly what it tests. Which is the rule
+  // that input, because `sentHoldsValue` is exactly what it tests. Which is the rule
   // stated properly: the gate holds to its concept precisely the inputs it is
   // about to put on the wire, and nothing it will omit.
   //
@@ -337,7 +358,9 @@ export function gateRunInputs(contract: PipeIOContract, data: unknown): RunInput
   // is built from the input-form descriptor. A server validating a payload must
   // never need that presentation artifact; see `gating-fields.ts`.
   const missingInputs = gatingFieldsFromInputs(contract.inputs)
-    .filter((field) => mustBeFilled(field) || isFilled(ownProp(preparedData, field.name)))
+    .filter(
+      (field) => mustBeFilled(field) || sentHoldsValue(field, ownProp(preparedData, field.name)),
+    )
     .filter((field) => !fieldFilled(field, ownProp(preparedData, field.name)))
     .map((field) => field.name);
   if (missingInputs.length) return { ok: false, missingInputs, errors: [], preparedData };

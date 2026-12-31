@@ -1,5 +1,26 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **`parseJsonExactly` and `stringifyJsonExactly`**, from `.`: `JSON.parse` and `JSON.stringify` with an integer past `Number.MAX_SAFE_INTEGER` as a `bigint`, digit for digit, and a number too large for a double written as `1e999` rather than `null`, on any browser.
+
+### Changed
+
+- **An integer past `Number.MAX_SAFE_INTEGER` typed in a box of JSON leaves the form as a `bigint` (Breaking)**, in `gateRunInputs`' `inputs`, `form.inputs` and what `storeInputDataFromRunValues` returns. `JSON.stringify` throws on one: write them with `stringifyJsonExactly`. See [docs/stored-values.md](docs/stored-values.md#a-json-input).
+- **`storeInputDataFromRunValues` returns the value of a box of JSON (Breaking)**, where it returned its text. Inputs stored as text are still read. A row left blank in a list of such boxes is stored as `{"blank_row": true}`. `runValuesFromStore` takes one `{concept, content}` off such a value, where it took off every one it found, so a person's own JSON of that shape survives.
+- **`FieldStrings` gains `problemNotJson`, `problemJsonType` and `jsonSentAsText` (Breaking)**, in English and French, and `ValueProblem` the codes `not_json` and `json_type`. A host that overrides single keys changes nothing.
+
+### Fixed
+
+- **The gate refuses `NaN` and the infinities wherever they sit in an input**, with an error named `finite`: JSON writes them as `null`, so the run received nothing where the caller gave a number.
+- **An object of a person's own JSON is no longer judged by its `url` alone**: `{"url": null, "id": 5}` read as empty, so an optional input holding it was left out of the run without a word.
+- **A JSON member called `__proto__` reaches the run.**
+- **A method that takes JSON runs from the form**: a filled `native.JSON` input, a `dict` and `native.Dynamic` were refused with "must be object", because the gate was handed the box's text. Text that is not JSON, or is JSON of another type, is now refused under its box, saying what is wrong.
+- **An item of a list with no item type reaches the run as what it is**: an object, a number or a yes-or-no was sent as its text, with nothing to say so.
+- **A value a JSON field holds as a value is shown and sent**: an authored default, or a member written by "Use this JSON", was sent as an empty text.
+
 ## [v0.62.0] - 2026-12-28
 
 ### Added

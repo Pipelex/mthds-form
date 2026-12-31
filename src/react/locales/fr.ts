@@ -67,6 +67,18 @@ function someNames(names: readonly string[], more: number): string {
   return AND.format(more > 0 ? [...names, `${more} ${plural(more, 'autre', 'autres')}`] : names);
 }
 
+const OR = new Intl.ListFormat('fr', { type: 'disjunction' });
+
+/** Les types JSON, comme un refus les nomme. */
+const JSON_TYPES: Readonly<Record<string, string>> = {
+  boolean: 'true ou false',
+  integer: 'un nombre entier',
+  number: 'un nombre',
+  string: 'un texte',
+  array: 'une liste',
+  object: 'un objet',
+};
+
 /** Ce que doit être un texte auquel la méthode donne un format, par le nom du format. */
 const FORMAT_PROBLEMS: Readonly<Record<string, string>> = {
   email: 'Doit être une adresse e-mail.',
@@ -320,6 +332,7 @@ export const FR_FIELD_STRINGS: FieldStrings = {
   fillModeGroup: (label) => `Comment remplir ${label}`,
   validJson: 'JSON valide',
   notValidJsonYet: 'JSON pas encore valide',
+  jsonSentAsText: 'Envoyé comme texte',
   validJsonFields: (matched, total) =>
     `JSON valide · ${matched} ${plural(total, 'champ', 'champs')} sur ${total} ${matched <= 1 ? 'correspond' : 'correspondent'}`,
   validJsonItems: (count) => `JSON valide · ${count} ${plural(count, 'élément', 'éléments')}`,
@@ -388,6 +401,16 @@ export const FR_FIELD_STRINGS: FieldStrings = {
     `Doit compter au plus ${limit} ${PLURALS.select(limit) === 'one' ? 'caractère' : 'caractères'}.`,
   problemPattern: 'N’a pas la forme attendue.',
   problemFormat: (format) => FORMAT_PROBLEMS[format] ?? 'N’a pas la forme attendue.',
+  problemNotJson:
+    'Ce n’est pas du JSON valide. Vérifiez les guillemets, les virgules et les accolades.',
+  problemJsonType: (types) => {
+    const taken = types.filter((type) => type !== 'null');
+    if (taken.length === 1 && taken[0] === 'object')
+      return 'Doit être un objet JSON, écrit entre { et }.';
+    if (taken.length === 1 && taken[0] === 'array')
+      return 'Doit être une liste JSON, écrite entre [ et ].';
+    return `Doit être ${OR.format(taken.map((type) => JSON_TYPES[type] ?? type))}, en JSON.`;
+  },
   lengthCounter: (count, max) => `${count} / ${max}`,
   lengthCounterAria: (count, max) =>
     count <= max

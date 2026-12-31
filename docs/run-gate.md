@@ -70,6 +70,14 @@ The check is never stricter than the gate: it reads only what the descriptor sta
 
 **A method's `pattern` is judged at the attempt, not on every keystroke.** A pattern is the method author's regular expression, and JavaScript cannot interrupt one: a pattern with catastrophic backtracking (`^(a+)+$` over forty `a` and a `b`) runs for seconds or longer, synchronously, on a value a person can type. Readiness answers on every keystroke, so `fieldFilled` reads every other fact and leaves the pattern out (`valueProblem(field, value, { patterns: false })`), and so does `waitingFields`. The attempt is where a form judges it, once: `patternBreaches(fields, values)` walks every value, at any depth, and lists each leaf whose pattern refuses it, with the value judged, and `MethodForm`'s `attempt()` answers `false` while it lists any, so the press sends no run the gate would refuse. What the form marks afterwards is that verdict, never the expression run again: `standingBreaches` keeps a breach while its leaf holds exactly the value judged, and drops it the moment the value changes, to be judged at the next attempt, and every render path reads values with `{ patterns: false }`. A structure holding a breach is refused, so its member is named inside it (`breachWithin`). `gateRefusal` still reads patterns by default, as the gate's validator does, for a caller judging once rather than on every render. Leaving it out of readiness makes readiness looser than the gate on a pattern, never stricter: the Run button may light over a value that breaks its pattern, and the press then refuses the run and names the problem on the field, exactly where the gate refuses it. A pattern the form cannot bound is never run in the browser at all, which the next section states.
 
+## A box of JSON
+
+A field of kind `unknown` holds JSON text, and the gate judges the value that text writes ([stored-values.md](stored-values.md#a-json-input)). So readiness reads the text as the gate will. Where the method takes no string, a text that is not JSON (`not_json`) or is JSON of another type (`json_type`, with the types taken) is an `invalid` value, named under the box, and the gate refuses it too. Emptiness is judged on the value: `{}` and `{"status": null}` hold nothing, so a required input holding one is missing and an optional one is left out, on both sides (`holdsValue`, and `sentHoldsValue` for the gate). A row left blank in a list of boxes that states no count is dropped before the gate (`withoutBlankBoxes`). An empty string given as an item is another thing: its row shows `""`, quotes included, and it is sent.
+
+`isFilled` lets a `url` answer for the object that holds it, because that object is a file. In a person's own JSON `url` is a member like any other, and `{"url": null, "id": 5}` holds something. So the shortcut is taken only where the field declares a `url`: the form reads that off its own fields, and the gate off the tree it walks from the schema.
+
+The gate itself reads no text. A caller that sends the string `'{"id": 5}'` where an object goes is refused, because only a form has a box.
+
 ## A pattern the form does not run
 
 Judging a pattern once, at the attempt, still runs the author's expression on the main thread, and a catastrophic one froze the tab at the press of Run as surely as on a keystroke. So the form runs a pattern only when it can bound the work in advance, and leaves every other judgment to the gate, which refuses the run on the server. The bound is read off the pattern's shape by `src/core/pattern-safety.ts`, never by running it:
@@ -81,7 +89,9 @@ Judging a pattern once, at the attempt, still runs the author's expression on th
 
 ## A number that is not finite
 
-`NaN`, `Infinity` and `-Infinity` are numbers to JavaScript and `null` to JSON, so a run would receive nothing where the form showed a value. `isFilled` counts them as present, since they are not absence, and `valueProblem` refuses them as `not_finite` ("Must be a finite number."), so readiness holds the Run button and `attempt()` answers `false`. A browser's number input never produces one from typing, which it reads as empty instead; they arrive from a host's values or a restored run.
+`NaN`, `Infinity` and `-Infinity` are numbers to JavaScript and `null` to JSON, so a run would receive nothing where the form showed a value. `isFilled` counts them as present, since they are not absence, and `valueProblem` refuses them as `not_finite` ("Must be a finite number."), so readiness holds the Run button and `attempt()` answers `false`. A browser's number input never produces one from typing, which it reads as empty instead; they arrive from a host's values or a restored run. A box of JSON does produce one, since `1e309` is valid JSON that no double holds, and is refused the same way.
+
+The gate refuses one wherever it sits in an input, with an error named `finite` on that input. The schema cannot: an infinity is a number to it, and where it states no type it is anything.
 
 ## A control that cannot write what was entered
 
