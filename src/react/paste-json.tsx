@@ -287,9 +287,17 @@ function misshapen(field: RunField, value: unknown, path: string): string | null
 /** What the box opens on: the form's value, or an outline of the input's fields. */
 function startingValue(field: ObjectRunField | ListRunField, value: unknown): unknown {
   if (field.kind === 'list') {
-    return Array.isArray(value) && value.length > 0 ? value : [outline(field.item)];
+    return Array.isArray(value) && value.length > 0 ? value : outlineRows(field);
   }
   return isRecord(value) && Object.keys(value).length > 0 ? value : outline(field);
+}
+
+/**
+ * One item to write over, but none where items may be anything: the `""` there
+ * would be an item, and sent.
+ */
+function outlineRows(field: ListRunField): unknown[] {
+  return field.item.kind === 'unknown' ? [] : [outline(field.item)];
 }
 
 /** An empty value of a field's shape, to write over: `""`, `0`, `false`, a structure's fields. */
@@ -298,7 +306,7 @@ function outline(field: RunField): unknown {
     case 'object':
       return Object.fromEntries(field.fields.map((child) => [child.name, outline(child)]));
     case 'list':
-      return [outline(field.item)];
+      return outlineRows(field);
     case 'number':
       return 0;
     case 'boolean':

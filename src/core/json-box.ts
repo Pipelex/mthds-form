@@ -220,41 +220,32 @@ export function withoutBlankBoxes(field: RunField, value: unknown): unknown {
   });
 }
 
-/** Whether `text` is the empty string, or that string quoted as JSON any number of times. */
-function isQuotedEmpty(text: string): boolean {
-  let inner: unknown = text;
-  while (typeof inner === 'string' && inner !== '') inner = parsed(inner)?.value;
-  return inner === '';
+/** What the store holds for a row left blank, which no string can stand for: `''` is an item. */
+const BLANK_ROW_KEY = 'blank_row';
+
+function isStoredBlankRow(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const keys = Object.keys(value);
+  return keys.length === 1 && (value as Record<string, unknown>)[BLANK_ROW_KEY] === true;
 }
 
 /**
- * A form's value as the store is to hold it. The store keeps a blank row, as
- * `''`, or a host that stores each change would lose the row as it is added. So
- * an empty string given as an item is stored with its quotes, `""`, and a string
- * that is itself such a text one level deeper. `withStoredRowsRead` is the
- * inverse.
+ * A form's value as the store is to hold it: a row left blank in a list of boxes
+ * is marked, so that a host that stores each change keeps the row as it is added
+ * and nothing reads it as an item. Every other row is stored as it is, so a value
+ * that never came from a draft, a past run's for instance, reads as what it says.
+ * `withStoredRowsRead` is the inverse.
  */
 export function withRowsToStore(field: RunField, value: unknown): unknown {
-  return mapRows(field, value, (_list, item, rows) =>
-    rows.map((row) => {
-      if (typeof row !== 'string' || isBlankRow(row) || !takesStrings(item.jsonTypes)) return row;
-      const held = jsonBoxValue(item.jsonTypes, row);
-      return typeof held === 'string' && isQuotedEmpty(held)
-        ? JSON.stringify(JSON.stringify(held))
-        : row;
-    }),
+  return mapRows(field, value, (_list, _item, rows) =>
+    rows.map((row) => (isBlankRow(row) ? { [BLANK_ROW_KEY]: true } : row)),
   );
 }
 
-/** The inverse of `withRowsToStore`, for the texts a stored value was read as. */
+/** A stored value with each row that was marked blank as the blank it was. */
 export function withStoredRowsRead(field: RunField, value: unknown): unknown {
-  return mapRows(field, value, (_list, item, rows) =>
-    rows.map((row) => {
-      if (typeof row !== 'string' || !takesStrings(item.jsonTypes)) return row;
-      const held = jsonBoxValue(item.jsonTypes, row);
-      if (typeof held !== 'string' || !isQuotedEmpty(held)) return row;
-      return held === '' ? undefined : held;
-    }),
+  return mapRows(field, value, (_list, _item, rows) =>
+    rows.map((row) => (isStoredBlankRow(row) ? undefined : row)),
   );
 }
 

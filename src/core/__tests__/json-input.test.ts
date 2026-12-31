@@ -417,7 +417,7 @@ describe('a value JSON can write and a careless reading would change', () => {
     const structure = { record: { entries: rows, counts: undefined } };
     const kept = throughText(storeInputDataFromRunValues(structure, record.fields, record.inputs));
     // The blank row stays in the store, so a host that stores each change does not lose it.
-    const entries = ['a', '', '""', '"\\"\\""', ' ', '7', 7, null, { a: 1 }];
+    const entries = ['a', { blank_row: true }, '', '""', ' ', '7', 7, null, { a: 1 }];
     expect(kept).toMatchObject({ record: { content: { entries } } });
     expect(runValuesFromStore(kept, record.fields, record.inputs)).toMatchObject({
       record: { entries: rows },
@@ -426,6 +426,13 @@ describe('a value JSON can write and a careless reading would change', () => {
       storeInputDataFromRunValues({ settings: rows }, [list], settings.inputs),
     );
     expect(runValuesFromStore(listed, [list], settings.inputs)).toEqual({ settings: rows });
+  });
+
+  it('reads the strings of a past run as they were', () => {
+    const entries = ['', '""', 5];
+    const ran = { record: { concept: 'inputs.JsonRecord', content: { entries } } };
+    const read = runValuesFromStore(ran, record.fields, record.inputs);
+    expect(record.sent(read)).toMatchObject({ record: { content: { entries } } });
   });
 
   it('gives a number control its number back from a draft read exactly', () => {

@@ -29,10 +29,11 @@ const LONG_DIGITS = /\d{16}/;
 /** A mark that occurs in no string of `text`, which must be `JSON.stringify`'s own output. */
 function freeMark(text: string): string {
   // Plain ASCII, which `JSON.stringify` never escapes, so it is found as it is.
-  for (let n = 0; ; n += 1) {
-    const mark = `int${n}:`;
-    if (!text.includes(mark)) return mark;
-  }
+  // The text is read once: it may hold any number of marks.
+  const taken = new Set(text.match(/int\d+:/g));
+  let n = 0;
+  while (taken.has(`int${n}:`)) n += 1;
+  return `int${n}:`;
 }
 
 /**

@@ -341,7 +341,7 @@ export function runValuesFromStore(
     const held = isJsonInput(field)
       ? storedJson(field, ownProp(inputData ?? {}, field.name))
       : ownProp(full, field.name);
-    out[field.name] = withStoredRowsRead(field, fromRjsf(field, held));
+    out[field.name] = fromRjsf(field, withStoredRowsRead(field, held));
   }
   return out;
 }

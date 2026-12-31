@@ -59,4 +59,11 @@ describe('stringifyJsonExactly', () => {
     cyclic.self = cyclic;
     expect(() => stringifyJsonExactly(cyclic)).toThrow(TypeError);
   });
+
+  it('reads and writes a text full of its own marks in one pass', () => {
+    // Looked for one by one, these took minutes.
+    const marks = Array.from({ length: 200_000 }, (_, n) => `int${n}:`).join('');
+    const value = { marks, id: BigInt('12345678901234567891') };
+    expect(parseJsonExactly(stringifyJsonExactly(value)!)).toEqual(value);
+  });
 });
