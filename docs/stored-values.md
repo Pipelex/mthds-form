@@ -59,6 +59,22 @@ An input may hold a stored value too: a run's large input is stored when the run
 
 `FieldRenderer` draws such an input with `StoredValueField`, whatever its kind: what it holds (a stored text of its size), its start, and two ways out. "Edit the text", offered when the host supplies `loadText` (`FieldEnv.loadText`, `MethodForm`'s `loadText`), loads the text into the field's own control, where it is edited and sent inline; a text the loader cannot read leaves the reference in place and says so. The loaded text goes into the field as it is when the loader answers: it is dropped when the field has gone (its list row was removed), when it no longer holds the reference it loaded (a reset, a seed), or when a later press asked again, and it is written through the newest `onChange`, so a list keeps the edits made to its other rows meanwhile. "Replace" empties the field for another value.
 
+## A JSON input
+
+A `native.JSON` input, a `dict` of a structure, an untyped list's items and `native.Dynamic` reach the form as fields of kind `unknown`, which `UnknownField` draws as a box of JSON text. **The form holds the text, and everything that leaves the form holds the value the text writes**: what `rjsfDataFromRunValues` hands the gate, `form.inputs` and `apiInputsFromRunValues`, and what `storeInputDataFromRunValues` stores. `src/core/json-box.ts` is the one place that goes between the two.
+
+What a text means depends on what the contract's schema takes there, which the field carries as `jsonTypes`:
+
+| The schema takes | The text is JSON of a type it takes | Any other text |
+| --- | --- | --- |
+| No string (`native.JSON`, a `dict`, `native.Dynamic`) | the value | refused under the box, in words (`not_json`, `json_type`) |
+| A string among other types (an untyped list's items) | the value | the text itself, as a string |
+| A string alone, or no schema is there to read | the text itself | the text itself |
+
+A value goes into its box as the JSON that writes it. In a box that takes a string among other types, a string that would read as another value is shown with its quotes, so the string `"7"` and the number `7` stay two. A box that takes no string shows a stored string as it is, which is how a value saved as JSON text by an earlier version is read. The box also keeps what a person typed for as long as it is the value it is given back, so a host that stores each keystroke does not see the text re-indented under the cursor.
+
+**An integer past `Number.MAX_SAFE_INTEGER` keeps every digit, as a `bigint`.** `JSON.parse` would round `12345678901234567891` to `12345678901234567000`, and the run would be on another number. So a host may find a `bigint` in the inputs the form and the gate hand it, and in what it stores, once a person has typed such an integer. `JSON.stringify` throws on one: write the inputs with `stringifyJsonExactly`, exported from `.` beside `parseJsonExactly`, or with a client that does it. The gate's validator judges a `bigint` as the integer it is. A number with a fraction or an exponent stays a double, and so does what a number control holds. "Edit the text" on a stored JSON value reads it exactly too; a result's view does not, since it only shows the value.
+
 ## Not covered
 
 A table cell, a chip and a composite's member draw a stored value as the structural arms draw any object, because only a node knows its concept. String members of a structure are always inline, so a cell meets one only through a member whose own concept is a stored native. `StuffViewer`'s whole-result treatment of an HTML page (its title row and its "Download PDF" beside the panel's title) applies to a page that arrived inline; a stored page shows those controls inside the node once loaded. A generative page (`./generative`) binds a text by its path in the inline form (`/result/text`), so a stored text it does not delegate to the kernel shows nothing there until it is loaded before the page is drawn; a host that loads the result with `loadStoredValues` first hands the page inline values.

@@ -178,19 +178,22 @@ export function readStoredReference(
  *
  * A JSON value's text is parsed, and must be an object, as `native.JSON`'s
  * `json_obj` is; a text that is not one answers `undefined`, which a caller
- * reads as a failed load, exactly as the runtime refuses it.
+ * reads as a failed load, exactly as the runtime refuses it. `parse` is what
+ * reads it: a form, which sends the value back, reads it exactly
+ * (`parseJsonExactly`), where a result view only shows it.
  */
 export function inlineStoredValue(
   node: StoredValueNode,
   value: unknown,
   text: string,
+  parse: (text: string) => unknown = JSON.parse,
 ): Record<string, unknown> | undefined {
   const key = storedValueKeyOf(node);
   if (key === undefined || !isRecord(value)) return undefined;
   let loaded: unknown = text;
   if (key === 'json_obj') {
     try {
-      loaded = JSON.parse(text) as unknown;
+      loaded = parse(text);
     } catch {
       return undefined;
     }

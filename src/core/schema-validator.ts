@@ -307,9 +307,12 @@ function isOfType(type: JSONType, data: unknown): boolean {
     case 'object':
       return typeof data === 'object' && data !== null && !Array.isArray(data);
     case 'integer':
-      return typeof data === 'number' && !(data % 1) && !Number.isNaN(data);
+      // An integer past the safe range, which the form reads as a `bigint`.
+      return (
+        typeof data === 'bigint' || (typeof data === 'number' && !(data % 1) && !Number.isNaN(data))
+      );
     case 'number':
-      return typeof data === 'number';
+      return typeof data === 'number' || typeof data === 'bigint';
     default:
       return typeof data === type;
   }
@@ -353,9 +356,17 @@ function coerceTo(data: unknown, types: readonly JSONType[]): unknown {
   return undefined;
 }
 
+/** `===`, but for a `bigint` and a double that are the same number. */
+function sameScalar(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  const [whole, double] = typeof a === 'bigint' ? [a, b] : [b, a];
+  if (typeof whole !== 'bigint' || typeof double !== 'number') return false;
+  return Number.isInteger(double) && BigInt(double) === whole;
+}
+
 /** `fast-deep-equal`, which ajv compares `const`, `enum` and `uniqueItems` with. */
 function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
+  if (sameScalar(a, b)) return true;
   if (a && b && typeof a === 'object' && typeof b === 'object') {
     if (a.constructor !== b.constructor) return false;
     if (Array.isArray(a)) {
@@ -808,7 +819,9 @@ class Interpreter {
 
       case 'const': {
         const fails =
-          value && typeof value === 'object' ? !deepEqual(cell.data, value) : value !== cell.data;
+          value && typeof value === 'object'
+            ? !deepEqual(cell.data, value)
+            : !sameScalar(cell.data, value);
         if (fails)
           this.error('const', schema, loc, { allowedValue: value }, 'must be equal to constant');
         return !fails;
@@ -820,7 +833,9 @@ class Interpreter {
           allowed.length >= LOOP_THRESHOLD
             ? allowed.some((v) => deepEqual(cell.data, v))
             : allowed.some((v) =>
-                typeof v === 'object' && v !== null ? deepEqual(cell.data, v) : cell.data === v,
+                typeof v === 'object' && v !== null
+                  ? deepEqual(cell.data, v)
+                  : sameScalar(cell.data, v),
               );
         if (!valid) {
           this.error(
@@ -954,8 +969,17 @@ class Interpreter {
 
       case 'multipleOf': {
         const divisor = value as number;
-        const ratio = (cell.data as number) / divisor;
-        if (divisor === 0 || Math.abs(Math.round(ratio) - ratio) > MULTIPLE_OF_PRECISION) {
+        const data = cell.data as number | bigint;
+        let fails: boolean;
+        if (divisor === 0) fails = true;
+        else if (typeof data === 'bigint' && Number.isInteger(divisor)) {
+          // Divided exactly: a double would round the integer and its remainder away.
+          fails = data % BigInt(divisor) !== BigInt(0);
+        } else {
+          const ratio = Number(data) / divisor;
+          fails = Math.abs(Math.round(ratio) - ratio) > MULTIPLE_OF_PRECISION;
+        }
+        if (fails) {
           this.error(
             keyword,
             schema,

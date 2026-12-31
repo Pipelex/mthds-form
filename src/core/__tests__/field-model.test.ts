@@ -558,7 +558,9 @@ describe('buildRunFields over a kind newer than the pinned mthds', () => {
     expect(consent?.name).toBe('consent');
     expect(consent?.required).toBe(true);
     expect(consent?.conceptRef).toBe('legal.Consent');
-    expect(computeReadiness([consent!], { consent: 'signed' }).missing).toEqual([]);
+    // Raw entry is judged against the contract's schema, which takes an object.
+    expect(computeReadiness([consent!], { consent: '{"signed_by": "Ada"}' }).missing).toEqual([]);
+    expect(computeReadiness([consent!], { consent: 'signed' }).missing).toEqual(['consent']);
     expect(computeReadiness([consent!], {}).missing).toEqual(['consent']);
   });
 });

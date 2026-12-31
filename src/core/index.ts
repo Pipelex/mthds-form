@@ -23,6 +23,7 @@ export type {
   RunFieldKind,
   TextConstraints,
   TextRunField,
+  JsonType,
   UnknownRunField,
 } from './descriptor';
 export { conceptCategory, isFileField } from './descriptor';
@@ -391,6 +392,11 @@ export {
   pruneEmptyOptionals,
   resolveConceptCode,
 } from './wire-format';
+
+// JSON whose integers keep every digit, past `Number.MAX_SAFE_INTEGER` as a
+// `bigint`: how a box of JSON is read, and what a host writes the form's inputs
+// with, since `JSON.stringify` throws on one. See docs/stored-values.md.
+export { parseJsonExactly, stringifyJsonExactly } from './exact-json';
 
 // Date leniency (pydantic-parity) and display helpers.
 export {

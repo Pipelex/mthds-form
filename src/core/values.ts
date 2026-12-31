@@ -19,8 +19,10 @@ import type { PipeInputFormDescriptor } from 'mthds/protocol';
 
 import type { RunField } from './descriptor';
 import { buildRunFields } from './derive';
+import { parseJsonExactly, stringifyJsonExactly } from './exact-json';
+import { jsonBoxText, jsonBoxValue } from './json-box';
 import { ownProp } from './own-property';
-import { isFilled, isOptionalStructure, optionalStructureOpen } from './readiness';
+import { holdsValue, isFilled, isOptionalStructure, optionalStructureOpen } from './readiness';
 import { fillableSchema, isOptionalInput, isPluralInput } from './contracts';
 import { inlineStoredValue, readStoredReference } from './stored-value';
 import {
@@ -133,19 +135,9 @@ function fromRjsf(field: RunField, value: unknown): unknown {
       return typeof raw === 'boolean' ? raw : undefined;
     }
     case 'unknown':
-      // The escape hatch is a raw-JSON textarea, so a structured value belongs
-      // there as JSON - `String(value)` would have shown "[object Object]" and
-      // thrown the actual value away.
-      if (typeof value === 'string') return value;
-      if (value == null) return undefined;
-      if (typeof value === 'object') {
-        try {
-          return JSON.stringify(value, null, 2);
-        } catch {
-          return undefined;
-        }
-      }
-      return String(value);
+      // The escape hatch is a raw-JSON textarea, so a value belongs there as
+      // the JSON that writes it (`./json-box`).
+      return jsonBoxText(field.jsonTypes, value);
     case 'document':
     case 'image':
     case 'audio': {
@@ -212,7 +204,10 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
       // truthiness one.
       return typeof value === 'boolean' ? wrapContent(field, value) : undefined;
     case 'unknown':
-      return typeof value === 'string' ? value : '';
+      // The box holds JSON text, and the run takes the value it writes. A value
+      // that is no text (an authored default, a host's own seed) is that value
+      // already.
+      return typeof value === 'string' ? jsonBoxValue(field.jsonTypes, value) : (value ?? '');
     case 'document':
     case 'image':
     case 'audio': {
@@ -278,11 +273,31 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
  */
 export function loadedRunValue(field: RunField, value: unknown, text: string): unknown {
   if (!readStoredReference(field, value)) return undefined;
-  const inline = inlineStoredValue(field, value, text);
+  const inline = inlineStoredValue(field, value, text, parseJsonExactly);
   return inline === undefined ? undefined : fromRjsf(field, inline);
 }
 
 // ─── Store  ↔  RunField values ──────────────────────────────────────────────
+
+/**
+ * Whether an input is itself a box of JSON, or a list of them (`native.Dynamic`).
+ *
+ * The store keeps such a value as the JSON it is, under one
+ * `{ concept, content }`, and it is the one value whose own members may be
+ * called `content`, or `concept` and `content`. The store's general reading
+ * strips every such layer it finds, which heals the double wraps older saves
+ * hold and would eat those members, so these inputs take exactly one off.
+ */
+function isJsonInput(field: RunField): boolean {
+  return field.kind === 'unknown' || (field.kind === 'list' && field.item.kind === 'unknown');
+}
+
+function unwrappedOnce(field: RunField, stored: unknown): unknown {
+  const content = isWrappedForm(stored) ? stored.content : stored;
+  if (field.kind !== 'list' || !Array.isArray(content)) return content;
+  const items = field.optionalItems ? withoutGaps(content) : content;
+  return items.map((item) => (isWrappedForm(item) ? item.content : item));
+}
 
 /** Seed the runner's form values from the method-store's simplified inputData. */
 export function runValuesFromStore(
@@ -292,7 +307,12 @@ export function runValuesFromStore(
 ): Dict {
   const full = inflateAllInputs(inputData ?? {}, inputSchemas);
   const out: Dict = {};
-  for (const field of fields) out[field.name] = fromRjsf(field, ownProp(full, field.name));
+  for (const field of fields) {
+    const held = isJsonInput(field)
+      ? unwrappedOnce(field, ownProp(inputData ?? {}, field.name))
+      : ownProp(full, field.name);
+    out[field.name] = fromRjsf(field, held);
+  }
   return out;
 }
 
@@ -316,7 +336,19 @@ export function storeInputDataFromRunValues(
   fields: RunField[],
   inputSchemas: InputSchemas,
 ): Dict {
-  return deflateAllInputs(rjsfDataFromRunValues(values, fields), inputSchemas);
+  const full = rjsfDataFromRunValues(values, fields);
+  const out = deflateAllInputs(full, inputSchemas);
+  for (const field of fields) {
+    const schema = ownProp(inputSchemas, field.name);
+    if (!schema || !isJsonInput(field)) continue;
+    const concept = schema.concept_ref.replace(/\[\]$/, '');
+    const content = full[field.name];
+    out[field.name] =
+      field.kind === 'list' && Array.isArray(content)
+        ? content.map((item) => ({ concept, content: item }))
+        : { concept, content };
+  }
+  return out;
 }
 
 /**
@@ -347,8 +379,8 @@ export function apiInputsFromRunValues(
     const schema = ownProp(inputSchemas, field.name);
     if (!schema) continue;
     const value = ownProp(values, field.name);
-    if (isOptionalInput(schema) && !isFilled(value)) continue;
-    if (isPluralInput(schema) && !isFilled(value)) {
+    if (isOptionalInput(schema) && !holdsValue(field, value)) continue;
+    if (isPluralInput(schema) && !holdsValue(field, value)) {
       out[field.name] = [];
       continue;
     }
@@ -395,8 +427,8 @@ export function runValuesFromInputs(inputs: Readonly<Dict> | undefined, fields: 
  */
 export function sameRunValues(a: Dict, b: Dict, fields: RunField[]): boolean {
   return (
-    JSON.stringify(rjsfDataFromRunValues(a, fields)) ===
-    JSON.stringify(rjsfDataFromRunValues(b, fields))
+    stringifyJsonExactly(rjsfDataFromRunValues(a, fields)) ===
+    stringifyJsonExactly(rjsfDataFromRunValues(b, fields))
   );
 }
 

@@ -210,3 +210,32 @@ describe('a stack overflow while checking a schema', () => {
     expect(validateWithSchema(refused!, {})).toEqual([]);
   });
 });
+
+// ajv never met a `bigint`, so these verdicts are this module's own: the form
+// reads an integer past the safe range as one (docs/stored-values.md).
+describe('a bigint', () => {
+  const LARGE = BigInt('12345678901234567891');
+  const verdict = (schema: Record<string, unknown>, value: unknown) =>
+    validateWithSchema({ type: 'object', properties: { v: schema } }, { v: value }).length === 0;
+
+  it.each([
+    [{ type: 'integer' }, true],
+    [{ type: 'number' }, true],
+    [{ type: ['number', 'null'] }, true],
+    [{ type: 'string' }, false],
+    [{ type: 'object' }, false],
+    [{ type: 'integer', minimum: 1 }, true],
+    [{ type: 'integer', maximum: 10 }, false],
+    [{ type: 'integer', multipleOf: 3 }, LARGE % BigInt(3) === BigInt(0)],
+    [{ type: 'integer', multipleOf: 10 }, false],
+    [{ enum: [1, 12345678901234567000] }, false],
+    [{ const: 1 }, false],
+  ])('is judged as the integer it is by %j', (schema, valid) => {
+    expect(verdict(schema, LARGE)).toBe(valid);
+  });
+
+  it('equals the double that is the same number', () => {
+    expect(verdict({ const: 9007199254740992 }, BigInt('9007199254740992'))).toBe(true);
+    expect(verdict({ enum: [9007199254740992] }, BigInt('9007199254740993'))).toBe(false);
+  });
+});

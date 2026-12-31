@@ -17,6 +17,7 @@ export const PIPE_REFS = [
   'inputs.date_inputs',
   'inputs.document_inputs',
   'inputs.image_inputs',
+  'inputs.json_inputs',
   'inputs.list_inputs',
   'inputs.native_date_inputs',
   'inputs.nested_inputs',
@@ -151,22 +152,6 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'Also searches court records and sanctions lists.',
           properties: {
-            probability: {
-              anyOf: [
-                {
-                  maximum: 1,
-                  minimum: 0,
-                  type: 'number',
-                },
-                {
-                  type: 'null',
-                },
-              ],
-              default: null,
-              description:
-                'The probability that the answer is yes, from 0 to 1, when the producer reports one.',
-              title: 'Probability',
-            },
             yes_no: {
               description: 'Whether the answer is yes (true) or no (false).',
               title: 'Yes No',
@@ -651,6 +636,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.audio_inputs': {
@@ -870,6 +856,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.choice_inputs': {
@@ -1001,6 +988,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.date_inputs': {
@@ -1133,6 +1121,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.document_inputs': {
@@ -1389,6 +1378,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.image_inputs': {
@@ -1726,6 +1716,377 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
+    },
+  },
+  'inputs.json_inputs': {
+    inputs: {
+      events: {
+        concept_ref: 'native.JSON',
+        item_count: null,
+        json_schema: {
+          items: {
+            description: 'A JSON object',
+            properties: {
+              json_obj: {
+                anyOf: [
+                  {
+                    additionalProperties: true,
+                    type: 'object',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'The JSON object',
+                title: 'Json Obj',
+              },
+              mime_type: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description: 'The MIME type of the stored JSON object: application/json',
+                title: 'Mime Type',
+              },
+              preview: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description:
+                  "The first few hundred characters of the stored JSON object's serialized form, always its true start",
+                title: 'Preview',
+              },
+              size: {
+                anyOf: [
+                  {
+                    type: 'integer',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description:
+                  "The length of the stored JSON object's serialized form, in bytes as stored",
+                title: 'Size',
+              },
+              url: {
+                anyOf: [
+                  {
+                    type: 'string',
+                  },
+                  {
+                    type: 'null',
+                  },
+                ],
+                default: null,
+                description:
+                  'The URL of the stored JSON object: a storage URI, an HTTP(S) URL, or a base64 data URL',
+                title: 'Url',
+              },
+            },
+            title: 'native.JSON',
+            type: 'object',
+          },
+          type: 'array',
+        },
+        multiplicity: 'variable',
+        presence: 'plain',
+      },
+      extra: {
+        concept_ref: 'native.JSON',
+        item_count: null,
+        json_schema: {
+          description: 'A JSON object',
+          properties: {
+            json_obj: {
+              anyOf: [
+                {
+                  additionalProperties: true,
+                  type: 'object',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The JSON object',
+              title: 'Json Obj',
+            },
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored JSON object: application/json',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                "The first few hundred characters of the stored JSON object's serialized form, always its true start",
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                "The length of the stored JSON object's serialized form, in bytes as stored",
+              title: 'Size',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored JSON object: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+            },
+          },
+          title: 'native.JSON',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'optional',
+      },
+      order: {
+        concept_ref: 'native.JSON',
+        item_count: null,
+        json_schema: {
+          description: 'A JSON object',
+          properties: {
+            json_obj: {
+              anyOf: [
+                {
+                  additionalProperties: true,
+                  type: 'object',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The JSON object',
+              title: 'Json Obj',
+            },
+            mime_type: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'The MIME type of the stored JSON object: application/json',
+              title: 'Mime Type',
+            },
+            preview: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                "The first few hundred characters of the stored JSON object's serialized form, always its true start",
+              title: 'Preview',
+            },
+            size: {
+              anyOf: [
+                {
+                  type: 'integer',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                "The length of the stored JSON object's serialized form, in bytes as stored",
+              title: 'Size',
+            },
+            url: {
+              anyOf: [
+                {
+                  type: 'string',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description:
+                'The URL of the stored JSON object: a storage URI, an HTTP(S) URL, or a base64 data URL',
+              title: 'Url',
+            },
+          },
+          title: 'native.JSON',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'plain',
+      },
+      record: {
+        concept_ref: 'inputs.JsonRecord',
+        item_count: null,
+        json_schema: {
+          description: 'A record as another system exports it.',
+          properties: {
+            counts: {
+              anyOf: [
+                {
+                  additionalProperties: {
+                    type: 'integer',
+                  },
+                  type: 'object',
+                },
+                {
+                  type: 'null',
+                },
+              ],
+              default: null,
+              description: 'A whole number by name',
+              title: 'Counts',
+            },
+            entries: {
+              description: 'Entries of any type',
+              items: {},
+              title: 'Entries',
+              type: 'array',
+            },
+          },
+          required: ['entries'],
+          title: 'inputs.JsonRecord',
+          type: 'object',
+        },
+        multiplicity: 'single',
+        presence: 'optional',
+      },
+    },
+    output: {
+      concept_ref: 'native.Text',
+      item_count: null,
+      json_schema: {
+        description: 'A text',
+        properties: {
+          mime_type: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The MIME type of the stored text: text/plain or text/markdown',
+            title: 'Mime Type',
+          },
+          preview: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The first few hundred characters of the stored text, always its true start',
+            title: 'Preview',
+          },
+          size: {
+            anyOf: [
+              {
+                type: 'integer',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The length of the stored text, in bytes as stored',
+            title: 'Size',
+          },
+          text: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description: 'The text',
+            title: 'Text',
+          },
+          url: {
+            anyOf: [
+              {
+                type: 'string',
+              },
+              {
+                type: 'null',
+              },
+            ],
+            default: null,
+            description:
+              'The URL of the stored text: a storage URI, an HTTP(S) URL, or a base64 data URL',
+            title: 'Url',
+          },
+        },
+        title: 'native.Text',
+        type: 'object',
+      },
+      multiplicity: 'single',
+      optional: false,
+      presence: 'plain',
     },
   },
   'inputs.list_inputs': {
@@ -1962,6 +2323,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.native_date_inputs': {
@@ -2082,6 +2444,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.nested_inputs': {
@@ -2473,6 +2836,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.number_inputs': {
@@ -2483,22 +2847,6 @@ export const CONTRACTS: PipeIOContracts = {
         json_schema: {
           description: 'Also searches court records and sanctions lists.',
           properties: {
-            probability: {
-              anyOf: [
-                {
-                  maximum: 1,
-                  minimum: 0,
-                  type: 'number',
-                },
-                {
-                  type: 'null',
-                },
-              ],
-              default: null,
-              description:
-                'The probability that the answer is yes, from 0 to 1, when the producer reports one.',
-              title: 'Probability',
-            },
             yes_no: {
               description: 'Whether the answer is yes (true) or no (false).',
               title: 'Yes No',
@@ -2618,6 +2966,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.presence_inputs': {
@@ -2928,6 +3277,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.structure_inputs': {
@@ -3058,6 +3408,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.text_inputs': {
@@ -3382,6 +3733,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
   'inputs.unknown_inputs': {
@@ -3478,6 +3830,7 @@ export const CONTRACTS: PipeIOContracts = {
       },
       multiplicity: 'single',
       optional: false,
+      presence: 'plain',
     },
   },
 };
@@ -3838,6 +4191,94 @@ export const INPUT_FORM: InputForm = {
         presence: 'plain',
         refines: ['native.Image'],
         required: true,
+      },
+    ],
+  },
+  'inputs.json_inputs': {
+    fields: [
+      {
+        concept_ref: 'native.JSON',
+        description: 'A JSON object',
+        fields: [
+          {
+            description: 'The JSON object',
+            kind: 'unknown',
+            name: 'json_obj',
+            required: true,
+          },
+        ],
+        gating: true,
+        kind: 'object',
+        name: 'order',
+        presence: 'plain',
+        required: true,
+      },
+      {
+        concept_ref: 'native.JSON',
+        description: 'A JSON object',
+        fields: [
+          {
+            description: 'The JSON object',
+            kind: 'unknown',
+            name: 'json_obj',
+            required: true,
+          },
+        ],
+        gating: false,
+        kind: 'object',
+        name: 'extra',
+        presence: 'optional',
+        required: false,
+      },
+      {
+        concept_ref: 'native.JSON',
+        description: 'A JSON object',
+        gating: false,
+        item: {
+          concept_ref: 'native.JSON',
+          description: 'A JSON object',
+          fields: [
+            {
+              description: 'The JSON object',
+              kind: 'unknown',
+              name: 'json_obj',
+              required: true,
+            },
+          ],
+          kind: 'object',
+          required: true,
+        },
+        kind: 'list',
+        name: 'events',
+        presence: 'plain',
+        required: true,
+      },
+      {
+        concept_ref: 'inputs.JsonRecord',
+        description: 'A record as another system exports it.',
+        fields: [
+          {
+            description: 'Entries of any type',
+            item: {
+              kind: 'unknown',
+              required: true,
+            },
+            kind: 'list',
+            name: 'entries',
+            required: true,
+          },
+          {
+            description: 'A whole number by name',
+            kind: 'unknown',
+            name: 'counts',
+            required: false,
+          },
+        ],
+        gating: false,
+        kind: 'object',
+        name: 'record',
+        presence: 'optional',
+        required: false,
       },
     ],
   },
@@ -4568,6 +5009,15 @@ export const OUTPUT_FORM: OutputForm = {
       required: true,
     },
   },
+  'inputs.json_inputs': {
+    field: {
+      concept_ref: 'native.Text',
+      description: 'A text',
+      kind: 'prose',
+      name: 'output',
+      required: true,
+    },
+  },
   'inputs.list_inputs': {
     field: {
       concept_ref: 'native.Text',
@@ -4659,6 +5109,8 @@ export const PIPE_DESCRIPTIONS: Record<string, string> = {
   'inputs.document_inputs':
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'inputs.image_inputs':
+    'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
+  'inputs.json_inputs':
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',
   'inputs.list_inputs':
     'Carrier pipe, synthesized by scripts/generate-fixtures.mjs - not authored.',

@@ -19,6 +19,7 @@
  * without mounting the panel.
  */
 import { dayWithinDateTime } from './date-format';
+import { stringifyJsonExactly } from './exact-json';
 import type { RunInputError } from './gate-validator';
 
 /**
@@ -73,7 +74,7 @@ export function valueAtProperty(data: unknown, property: string | undefined): un
 export function displayValue(value: unknown): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value === 'string' && value.trim() === '') return null;
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  const text = typeof value === 'string' ? value : stringifyJsonExactly(value);
   if (text === undefined) return null;
   return text.length > MAX_SHOWN_VALUE_CHARS ? `${text.slice(0, MAX_SHOWN_VALUE_CHARS)}…` : text;
 }
