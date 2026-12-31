@@ -10,7 +10,7 @@
  * docs/derivation-swap.md is the record of that swap and of every behaviour
  * that moved with it.
  *
- * The contract is still consulted, for exactly two facts the wire deliberately
+ * The contract is still consulted, for exactly three facts the wire deliberately
  * does not carry:
  *
  * - **`contentKey`** - the single property a native scalar's value sits inside
@@ -28,9 +28,14 @@
  *   `minItems`/`maxItems` on an array property of its own, and ajv enforces
  *   them. Reading them off the schema is what keeps readiness from being more
  *   permissive than the gate.
+ * - **`jsonTypes`** - which JSON types an `unknown` node's schema takes. The
+ *   standard sends a renderer meeting that kind to raw entry against the
+ *   slot's `json_schema`, and the text entered cannot be read without it: in
+ *   a box where an object goes, `abc` is a mistake, and in one that takes
+ *   anything it is a string (`./json-box`).
  *
- * Both are structural reads (a property count, two keywords ajv itself
- * enforces), not judgements - the mapper stays honest about owning no taxonomy.
+ * All are structural reads (a property count, keywords the gate's validator
+ * itself enforces), not judgements - the mapper stays honest about owning no taxonomy.
  */
 
 import type { PipeInputFormDescriptor } from 'mthds/protocol';
@@ -38,7 +43,8 @@ import type { InputForm, InputFormField, InputFormItem } from 'mthds/protocol';
 
 import { buildPipeRef, type PipeInputContract } from './contracts';
 import { formatsForSite } from './file-formats';
-import type { RunField, RunFieldCommon } from './descriptor';
+import type { JsonType, RunField, RunFieldCommon } from './descriptor';
+import { jsonTypeOf } from './json-box';
 import { hasOwnProp, ownProp } from './own-property';
 import { storedValueKeyOf } from './stored-value';
 import {
@@ -138,6 +144,46 @@ function resolveSchema(
   defs: Record<string, JsonSchema>,
 ): JsonSchema | undefined {
   return schema ? resolveSchemaNode(schema, defs) : undefined;
+}
+
+const JSON_TYPES: readonly JsonType[] = [
+  'null',
+  'boolean',
+  'integer',
+  'number',
+  'string',
+  'array',
+  'object',
+];
+
+/** How many unions `jsonTypesOf` looks inside before it stops: a cyclic one has no floor. */
+const MAX_UNION_DEPTH = 8;
+
+/**
+ * The JSON types a schema takes: its `type`, the types of its `const` or
+ * `enum`, or those of its union's branches, and every type where it states
+ * none. `undefined` when there is no schema to read.
+ */
+function jsonTypesOf(
+  rawSchema: JsonSchema | undefined,
+  defs: Record<string, JsonSchema>,
+  depth = 0,
+): readonly JsonType[] | undefined {
+  const schema = resolveSchema(rawSchema, defs);
+  if (!schema) return undefined;
+  if (depth > MAX_UNION_DEPTH) return JSON_TYPES;
+  const only = (types: readonly unknown[]) => JSON_TYPES.filter((type) => types.includes(type));
+  if (typeof schema.type === 'string') return only([schema.type]);
+  if (Array.isArray(schema.type)) return only(schema.type);
+  if (hasOwnProp(schema, 'const')) return only([jsonTypeOf(schema.const)]);
+  if (Array.isArray(schema.enum)) return only(schema.enum.map(jsonTypeOf));
+  for (const union of [schema.anyOf, schema.oneOf]) {
+    if (!Array.isArray(union)) continue;
+    return only(
+      (union as JsonSchema[]).flatMap((branch) => jsonTypesOf(branch, defs, depth + 1) ?? []),
+    );
+  }
+  return JSON_TYPES;
 }
 
 /** The slots every wire node carries, mapped onto the descriptor's names. */
@@ -285,7 +331,7 @@ function mapNode(
       };
     }
     case 'unknown':
-      return { ...common, kind: 'unknown' };
+      return { ...common, kind: 'unknown', jsonTypes: jsonTypesOf(schema, defs) };
   }
   // Version drift: the wire states a kind this build's pinned `mthds` does not
   // define. The switch above is exhaustive over `InputFormItem`, so
@@ -297,7 +343,7 @@ function mapNode(
   // `json_schema`. Returning nothing produced a field with no `name` at all -
   // unaddressable by the value bridge and unnameable by readiness.
   node satisfies never;
-  return { ...common, kind: 'unknown' };
+  return { ...common, kind: 'unknown', jsonTypes: jsonTypesOf(schema, defs) };
 }
 
 /**

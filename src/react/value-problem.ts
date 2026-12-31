@@ -34,6 +34,10 @@ export function problemMessage(field: RunField, problem: ValueProblem, s: FieldS
       return s.problemPattern;
     case 'format':
       return s.problemFormat(problem.format);
+    case 'not_json':
+      return s.problemNotJson;
+    case 'json_type':
+      return s.problemJsonType(problem.types);
   }
 }
 

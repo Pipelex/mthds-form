@@ -450,7 +450,7 @@ export function FieldRenderer({ field, value, onChange, id, error, env }: FieldR
       return (
         <UnknownField
           field={field}
-          value={value as string | undefined}
+          value={value}
           onChange={onChange}
           id={id}
           error={error}

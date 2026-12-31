@@ -392,6 +392,7 @@ describe('the default strings name no storage scheme', () => {
     const argumentsFor: Partial<Record<string, unknown[]>> = {
       downloadIncomplete: [['x']],
       otherAudioFormats: [['x']],
+      problemJsonType: [['array']],
       dropZoneLine: [{ kind: 'document', many: false }],
       absenceLabel: ['failed', 2],
     };

@@ -64,6 +64,18 @@ function someNames(names: readonly string[], more: number): string {
   return AND.format(more > 0 ? [...names, `${more} more`] : names);
 }
 
+const OR = new Intl.ListFormat('en', { type: 'disjunction' });
+
+/** The JSON types, as a refusal names them. */
+const JSON_TYPES: Readonly<Record<string, string>> = {
+  boolean: 'true or false',
+  integer: 'a whole number',
+  number: 'a number',
+  string: 'a text',
+  array: 'a list',
+  object: 'an object',
+};
+
 /** What a text the method gives a format must be, by the standard's format name. */
 const FORMAT_PROBLEMS: Readonly<Record<string, string>> = {
   email: 'Must be an email address.',
@@ -298,6 +310,7 @@ export const EN_FIELD_STRINGS: FieldStrings = {
   fillModeGroup: (label) => `How to fill ${label}`,
   validJson: 'Valid JSON',
   notValidJsonYet: 'Not valid JSON yet',
+  jsonSentAsText: 'Sent as text',
   validJsonFields: (matched, total) =>
     `Valid JSON · ${matched} of ${total} ${total === 1 ? 'field matches' : 'fields match'}`,
   validJsonItems: (count) => `Valid JSON · ${count === 1 ? '1 item' : `${count} items`}`,
@@ -365,6 +378,15 @@ export const EN_FIELD_STRINGS: FieldStrings = {
     limit === 1 ? 'Must be at most 1 character.' : `Must be at most ${limit} characters.`,
   problemPattern: 'Is not in the expected form.',
   problemFormat: (format) => FORMAT_PROBLEMS[format] ?? 'Is not in the expected form.',
+  problemNotJson: 'This is not valid JSON. Check the quotes, commas and brackets.',
+  problemJsonType: (types) => {
+    const taken = types.filter((type) => type !== 'null');
+    if (taken.length === 1 && taken[0] === 'object')
+      return 'Must be a JSON object, written between { and }.';
+    if (taken.length === 1 && taken[0] === 'array')
+      return 'Must be a JSON list, written between [ and ].';
+    return `Must be ${OR.format(taken.map((type) => JSON_TYPES[type] ?? type))}, written as JSON.`;
+  },
   lengthCounter: (count, max) => `${count} / ${max}`,
   lengthCounterAria: (count, max) =>
     count <= max

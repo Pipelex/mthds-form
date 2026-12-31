@@ -6,6 +6,7 @@
  */
 
 import type { ObjectRunField, RunField } from './descriptor';
+import { withStringsQuoted } from './json-box';
 import { ownProp } from './own-property';
 import { isOptionalStructure, optionalStructureOpen } from './readiness';
 
@@ -35,7 +36,7 @@ export function seedInputs(fields: readonly RunField[]): Record<string, unknown>
   const seed: Record<string, unknown> = {};
   for (const field of fields) {
     if (field.defaultValue !== undefined) {
-      seed[field.name] = field.defaultValue;
+      seed[field.name] = withStringsQuoted(field, field.defaultValue);
     } else if (field.kind === 'object' && field.required) {
       const nested = seedInputs(field.fields);
       if (Object.keys(nested).length > 0) seed[field.name] = nested;
@@ -55,7 +56,8 @@ export function seedInputs(fields: readonly RunField[]): Record<string, unknown>
  * opens with its own container's disclosure.
  */
 export function seedObjectValue(field: ObjectRunField): Record<string, unknown> {
-  if (isRecord(field.defaultValue)) return { ...field.defaultValue };
+  if (isRecord(field.defaultValue))
+    return { ...(withStringsQuoted(field, field.defaultValue) as Record<string, unknown>) };
   return seedInputs(field.fields);
 }
 

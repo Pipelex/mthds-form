@@ -20,7 +20,8 @@
  * Pure module: no React.
  */
 
-import type { RunField } from './descriptor';
+import type { JsonType, RunField } from './descriptor';
+import { jsonBoxProblem } from './json-box';
 import { ownProp } from './own-property';
 import { judgesPattern } from './pattern-safety';
 import { FORMATS } from './schema-formats';
@@ -36,7 +37,9 @@ export type ValueProblem =
   | { code: 'too_short'; limit: number }
   | { code: 'too_long'; limit: number }
   | { code: 'pattern' }
-  | { code: 'format'; format: string };
+  | { code: 'format'; format: string }
+  | { code: 'not_json' }
+  | { code: 'json_type'; types: readonly JsonType[] };
 
 /** A string's length in code points, a surrogate pair counting once, as the gate counts it. */
 export function codePointLength(value: string): number {
@@ -157,6 +160,8 @@ export function valueProblem(
       }
       return undefined;
     }
+    case 'unknown':
+      return jsonBoxProblem(field.jsonTypes, value);
     default:
       return undefined;
   }
