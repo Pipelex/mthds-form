@@ -20,10 +20,11 @@ import {
   runValuesFromInputs,
   runValuesFromStore,
   sameRunValues,
+  seedObjectValue,
   storeInputDataFromRunValues,
 } from '..';
 import { waitingFields } from '../readiness';
-import type { PipeInputContract, PipeIOContract, RunField } from '..';
+import type { ObjectRunField, PipeInputContract, PipeIOContract, RunField } from '..';
 import { CONTRACTS, INPUT_FORM } from '../../__stories__/_generated/inputs';
 import { PLAIN_SINGLE } from './contract-fixtures';
 
@@ -285,5 +286,90 @@ describe('jsonTypes', () => {
     [undefined, undefined],
   ])('reads %j', (schema, types) => {
     expect(typesOf(schema as Record<string, unknown> | undefined)).toEqual(types);
+  });
+});
+
+describe('a value JSON can write and a careless reading would change', () => {
+  const order = pipe('json_inputs', ['order']);
+  const extra = pipe('json_inputs', ['extra']);
+  const record = pipe('json_inputs', ['record']);
+  const settings = pipe('unknown_inputs');
+
+  it('refuses a number too large to be one, on both sides', () => {
+    const problem = { code: 'not_finite' };
+    const large = { order: box('{"n": 1e309, "keep": 1}') };
+    expect(waitingFields(order.fields, large)).toMatchObject([{ problem: { problem } }]);
+    expect(order.gate(large)).toMatchObject({ ok: false, errors: [{ property: '.order' }] });
+    const item = { record: { entries: ['1e309', '7'] } };
+    expect(record.ready(item)).toBe(false);
+    expect(record.gate(item).ok).toBe(false);
+  });
+
+  it('keeps a member called __proto__', () => {
+    const verdict = settings.gate({ settings: '{"__proto__": 42, "keep": 1}' });
+    const { settings: sent } = verdict.ok ? verdict.inputs : {};
+    const { content } = sent as { content: object };
+    expect(Object.entries(content)).toEqual([
+      ['__proto__', 42],
+      ['keep', 1],
+    ]);
+  });
+
+  it('keeps a null item through a save, a run and back', () => {
+    const values = { record: { entries: ['7', 'null'] } };
+    const inputs = record.sent(values);
+    expect(inputs).toMatchObject({ record: { content: { entries: [7, null] } } });
+    expect(record.sent(runValuesFromInputs(inputs, record.fields))).toEqual(inputs);
+    const stored = storeInputDataFromRunValues(values, record.fields, record.inputs);
+    expect(record.sent(runValuesFromStore(stored, record.fields, record.inputs))).toEqual(inputs);
+  });
+
+  it.each(['{"url": null, "id": 5}', '{"id": 5, "url": ""}'])(
+    'finds the rest of %s, whose url is a member like any other',
+    (text) => {
+      const json_obj = JSON.parse(text) as unknown;
+      expect(order.ready({ order: box(text) })).toBe(true);
+      expect(order.gate({ order: box(text) })).toMatchObject({
+        inputs: { order: { content: { json_obj } } },
+      });
+      expect(extra.gate({ extra: box(text) })).toMatchObject({
+        inputs: { extra: { content: { json_obj } } },
+      });
+      expect(extra.sent({ extra: box(text) })).toMatchObject({ extra: { content: { json_obj } } });
+      expect(settings.gate({ settings: text })).toMatchObject({
+        inputs: { settings: { content: json_obj } },
+      });
+    },
+  );
+
+  it('keeps an authored string a string in a list that takes anything', () => {
+    // The runtime projects a list's default beside it; the fixture's has none.
+    const [field] = record.fields as [ObjectRunField];
+    const authored = ['7', 'true', LARGE, 'abc', 8];
+    const defaulted: ObjectRunField = {
+      ...field,
+      fields: field.fields.map((member) =>
+        member.name === 'entries' ? { ...member, defaultValue: authored } : member,
+      ),
+    };
+    const sent = rjsfDataFromRunValues({ record: seedObjectValue(defaulted) }, [defaulted]);
+    expect(sent).toMatchObject({ record: { entries: authored } });
+  });
+
+  it('reads one stored value where a list goes, and heals a double wrap of its concept', () => {
+    const [single] = settings.fields as [RunField];
+    const list = { ...single, kind: 'list', item: single } as RunField;
+    const concept = 'native.Dynamic';
+    const load = (field: RunField, stored: unknown) =>
+      rjsfDataFromRunValues(runValuesFromStore({ settings: stored }, [field], settings.inputs), [
+        field,
+      ]).settings;
+    expect(load(list, { a: 1 })).toEqual([{ a: 1 }]);
+    expect(load(list, { concept, content: { a: 1 } })).toEqual([{ a: 1 }]);
+    const twice = { concept, content: { concept, content: { currency: 'EUR' } } };
+    expect(load(single, twice)).toEqual({ currency: 'EUR' });
+    expect(load(list, [twice])).toEqual([{ currency: 'EUR' }]);
+    const own = { concept: 'a', content: { b: 1 } };
+    expect(load(single, { concept, content: own })).toEqual(own);
   });
 });

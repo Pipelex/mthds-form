@@ -364,6 +364,22 @@ function sameScalar(a: unknown, b: unknown): boolean {
   return Number.isInteger(double) && BigInt(double) === whole;
 }
 
+/**
+ * Whether a `bigint` is a multiple of `divisor`, as the decimal it is written
+ * as: a double would round the integer and its remainder away.
+ */
+function dividesExactly(data: bigint, divisor: number): boolean {
+  const [digits, exponent] = divisor.toExponential().split('e') as [string, string];
+  const [whole, fraction = ''] = digits.split('.') as [string, string?];
+  const scale = Number(exponent) - fraction.length;
+  const ten = BigInt(10);
+  const factor = ten ** BigInt(Math.abs(scale));
+  const significand = BigInt(whole + fraction);
+  return scale < 0
+    ? (data * factor) % significand === BigInt(0)
+    : data % (significand * factor) === BigInt(0);
+}
+
 /** `fast-deep-equal`, which ajv compares `const`, `enum` and `uniqueItems` with. */
 function deepEqual(a: unknown, b: unknown): boolean {
   if (sameScalar(a, b)) return true;
@@ -972,11 +988,9 @@ class Interpreter {
         const data = cell.data as number | bigint;
         let fails: boolean;
         if (divisor === 0) fails = true;
-        else if (typeof data === 'bigint' && Number.isInteger(divisor)) {
-          // Divided exactly: a double would round the integer and its remainder away.
-          fails = data % BigInt(divisor) !== BigInt(0);
-        } else {
-          const ratio = Number(data) / divisor;
+        else if (typeof data === 'bigint') fails = !dividesExactly(data, divisor);
+        else {
+          const ratio = data / divisor;
           fails = Math.abs(Math.round(ratio) - ratio) > MULTIPLE_OF_PRECISION;
         }
         if (fails) {
@@ -1282,7 +1296,14 @@ class Interpreter {
       );
       return false;
     };
-    if (itemTypes.length > 0 && !itemTypes.some((t) => t === 'object' || t === 'array')) {
+    // An integer kept exactly equals the double that is the same number, and the
+    // index below would file the two apart.
+    const indexed = !data.some((item) => typeof item === 'bigint');
+    if (
+      indexed &&
+      itemTypes.length > 0 &&
+      !itemTypes.some((t) => t === 'object' || t === 'array')
+    ) {
       // ajv's fast path for scalar items: an index by value, scanning backwards.
       const indices: Record<string, unknown> = {};
       for (let i = data.length; i--;) {

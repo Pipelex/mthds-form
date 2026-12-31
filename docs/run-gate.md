@@ -72,7 +72,9 @@ The check is never stricter than the gate: it reads only what the descriptor sta
 
 ## A box of JSON
 
-A field of kind `unknown` holds JSON text, and the gate judges the value that text writes ([stored-values.md](stored-values.md#a-json-input)). So readiness reads the text as the gate will. Where the method takes no string, a text that is not JSON (`not_json`) or is JSON of another type (`json_type`, with the types taken) is an `invalid` value, named under the box, and the gate refuses it too. Emptiness is judged on the value: `{}` and `{"status": null}` hold nothing by `isFilled`, so a required input holding one is missing and an optional one is left out, on both sides (`holdsValue`).
+A field of kind `unknown` holds JSON text, and the gate judges the value that text writes ([stored-values.md](stored-values.md#a-json-input)). So readiness reads the text as the gate will. Where the method takes no string, a text that is not JSON (`not_json`) or is JSON of another type (`json_type`, with the types taken) is an `invalid` value, named under the box, and the gate refuses it too. Emptiness is judged on the value: `{}` and `{"status": null}` hold nothing, so a required input holding one is missing and an optional one is left out, on both sides (`holdsValue`, and `sentHoldsValue` for the gate).
+
+`isFilled` lets a `url` answer for the object that holds it, because that object is a file. In a person's own JSON `url` is a member like any other, and `{"url": null, "id": 5}` holds something. So the shortcut is taken only where the field declares a `url`: the form reads that off its own fields, and the gate off the tree it walks from the schema.
 
 The gate itself reads no text. A caller that sends the string `'{"id": 5}'` where an object goes is refused, because only a form has a box.
 
@@ -87,7 +89,9 @@ Judging a pattern once, at the attempt, still runs the author's expression on th
 
 ## A number that is not finite
 
-`NaN`, `Infinity` and `-Infinity` are numbers to JavaScript and `null` to JSON, so a run would receive nothing where the form showed a value. `isFilled` counts them as present, since they are not absence, and `valueProblem` refuses them as `not_finite` ("Must be a finite number."), so readiness holds the Run button and `attempt()` answers `false`. A browser's number input never produces one from typing, which it reads as empty instead; they arrive from a host's values or a restored run.
+`NaN`, `Infinity` and `-Infinity` are numbers to JavaScript and `null` to JSON, so a run would receive nothing where the form showed a value. `isFilled` counts them as present, since they are not absence, and `valueProblem` refuses them as `not_finite` ("Must be a finite number."), so readiness holds the Run button and `attempt()` answers `false`. A browser's number input never produces one from typing, which it reads as empty instead; they arrive from a host's values or a restored run. A box of JSON does produce one, since `1e309` is valid JSON that no double holds, and is refused the same way.
+
+The gate refuses one wherever it sits in an input, with an error named `finite` on that input. The schema cannot: an infinity is a number to it, and where it states no type it is anything.
 
 ## A control that cannot write what was entered
 

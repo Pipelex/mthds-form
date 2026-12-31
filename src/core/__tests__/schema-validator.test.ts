@@ -234,6 +234,19 @@ describe('a bigint', () => {
     expect(verdict(schema, LARGE)).toBe(valid);
   });
 
+  it('is divided exactly, by a whole number or a decimal one', () => {
+    expect(verdict({ multipleOf: 10 }, BigInt('12345678901234567890'))).toBe(true);
+    expect(verdict({ multipleOf: 1e3 }, BigInt('12345678901234567000'))).toBe(true);
+    expect(verdict({ multipleOf: 1.5 }, BigInt('9007199254740996'))).toBe(true);
+    expect(verdict({ multipleOf: 1.5 }, BigInt('9007199254740995'))).toBe(false);
+  });
+
+  it('is one item with the double that is the same number', () => {
+    const unique = { type: 'array', items: { type: 'number' }, uniqueItems: true };
+    expect(verdict(unique, [BigInt('1000000000000000128'), 1.0000000000000001e18])).toBe(false);
+    expect(verdict(unique, [LARGE, LARGE + BigInt(1)])).toBe(true);
+  });
+
   it('equals the double that is the same number', () => {
     expect(verdict({ const: 9007199254740992 }, BigInt('9007199254740992'))).toBe(true);
     expect(verdict({ enum: [9007199254740992] }, BigInt('9007199254740993'))).toBe(false);

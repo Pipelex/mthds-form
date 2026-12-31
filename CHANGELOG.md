@@ -14,6 +14,9 @@
 
 ### Fixed
 
+- **The gate refuses `NaN` and the infinities wherever they sit in an input**, with an error named `finite`: JSON writes them as `null`, so the run received nothing where the caller gave a number.
+- **An object of a person's own JSON is no longer judged by its `url` alone**: `{"url": null, "id": 5}` read as empty, so an optional input holding it was left out of the run without a word.
+- **A JSON member called `__proto__` reaches the run.**
 - **A method that takes JSON runs from the form**: a filled `native.JSON` input, a `dict` and `native.Dynamic` were refused with "must be object", because the gate was handed the box's text. Text that is not JSON, or is JSON of another type, is now refused under its box, saying what is wrong.
 - **An item of a list with no item type reaches the run as what it is**: an object, a number or a yes-or-no was sent as its text, with nothing to say so.
 - **A value a JSON field holds as a value is shown and sent**: an authored default, or a member written by "Use this JSON", was sent as an empty text.

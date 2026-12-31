@@ -19,8 +19,9 @@
  * Pure module: no React.
  */
 
-import type { JsonType, RunField } from './descriptor';
+import type { JsonType, RunField, UnknownRunField } from './descriptor';
 import { parseJsonExactly, stringifyJsonExactly } from './exact-json';
+import { isJsonFilled } from './filled';
 
 type JsonTypes = readonly JsonType[] | undefined;
 
@@ -73,15 +74,42 @@ export function jsonBoxValue(types: JsonTypes, text: string): unknown {
 }
 
 /**
+ * Whether a value holds a number JSON has no spelling for. `1e309` is valid
+ * JSON that a double cannot hold: it reads as `Infinity`, which is written back
+ * as `null`. Walks without recursion, since the gate asks it of a caller's data.
+ */
+export function holdsNonFinite(value: unknown): boolean {
+  const seen = new Set<object>();
+  const left: unknown[] = [value];
+  while (left.length > 0) {
+    const next = left.pop();
+    if (typeof next === 'number' && !Number.isFinite(next)) return true;
+    if (typeof next !== 'object' || next === null || seen.has(next)) continue;
+    seen.add(next);
+    for (const child of Object.values(next)) left.push(child);
+  }
+  return false;
+}
+
+/**
  * The text a value is shown as in its box: the inverse of `jsonBoxValue`.
  * `undefined` for no value, and for one JSON cannot write.
+ *
+ * A `null` is the value `null` where one must be there and may be null, as in a
+ * list whose items take anything. In a field that may be left out it is how a
+ * run records that it was, so the box is blank.
  *
  * A string is shown as it is, but where the box would read that text as
  * another value: in a box that takes anything, the string `7` is shown with
  * its quotes, so it does not become the number.
  */
-export function jsonBoxText(types: JsonTypes, value: unknown): string | undefined {
-  if (value === null || value === undefined) return undefined;
+export function jsonBoxText(
+  field: Pick<UnknownRunField, 'jsonTypes' | 'required'>,
+  value: unknown,
+): string | undefined {
+  const types = field.jsonTypes;
+  if (value === undefined) return undefined;
+  if (value === null) return field.required && types?.includes('null') ? 'null' : undefined;
   if (typeof value === 'string') {
     const misread = readsJson(types) && types.includes('string') && parsed(value) !== undefined;
     return misread ? JSON.stringify(value) : value;
@@ -97,8 +125,10 @@ export function jsonBoxText(types: JsonTypes, value: unknown): string | undefine
 interface JsonReading {
   /** The JSON type written, `undefined` when the text is not JSON. */
   type: JsonType | undefined;
-  /** Whether the value written holds something, by the caller's measure. */
+  /** Whether the value written holds something. */
   filled: boolean;
+  /** Whether it holds a number too large to be one. */
+  nonFinite: boolean;
 }
 
 /**
@@ -109,14 +139,15 @@ interface JsonReading {
 const readings = new Map<string, JsonReading>();
 const READING_CACHE_LIMIT = 16;
 
-/** What `text` says. `isFilled` is `./readiness`'s own, given rather than imported: it reads this module. */
-export function readJsonText(text: string, isFilled: (value: unknown) => boolean): JsonReading {
+/** What `text` says. */
+export function readJsonText(text: string): JsonReading {
   let reading = readings.get(text);
   if (reading === undefined) {
     const read = parsed(text);
     reading = {
       type: read && jsonTypeOf(read.value),
-      filled: read !== undefined && isFilled(read.value),
+      filled: read !== undefined && isJsonFilled(read.value),
+      nonFinite: read !== undefined && holdsNonFinite(read.value),
     };
     if (readings.size >= READING_CACHE_LIMIT) readings.clear();
     readings.set(text, reading);
@@ -124,32 +155,42 @@ export function readJsonText(text: string, isFilled: (value: unknown) => boolean
   return reading;
 }
 
-/** Why the box refuses what it holds. `undefined` for a blank box, and for one that takes a string. */
+/** Why the box refuses what it holds. `undefined` for a blank box. */
 export function jsonBoxProblem(
   types: JsonTypes,
   value: unknown,
-  isFilled: (value: unknown) => boolean,
-): { code: 'not_json' } | { code: 'json_type'; types: readonly JsonType[] } | undefined {
+):
+  | { code: 'not_json' }
+  | { code: 'not_finite' }
+  | { code: 'json_type'; types: readonly JsonType[] }
+  | undefined {
   if (!readsJson(types) || value === null || value === undefined) return undefined;
   let type: JsonType | undefined;
+  let nonFinite: boolean;
   if (typeof value === 'string') {
-    if (types.includes('string') || value.trim() === '') return undefined;
-    type = readJsonText(value, isFilled).type;
+    if (value.trim() === '') return undefined;
+    const reading = readJsonText(value);
+    // Where a string goes, a text that is no JSON is that string.
+    if (types.includes('string') && !(reading.nonFinite && takes(types, reading.type)))
+      return undefined;
+    ({ type, nonFinite } = reading);
     if (type === undefined) return { code: 'not_json' };
   } else {
     type = jsonTypeOf(value);
+    nonFinite = holdsNonFinite(value);
   }
-  return takes(types, type) ? undefined : { code: 'json_type', types };
+  if (!takes(types, type)) return { code: 'json_type', types };
+  return nonFinite ? { code: 'not_finite' } : undefined;
 }
 
 /** `value` with `at` applied at each `unknown` field of it, and `elsewhere` at every other leaf. */
 function mapBoxes(
   field: RunField,
   value: unknown,
-  at: (types: JsonTypes, value: unknown) => unknown,
+  at: (field: UnknownRunField, value: unknown) => unknown,
   elsewhere: (value: unknown) => unknown,
 ): unknown {
-  if (field.kind === 'unknown') return at(field.jsonTypes, value);
+  if (field.kind === 'unknown') return at(field, value);
   if (field.kind === 'list' && Array.isArray(value)) {
     return value.map((item) => mapBoxes(field.item, item, at, elsewhere));
   }
@@ -170,7 +211,7 @@ export function withJsonBoxesRead(field: RunField, value: unknown): unknown {
   return mapBoxes(
     field,
     value,
-    (types, held) => (typeof held === 'string' ? jsonBoxValue(types, held) : held),
+    (box, held) => (typeof held === 'string' ? jsonBoxValue(box.jsonTypes, held) : held),
     (held) => held,
   );
 }
@@ -181,6 +222,19 @@ export function withJsonBoxesRead(field: RunField, value: unknown): unknown {
  */
 export function withJsonBoxesWritten(field: RunField, value: unknown): unknown {
   return mapBoxes(field, value, jsonBoxText, asDoubles);
+}
+
+/**
+ * An authored default as a form holds it: a string in a box that takes anything
+ * is written so that it stays one, `7` as `"7"`. Every other value is kept.
+ */
+export function withStringsQuoted(field: RunField, value: unknown): unknown {
+  return mapBoxes(
+    field,
+    value,
+    (box, held) => (typeof held === 'string' ? jsonBoxText(box, held) : held),
+    (held) => held,
+  );
 }
 
 function asDoubles(value: unknown): unknown {

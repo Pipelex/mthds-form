@@ -4,7 +4,7 @@
  */
 
 import type { ObjectRunField, RunField } from './descriptor';
-import { isFilled } from './filled';
+import { isFilled, isJsonFilled } from './filled';
 import { readJsonText, readsJson } from './json-box';
 import { hasOwnProp, ownProp } from './own-property';
 import { readStoredReference } from './stored-value';
@@ -22,26 +22,40 @@ export { isFilled } from './filled';
  * `isFilled` for a value a form holds, read by its field: a box of JSON holds
  * what its text says, so `{}` and `{"status": null}` are as empty there as the
  * gate, which is handed the value, finds them. A text the box refuses is
- * something: it is wrong, not missing. Everywhere else the two are one.
+ * something: it is wrong, not missing.
+ *
+ * The field also says whether a `url` answers for the object that holds it, as
+ * `isFilled` has it: it does where the field declares one, and a member no
+ * field declares is a person's own JSON (`isJsonFilled`).
  */
 export function holdsValue(field: RunField, value: unknown): boolean {
-  if (field.kind === 'unknown' && typeof value === 'string' && readsJson(field.jsonTypes)) {
+  return holds(field, value, true);
+}
+
+/** `holdsValue` for a value in the shape a run is sent, whose boxes are already read. */
+export function sentHoldsValue(field: RunField, value: unknown): boolean {
+  return holds(field, value, false);
+}
+
+function holds(field: RunField, value: unknown, boxes: boolean): boolean {
+  if (field.kind === 'unknown') {
+    if (!boxes || typeof value !== 'string' || !readsJson(field.jsonTypes))
+      return isJsonFilled(value);
     if (value.trim() === '') return false;
-    const reading = readJsonText(value, isFilled);
+    const reading = readJsonText(value);
     const read = reading.type !== undefined && valueProblem(field, value) === undefined;
     return read ? reading.filled : true;
   }
   if (field.kind === 'list' && Array.isArray(value)) {
-    return value.some((item) => holdsValue(field.item, item));
+    return value.some((item) => holds(field.item, item, boxes));
   }
   if (field.kind === 'object' && optionalStructureOpen(value)) {
     const held = value as Record<string, unknown>;
-    // A file's `url` answers for the whole value, as `isFilled` has it.
-    if (hasOwnProp(held, 'url')) return isFilled(held);
     const members = new Map(field.fields.map((member) => [member.name, member]));
+    if (members.has('url') && hasOwnProp(held, 'url')) return isFilled(held);
     return Object.entries(held).some(([name, child]) => {
       const member = members.get(name);
-      return member ? holdsValue(member, child) : isFilled(child);
+      return member ? holds(member, child, boxes) : isJsonFilled(child);
     });
   }
   return isFilled(value);

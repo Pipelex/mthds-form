@@ -22,7 +22,12 @@ import { buildRunFields } from './derive';
 import { parseJsonExactly, stringifyJsonExactly } from './exact-json';
 import { jsonBoxText, jsonBoxValue } from './json-box';
 import { ownProp } from './own-property';
-import { holdsValue, isFilled, isOptionalStructure, optionalStructureOpen } from './readiness';
+import {
+  holdsValue,
+  isOptionalStructure,
+  optionalStructureOpen,
+  sentHoldsValue,
+} from './readiness';
 import { fillableSchema, isOptionalInput, isPluralInput } from './contracts';
 import { inlineStoredValue, readStoredReference } from './stored-value';
 import {
@@ -137,7 +142,7 @@ function fromRjsf(field: RunField, value: unknown): unknown {
     case 'unknown':
       // The escape hatch is a raw-JSON textarea, so a value belongs there as
       // the JSON that writes it (`./json-box`).
-      return jsonBoxText(field.jsonTypes, value);
+      return jsonBoxText(field, value);
     case 'document':
     case 'image':
     case 'audio': {
@@ -237,7 +242,7 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
       // against the concept's full schema and rejected the run for a child the
       // user was never asked to fill.
       //
-      // Emptiness is `isFilled`, the SAME predicate readiness and the wire
+      // Emptiness is `isFilled` read by the field, the SAME predicate readiness and the wire
       // payload use, so the three cannot disagree about whether this input is
       // there. Which also says what the touch is NOT: opening the optional
       // disclosure is local view state the value never sees, so a section
@@ -245,7 +250,7 @@ function toRjsf(field: RunField, value: unknown, collapseEmpty = true): unknown 
       // keeps a structure is a VALUE in it - and then the whole shell survives,
       // empty children and all, so a required child left blank still fails, and
       // loudly.
-      return collapseEmpty && !isFilled(out) ? undefined : out;
+      return collapseEmpty && !sentHoldsValue(field, out) ? undefined : out;
     }
     case 'list': {
       const arr = Array.isArray(value) ? value : [];
@@ -286,17 +291,30 @@ export function loadedRunValue(field: RunField, value: unknown, text: string): u
  * `{ concept, content }`, and it is the one value whose own members may be
  * called `content`, or `concept` and `content`. The store's general reading
  * strips every such layer it finds, which heals the double wraps older saves
- * hold and would eat those members, so these inputs take exactly one off.
+ * hold and would eat those members, so these inputs take one off, and another
+ * only where it names the input's own concept, which is what a double wrap is.
  */
 function isJsonInput(field: RunField): boolean {
   return field.kind === 'unknown' || (field.kind === 'list' && field.item.kind === 'unknown');
 }
 
-function unwrappedOnce(field: RunField, stored: unknown): unknown {
-  const content = isWrappedForm(stored) ? stored.content : stored;
-  if (field.kind !== 'list' || !Array.isArray(content)) return content;
-  const items = field.optionalItems ? withoutGaps(content) : content;
-  return items.map((item) => (isWrappedForm(item) ? item.content : item));
+function storedJson(field: RunField, stored: unknown, concept: string | undefined): unknown {
+  const unwrapped = (value: unknown): unknown => {
+    let content = isWrappedForm(value) ? value.content : value;
+    while (isWrappedForm(content) && content.concept === concept) content = content.content;
+    return content;
+  };
+  const content = unwrapped(stored);
+  if (field.kind !== 'list') return content;
+  // One value where a list goes is a list of it, as `inflateInput` has it.
+  if (!Array.isArray(content))
+    return content !== null && typeof content === 'object' ? [content] : content;
+  return (field.optionalItems ? withoutGaps(content) : content).map(unwrapped);
+}
+
+/** The concept a stored value of this input names: an item's, for a list. */
+function storedConcept(schema: InputSchemas[string]): string {
+  return schema.concept_ref.replace(/\[\]$/, '');
 }
 
 /** Seed the runner's form values from the method-store's simplified inputData. */
@@ -308,8 +326,9 @@ export function runValuesFromStore(
   const full = inflateAllInputs(inputData ?? {}, inputSchemas);
   const out: Dict = {};
   for (const field of fields) {
+    const schema = ownProp(inputSchemas, field.name);
     const held = isJsonInput(field)
-      ? unwrappedOnce(field, ownProp(inputData ?? {}, field.name))
+      ? storedJson(field, ownProp(inputData ?? {}, field.name), schema && storedConcept(schema))
       : ownProp(full, field.name);
     out[field.name] = fromRjsf(field, held);
   }
@@ -341,7 +360,7 @@ export function storeInputDataFromRunValues(
   for (const field of fields) {
     const schema = ownProp(inputSchemas, field.name);
     if (!schema || !isJsonInput(field)) continue;
-    const concept = schema.concept_ref.replace(/\[\]$/, '');
+    const concept = storedConcept(schema);
     const content = full[field.name];
     out[field.name] =
       field.kind === 'list' && Array.isArray(content)

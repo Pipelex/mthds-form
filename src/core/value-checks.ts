@@ -21,7 +21,6 @@
  */
 
 import type { JsonType, RunField } from './descriptor';
-import { isFilled } from './filled';
 import { jsonBoxProblem } from './json-box';
 import { ownProp } from './own-property';
 import { judgesPattern } from './pattern-safety';
@@ -162,7 +161,7 @@ export function valueProblem(
       return undefined;
     }
     case 'unknown':
-      return jsonBoxProblem(field.jsonTypes, value, isFilled);
+      return jsonBoxProblem(field.jsonTypes, value);
     default:
       return undefined;
   }

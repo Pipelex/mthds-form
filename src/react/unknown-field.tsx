@@ -48,7 +48,7 @@ export function UnknownField({ field, value, onChange, id, error, disabled }: Un
   const isApp = useFieldPresentation() === 'app';
   const compact = useCompactControl();
   const statusId = `${domId}-status`;
-  const given = typeof value === 'string' ? value : (jsonBoxText(field.jsonTypes, value) ?? '');
+  const given = typeof value === 'string' ? value : (jsonBoxText(field, value) ?? '');
   const [typed, setTyped] = useState<string | null>(null);
   const text = typed !== null && sameJson(field, typed, given) ? typed : given;
   return (

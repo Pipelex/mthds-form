@@ -603,18 +603,20 @@ export function pruneEmptyOptionals(
   const props = schema.properties as Record<string, Record<string, unknown>> | undefined;
   if (!props) return value;
   const required = new Set(Array.isArray(schema.required) ? (schema.required as string[]) : []);
-  const out: Record<string, unknown> = {};
+  // Entries, not assignments: assigning `__proto__`, which JSON may well name,
+  // makes no member of it.
+  const out: [string, unknown][] = [];
   for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
     const propSchema = ownProp(props, key);
     if (!propSchema) {
-      out[key] = raw;
+      out.push([key, raw]);
       continue;
     }
     const pruned = pruneEmptyOptionals(raw, propSchema, allDefs);
     if (isEmptyAfterPruning(pruned) && !required.has(key)) continue;
-    out[key] = pruned;
+    out.push([key, pruned]);
   }
-  return out;
+  return Object.fromEntries(out);
 }
 
 /**

@@ -33,7 +33,16 @@ const MAX_FILLED_DEPTH = 64;
 
 /** True when a value is meaningfully filled (not empty / blank / empty container). */
 export function isFilled(value: unknown): boolean {
-  return walkFilled(value, 0, undefined);
+  return walkFilled(value, 0, undefined, true);
+}
+
+/**
+ * `isFilled` for a person's own JSON, where `url` is a member like any other.
+ * `isFilled` lets a `url` answer for the object that holds it, which is right
+ * of a file and hides the rest of `{"url": null, "id": 5}`.
+ */
+export function isJsonFilled(value: unknown): boolean {
+  return walkFilled(value, 0, undefined, false);
 }
 
 /**
@@ -60,7 +69,12 @@ export function isFilled(value: unknown): boolean {
  * an object's recorded depth strictly falls each time it is re-walked, over a
  * range the cap fixes, so the diamond stays linear in all but a constant.
  */
-function walkFilled(value: unknown, depth: number, seen: Map<object, number> | undefined): boolean {
+function walkFilled(
+  value: unknown,
+  depth: number,
+  seen: Map<object, number> | undefined,
+  files: boolean,
+): boolean {
   if (value == null) return false;
   // Whitespace is not a value. The Run button lit up over a required text input
   // holding three spaces, ajv passed it (a content model carries no
@@ -82,9 +96,10 @@ function walkFilled(value: unknown, depth: number, seen: Map<object, number> | u
   if (judgedAt !== undefined && judgedAt <= depth) return false;
   visited.set(value, depth);
 
-  if (Array.isArray(value)) return value.some((item) => walkFilled(item, depth + 1, visited));
+  if (Array.isArray(value))
+    return value.some((item) => walkFilled(item, depth + 1, visited, files));
   const obj = value as Record<string, unknown>;
   // A file value is { url } - filled when the url is set.
-  if (hasOwnProp(obj, 'url')) return walkFilled(obj.url, depth + 1, visited);
-  return Object.values(obj).some((child) => walkFilled(child, depth + 1, visited));
+  if (files && hasOwnProp(obj, 'url')) return walkFilled(obj.url, depth + 1, visited, files);
+  return Object.values(obj).some((child) => walkFilled(child, depth + 1, visited, files));
 }

@@ -41,7 +41,7 @@ export function jsonStatusOf(
 ): JsonStatusLine {
   if (text.trim() === '') return { text: s.jsonHint, tone: 'idle' };
   const problem = valueProblem(field, text);
-  if (problem?.code === 'json_type')
+  if (problem !== undefined && problem.code !== 'not_json')
     return { text: problemMessage(field, problem, s), tone: 'bad' };
   if (parseJson(text).ok) return { text: s.validJson, tone: 'ok' };
   return readsJson(field.jsonTypes) && problem === undefined
