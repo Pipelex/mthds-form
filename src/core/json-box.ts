@@ -19,7 +19,7 @@
  * Pure module: no React.
  */
 
-import type { JsonType, RunField, UnknownRunField } from './descriptor';
+import type { ListRunField, JsonType, RunField, UnknownRunField } from './descriptor';
 import { parseJsonExactly, stringifyJsonExactly } from './exact-json';
 import { isJsonFilled } from './filled';
 
@@ -165,40 +165,97 @@ export function jsonBoxFilled(types: readonly JsonType[], text: string): boolean
   return takes(types, type) ? filled : true;
 }
 
-/**
- * Whether a row of boxes was left blank. An empty text is one only where the
- * method takes no string: where it does, it may be the string `""`, given on
- * purpose, and a row never written holds nothing at all.
- */
-function isBlankRow(types: JsonTypes, value: unknown): boolean {
-  if (value === null || value === undefined) return true;
-  if (typeof value !== 'string' || !readsJson(types) || types.includes('string')) return false;
-  return value.trim() === '';
+/** Whether a box may hold a string among other values. */
+function takesStrings(types: JsonTypes): boolean {
+  return readsJson(types) && types.includes('string');
 }
 
 /**
- * `value` without the rows left blank in a list of boxes: a person who adds a
- * row and leaves it says there is no item there, and the gate would refuse it.
- * A list that states a count keeps its rows, as the gate's own prune has it
- * (`pruneEmptyOptionals`).
+ * The text of one row in a list of boxes. A blank row is one nobody wrote, so
+ * the empty string, which may be an item given on purpose, is shown as `""`.
  */
-export function withoutBlankBoxes(field: RunField, value: unknown): unknown {
+export function jsonRowText(field: UnknownRunField, value: unknown): string | undefined {
+  return value === '' && takesStrings(field.jsonTypes) ? '""' : jsonBoxText(field, value);
+}
+
+/** `value` with `at` applied to the rows of each list of boxes in it. */
+function mapRows(
+  field: RunField,
+  value: unknown,
+  at: (list: ListRunField, item: UnknownRunField, rows: unknown[]) => unknown[],
+): unknown {
   if (field.kind === 'list' && Array.isArray(value)) {
-    const { item: row } = field;
-    if (row.kind !== 'unknown') return value.map((item) => withoutBlankBoxes(row, item));
-    const counted = field.itemCount !== undefined || field.maxItemCount !== undefined;
-    return counted ? value : value.filter((item) => !isBlankRow(row.jsonTypes, item));
+    const { item } = field;
+    if (item.kind === 'unknown') return at(field, item, value);
+    return value.map((row) => mapRows(item, row, at));
   }
   if (field.kind === 'object' && jsonTypeOf(value) === 'object') {
     const members = new Map(field.fields.map((member) => [member.name, member]));
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>).map(([name, held]) => {
         const member = members.get(name);
-        return [name, member ? withoutBlankBoxes(member, held) : held];
+        return [name, member ? mapRows(member, held, at) : held];
       }),
     );
   }
   return value;
+}
+
+function isBlankRow(value: unknown): boolean {
+  return (
+    value === null || value === undefined || (typeof value === 'string' && value.trim() === '')
+  );
+}
+
+/**
+ * A form's value without the rows left blank in a list of boxes: a person who
+ * adds a row and leaves it says there is no item there, and to a schema that
+ * takes anything `''` would be one. A list that states a count keeps its rows,
+ * as the gate's own prune has it (`pruneEmptyOptionals`).
+ */
+export function withoutBlankBoxes(field: RunField, value: unknown): unknown {
+  return mapRows(field, value, (list, _item, rows) => {
+    const counted = list.itemCount !== undefined || list.maxItemCount !== undefined;
+    return counted ? rows : rows.filter((row) => !isBlankRow(row));
+  });
+}
+
+/** Whether `text` is the empty string, or that string quoted as JSON any number of times. */
+function isQuotedEmpty(text: string): boolean {
+  let inner: unknown = text;
+  while (typeof inner === 'string' && inner !== '') inner = parsed(inner)?.value;
+  return inner === '';
+}
+
+/**
+ * A form's value as the store is to hold it. The store keeps a blank row, as
+ * `''`, or a host that stores each change would lose the row as it is added. So
+ * an empty string given as an item is stored with its quotes, `""`, and a string
+ * that is itself such a text one level deeper. `withStoredRowsRead` is the
+ * inverse.
+ */
+export function withRowsToStore(field: RunField, value: unknown): unknown {
+  return mapRows(field, value, (_list, item, rows) =>
+    rows.map((row) => {
+      if (typeof row !== 'string' || isBlankRow(row) || !takesStrings(item.jsonTypes)) return row;
+      const held = jsonBoxValue(item.jsonTypes, row);
+      return typeof held === 'string' && isQuotedEmpty(held)
+        ? JSON.stringify(JSON.stringify(held))
+        : row;
+    }),
+  );
+}
+
+/** The inverse of `withRowsToStore`, for the texts a stored value was read as. */
+export function withStoredRowsRead(field: RunField, value: unknown): unknown {
+  return mapRows(field, value, (_list, item, rows) =>
+    rows.map((row) => {
+      if (typeof row !== 'string' || !takesStrings(item.jsonTypes)) return row;
+      const held = jsonBoxValue(item.jsonTypes, row);
+      if (typeof held !== 'string' || !isQuotedEmpty(held)) return row;
+      return held === '' ? undefined : held;
+    }),
+  );
 }
 
 /** A held JSON value of its own: the gate's validator coerces what it is given in place. */
@@ -240,12 +297,15 @@ export function jsonBoxProblem(
 function mapBoxes(
   field: RunField,
   value: unknown,
-  at: (field: UnknownRunField, value: unknown) => unknown,
+  at: (field: UnknownRunField, value: unknown, row: boolean) => unknown,
   elsewhere: (value: unknown) => unknown,
 ): unknown {
-  if (field.kind === 'unknown') return at(field, value);
+  if (field.kind === 'unknown') return at(field, value, false);
   if (field.kind === 'list' && Array.isArray(value)) {
-    return value.map((item) => mapBoxes(field.item, item, at, elsewhere));
+    const { item } = field;
+    return value.map((held) =>
+      item.kind === 'unknown' ? at(item, held, true) : mapBoxes(item, held, at, elsewhere),
+    );
   }
   if (field.kind === 'object' && jsonTypeOf(value) === 'object') {
     const members = new Map(field.fields.map((member) => [member.name, member]));
@@ -257,6 +317,10 @@ function mapBoxes(
     );
   }
   return elsewhere(value);
+}
+
+function boxText(field: UnknownRunField, value: unknown, row: boolean): string | undefined {
+  return row ? jsonRowText(field, value) : jsonBoxText(field, value);
 }
 
 /** A form's value as the JSON it stands for: each box's text read. What Paste JSON opens on. */
@@ -274,7 +338,7 @@ export function withJsonBoxesRead(field: RunField, value: unknown): unknown {
  * everywhere else a number, since every other control holds a double.
  */
 export function withJsonBoxesWritten(field: RunField, value: unknown): unknown {
-  return mapBoxes(field, value, jsonBoxText, asDoubles);
+  return mapBoxes(field, value, boxText, asDoubles);
 }
 
 /**
@@ -286,7 +350,8 @@ export function withStringsQuoted(field: RunField, value: unknown): unknown {
   return mapBoxes(
     field,
     value,
-    (box, held) => (typeof held === 'string' || held === null ? jsonBoxText(box, held) : held),
+    (box, held, row) =>
+      typeof held === 'string' || held === null ? boxText(box, held, row) : held,
     (held) => held,
   );
 }

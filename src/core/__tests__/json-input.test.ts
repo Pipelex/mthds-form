@@ -394,9 +394,6 @@ describe('a value JSON can write and a careless reading would change', () => {
     expect(record.gate(runValuesFromInputs(record.sent(values), record.fields))).toMatchObject({
       inputs: { record: { content: { entries } } },
     });
-    // The store keeps the blank row, so a host that stores each change does not lose it.
-    const stored = storeInputDataFromRunValues(values, record.fields, record.inputs);
-    expect(stored).toMatchObject({ record: { content: { entries: ['a', '', '', ' '] } } });
 
     const [single] = settings.fields as [RunField];
     const objects = {
@@ -406,6 +403,40 @@ describe('a value JSON can write and a careless reading would change', () => {
     } as RunField;
     const rows = { settings: ['{"a": 1}', '', undefined] };
     expect(rjsfDataFromRunValues(rows, [objects])).toEqual({ settings: [{ a: 1 }] });
+  });
+
+  it('tells a blank row from an empty string in the store, in a structure and in a list', () => {
+    const [single] = settings.fields as [RunField];
+    const list = {
+      ...single,
+      kind: 'list',
+      item: { ...single, required: true, jsonTypes: ['object', 'number', 'string', 'null'] },
+    } as RunField;
+    const rows = ['a', undefined, '""', '"\\"\\""', '" "', '"7"', '7', 'null', '{\n  "a": 1\n}'];
+    const throughText = <T>(stored: T) => parseJsonExactly(stringifyJsonExactly(stored)!) as T;
+    const structure = { record: { entries: rows, counts: undefined } };
+    const kept = throughText(storeInputDataFromRunValues(structure, record.fields, record.inputs));
+    // The blank row stays in the store, so a host that stores each change does not lose it.
+    const entries = ['a', '', '""', '"\\"\\""', ' ', '7', 7, null, { a: 1 }];
+    expect(kept).toMatchObject({ record: { content: { entries } } });
+    expect(runValuesFromStore(kept, record.fields, record.inputs)).toMatchObject({
+      record: { entries: rows },
+    });
+    const listed = throughText(
+      storeInputDataFromRunValues({ settings: rows }, [list], settings.inputs),
+    );
+    expect(runValuesFromStore(listed, [list], settings.inputs)).toEqual({ settings: rows });
+  });
+
+  it('gives a number control its number back from a draft read exactly', () => {
+    const [field] = settings.fields as [RunField];
+    const amount = { ...field, kind: 'number' } as unknown as RunField;
+    const inputs = { settings: { ...settings.inputs.settings!, concept_ref: 'native.Number' } };
+    for (const held of [2 ** 53, 1e20, -(2 ** 60)]) {
+      const stored = storeInputDataFromRunValues({ settings: held }, [amount], inputs);
+      const kept = parseJsonExactly(stringifyJsonExactly(stored)!) as typeof stored;
+      expect(runValuesFromStore(kept, [amount], inputs)).toEqual({ settings: held });
+    }
   });
 
   it('reads and stores an input whose contract entry names no concept', () => {

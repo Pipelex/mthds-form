@@ -20,7 +20,15 @@ import type { PipeInputFormDescriptor } from 'mthds/protocol';
 import type { RunField } from './descriptor';
 import { buildRunFields } from './derive';
 import { parseJsonExactly, stringifyJsonExactly } from './exact-json';
-import { copyOfJson, jsonBoxText, jsonBoxValue, withoutBlankBoxes } from './json-box';
+import {
+  copyOfJson,
+  jsonBoxText,
+  jsonBoxValue,
+  jsonRowText,
+  withoutBlankBoxes,
+  withRowsToStore,
+  withStoredRowsRead,
+} from './json-box';
 import { ownProp } from './own-property';
 import {
   holdsValue,
@@ -102,7 +110,8 @@ const MAX_UNWRAP_DEPTH = 8;
 function textFromStored(value: unknown, depth = 0): string | undefined {
   if (value == null) return undefined;
   if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (typeof value === 'number' || typeof value === 'bigint' || typeof value === 'boolean')
+    return String(value);
   if (typeof value !== 'object' || depth >= MAX_UNWRAP_DEPTH) return undefined;
   const envelope = value as { text?: unknown; content?: unknown };
   if ('text' in envelope) return textFromStored(envelope.text, depth + 1);
@@ -126,6 +135,8 @@ function fromRjsf(field: RunField, value: unknown): unknown {
       // because that is what a hand-written inputs.json tends to carry; anything
       // else empties the field rather than feeding NaN to a number input.
       const raw = unwrapContent(field, value);
+      // A host that reads its store exactly hands back a large integer as one.
+      if (typeof raw === 'bigint') return Number(raw);
       if (typeof raw === 'number') return Number.isFinite(raw) ? raw : undefined;
       if (typeof raw === 'string' && raw.trim() !== '') {
         const parsed = Number(raw);
@@ -175,7 +186,10 @@ function fromRjsf(field: RunField, value: unknown): unknown {
     case 'list': {
       const arr = Array.isArray(value) ? value : [];
       const entries = field.optionalItems ? withoutGaps(arr) : arr;
-      return entries.map((item) => fromRjsf(field.item, item));
+      const row = field.item;
+      return entries.map((item) =>
+        row.kind === 'unknown' && item === '' ? jsonRowText(row, item) : fromRjsf(row, item),
+      );
     }
     default:
       return value;
@@ -327,7 +341,7 @@ export function runValuesFromStore(
     const held = isJsonInput(field)
       ? storedJson(field, ownProp(inputData ?? {}, field.name))
       : ownProp(full, field.name);
-    out[field.name] = fromRjsf(field, held);
+    out[field.name] = withStoredRowsRead(field, fromRjsf(field, held));
   }
   return out;
 }
@@ -356,7 +370,8 @@ export function storeInputDataFromRunValues(
   // Every row as it is, a blank one included: a host that stores each change
   // would otherwise take the row away as it is added.
   const full: Dict = {};
-  for (const field of fields) full[field.name] = toRjsf(field, ownProp(values, field.name));
+  for (const field of fields)
+    full[field.name] = toRjsf(field, withRowsToStore(field, ownProp(values, field.name)));
   const out = deflateAllInputs(full, inputSchemas);
   for (const field of fields) {
     const schema = ownProp(inputSchemas, field.name);
